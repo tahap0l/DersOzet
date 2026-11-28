@@ -226,6 +226,19 @@ const Cloud = {
     DB.persist();
   },
   async deleteAccount() {
+    try {
+      for (let i = 0; i < 20; i++) {
+        const { data } = await this.sb.storage.from("notes").list(this.uid, { limit: 1e3 });
+        if (!data || !data.length) break;
+        await this.sb.storage.from("notes").remove(data.map((f) => this.uid + "/" + f.name));
+        if (data.length < 1e3) break;
+      }
+    } catch (e) {
+    }
+    try {
+      if (typeof pushDisable === "function") await pushDisable();
+    } catch (e) {
+    }
     const { error } = await this.sb.rpc("delete_my_account");
     if (error) throw error;
     try {

@@ -22,3 +22,5 @@
 
 /kontrol.html
   Cache-Control: no-cache
+/gizlilik.html
+  Cache-Control: no-cache

@@ -475,7 +475,7 @@ function profileView(){
   <section class="about">
     <h2>Hakkında</h2>
     <p><strong>Ders Özetim</strong>, Esat Taha Polat tarafından geliştirilen açık kaynaklı bir çalışma uygulamasıdır.</p>
-    <p>Sürüm ${APP.version}. AGPL-3.0 lisanslı; kaynak kodu <a href="${APP.repo}" target="_blank" rel="noopener">GitHub'da</a>.</p>
+    <p>Sürüm ${APP.version}. AGPL-3.0 lisanslı; kaynak kodu <a href="${APP.repo}" target="_blank" rel="noopener">GitHub'da</a>. <a href="../gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a>.</p>
     <p class="hint">Hava durumu verisi <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>'dan gelir (CC BY 4.0). Konu özetleri genel YKS kapsamına göre hazırlanmıştır; önemli bilgileri ders kitabınla karşılaştır.</p>
   </section>`;
 }

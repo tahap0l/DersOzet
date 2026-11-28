@@ -127,6 +127,16 @@ const Cloud = {
     DB.d = DB.normalize(DB.blank()); DB.d.ai = keep.ai; DB.d.profile.theme = keep.theme; DB.persist();
   },
   async deleteAccount(){
+    // önce fotoğrafları sil (depodaki dosyalar hesapla birlikte kendiliğinden silinmez)
+    try {
+      for (let i = 0; i < 20; i++){
+        const { data } = await this.sb.storage.from('notes').list(this.uid, { limit: 1000 });
+        if (!data || !data.length) break;
+        await this.sb.storage.from('notes').remove(data.map(f => this.uid + '/' + f.name));
+        if (data.length < 1000) break;
+      }
+    } catch(e){}
+    try { if (typeof pushDisable === 'function') await pushDisable(); } catch(e){}
     const { error } = await this.sb.rpc('delete_my_account'); if (error) throw error;
     try { await this.sb.auth.signOut(); } catch(e){}
     localStorage.removeItem(DB.KEY); this.user = null; DB.load();
