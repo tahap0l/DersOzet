@@ -111,7 +111,7 @@ async function daily(){
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
-  let body: { mode?: string } = {};
+  let body: { mode?: string; game?: string } = {};
   try { body = await req.json(); } catch(_){}
   try {
     const c = await config();
@@ -119,6 +119,26 @@ Deno.serve(async req => {
       if (req.headers.get('x-cron') !== c.push_cron) return json({ error: 'forbidden' }, 403);
       const p = await programs(), d = await daily();
       return json({ ok: true, programs: p, daily: d });
+    }
+    if (body.mode === 'chess'){
+      // satranç: hamleden sonra sıra rakipteyse ona "sıra sende" bildirimi
+      const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      const { data: u } = await db.auth.getUser(tok);
+      if (!u || !u.user) return json({ error: 'not_signed_in' }, 401);
+      const { data: g } = await db.from('chess_games').select('id, white, black, moves, status, result').eq('id', (body as { game?: string }).game || '').maybeSingle();
+      if (!g || (u.user.id !== g.white && u.user.id !== g.black)) return json({ error: 'forbidden' }, 403);
+      const opp = u.user.id === g.white ? g.black : g.white, ply = (g.moves || []).length;
+      const turn = ply % 2 === 0 ? g.white : g.black;
+      if (!opp || (g.status === 'active' && turn !== opp)) return json({ ok: true, sent: 0 });
+      const { data: pr } = await db.from('profiles').select('name').eq('id', u.user.id).maybeSingle();
+      const who = String((pr && pr.name) || 'Rakibin').trim().split(/\s+/)[0];
+      const last = String((g.moves || [])[ply - 1] || '').replace(/[KQRBN]/g, (c: string) => ({ K: 'Ş', Q: 'V', R: 'K', B: 'F', N: 'A' } as Record<string, string>)[c]);
+      const m: Msg = g.status === 'active' ? { title: 'Satranç: sıra sende', body: `${who} ${last} oynadı.`, url: './#/satranc/oyun/' + g.id, tag: 'chess-' + g.id }
+        : { title: 'Satranç: oyun bitti', body: g.status === 'mate' ? `${who} ${last} ile mat etti.` : 'Oyun berabere bitti.', url: './#/satranc/oyun/' + g.id, tag: 'chess-' + g.id };
+      const { data: subs } = await db.from('push_subs').select('*').eq('user_id', opp);
+      let sent = 0;
+      for (const s of (subs || []) as Sub[]) if (await send(s, m)) sent++;
+      return json({ ok: true, sent });
     }
     if (body.mode === 'test'){
       const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');

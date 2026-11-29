@@ -62,12 +62,13 @@ const TABS = [
   { id: "kitaplik", label: "Kitaplık", icon: I.book, rail: true },
   { id: "asistan", label: "Asistan", icon: I.spark, rail: true },
   { id: "lab", label: "Laboratuvar", icon: I.flask, rail: true },
+  { id: "satranc", label: "Satranç", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M8 20c0-4 2-5 3.5-7.5L9 12l-2 1.5L5.5 11 9 6.5C10 5 11.5 4 13.5 4c3 0 5 2.5 5 6v10"/></svg>', rail: true },
   { id: "dershane", label: "Dershane", icon: I.school, rail: true },
   { id: "medya", label: "Müzik ve video", icon: I.music, rail: true },
   { id: "admin", label: "Yönetici", icon: I.shield, rail: true, admin: true },
   { id: "profil", label: "Profil", icon: I.user }
 ];
-const TEACHER_ORDER = ["bugun", "dershane", "odalar", "odak", "lab", "kitaplik", "asistan", "program", "defter", "medya", "admin", "profil"];
+const TEACHER_ORDER = ["bugun", "dershane", "odalar", "odak", "lab", "kitaplik", "asistan", "program", "defter", "satranc", "medya", "admin", "profil"];
 const TEACHER_BAR = ["bugun", "dershane", "odalar", "odak", "lab", "profil"];
 function tabsFor() {
   if (!isTeacher()) return TABS;

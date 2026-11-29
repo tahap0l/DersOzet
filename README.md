@@ -18,6 +18,7 @@ Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 - **Konu videoları:** Program hazırlanınca her konuya YouTube'dan yeni ve çok izlenen bir konu anlatımı eklenir (Shorts ve çok eski videolar elenir). Profil > YouTube hocaların'dan her ders için en fazla 3 kanal seçersen önce onların videoları gelir. Görevdeki "YouTube'da izle" düğmesi videoyu doğrudan açar, "Diğer videolar" o dersin ve konunun birkaç videosunu listeler (seçilen göreve kaydedilir); dershaneden gelen izleme görevlerinde "YouTube'da aç" videoyu bulup açar. Arama API anahtarsız çalışır (`functions/api/yt.js`).
 - **Soru sor:** Asistan'da Mürek'e yazıyla ya da sorunun fotoğrafını çekerek soru sor; çözüm adım adım, yazılırken ekrana akar. Bugün sayfasındaki "Soru çöz" fotoğrafı seçtirip doğrudan çözdürür. Fotoğraflı sorunun çözümü tek dokunuşla yanlış defterine eklenir ve aralıklı tekrara girer.
 - **İlerleme:** Denemeler (TYT, AYT Sayısal/EA/Sözel, YDT netleri ders ders; gelişim grafiği, öncekine göre fark, "netin son 3 denemedir düşüyor" uyarısı), konu takibi (TYT-AYT-YDT müfredatı, alana göre; programdaki görev bitince ilgili konu kendiliğinden işaretlenir) ve haftalık sıralama (aynı sınıftaki ve aynı arkadaş odasındaki öğrencilerle odak süresi; istenirse kapatılır).
+- **Satranç:** Taşların gidişini yıldız toplayarak öğreten 13 ders (tahta, kale, fil, vezir, şah, at, piyon, şah çekme, rok, geçerken alma, terfi, mat, pat), 14 "1 hamlede mat" bulmacası, Mürek'e karşı oyun (kolay/orta/zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı) ve arkadaşla kodla ya da bağlantıyla online oyun (sıra sende bildirimi, beraberlik teklifi, teslim, rövanş). Kurallar chess.js 0.13 (BSD-2) ile denetlenir.
 - **Haftanı paylaş:** Haftanın odak süresi, görevleri, serisi ve son deneme neti Instagram hikâyesi boyutunda (1080×1920) görsel olur; telefonda doğrudan paylaşılır.
 - **Bildirimler:** Seçilen saatte günlük hatırlatma (kalan görevler, tekrar bekleyen yanlışlar ya da seri) ve hoca yeni program gönderince haber. iPhone'da ana ekrana eklenmiş uygulamada çalışır (iOS 16.4+).
 - **Hoca raporu:** Sınıf sayfasında öğrencilerin son TYT/AYT netleri ve haftalık odak süresi; öğrenciye dokununca haftalık rapor (program, odak, aktif gün, seri, denemeler), veliye WhatsApp'tan paylaşılabilir.
@@ -107,6 +108,9 @@ app/js/plan.js             kişiye özel haftalık program
 app/js/progress.js         İlerleme: denemeler, konu takibi, sıralama, paylaşım kartı, hoca raporu
 app/js/mufredat.js         TYT-AYT-YDT konu listesi
 app/js/push.js             bildirim aboneliği
+app/js/chess.js            satranç: dersler, bulmacalar, Mürek'e karşı, online oyun
+app/js/chess-ai.js         Mürek'in satranç motoru (Web Worker)
+app/vendor/chess.min.js    chess.js 0.13.4 (BSD-2-Clause, Jeff Hlywa; lisansı vendor/chess-LICENSE)
 app/legacy/                eski tarayıcılar için çevrilmiş kopya (tools/build-legacy.sh üretir)
 functions/api/ai.js        Cloudflare Workers AI'a giden sunucu fonksiyonu
 functions/api/yt.js        YouTube'da konu videosu arayan sunucu fonksiyonu
