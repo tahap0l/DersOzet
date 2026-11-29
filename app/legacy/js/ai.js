@@ -121,7 +121,7 @@ const AI = {
     if (!tok) throw new Error("cloud:not_signed_in");
     let r;
     try {
-      r = await fetch(new URL("/api/ai", location.origin), {
+      r = await fetch(apiUrl("/api/ai"), {
         method: "POST",
         signal: opts.signal,
         headers: { "content-type": "application/json", Authorization: "Bearer " + tok },

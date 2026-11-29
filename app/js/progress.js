@@ -256,7 +256,7 @@ async function drawShareCard(){
   const svg = mascotSVG('happy', 220).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, '$1');
   await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, W - 330, 230, 240, 248); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   g.fillStyle = '#fff'; g.font = '800 44px ' + B; g.fillText(daysLeft() + ' gün sonra YKS', 90, 1760);
-  g.font = '700 36px ' + B; g.globalAlpha = .75; g.fillText('dersozet.pages.dev · ücretsiz', 90, 1820); g.globalAlpha = 1;
+  g.font = '700 36px ' + B; g.globalAlpha = .75; g.fillText(location.host + ' · ücretsiz', 90, 1820); g.globalAlpha = 1;
   void pal;
   return c;
 }

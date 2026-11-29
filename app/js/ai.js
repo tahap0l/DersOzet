@@ -72,7 +72,7 @@ const AI = {
     if (!tok) throw new Error('cloud:not_signed_in');
     let r;
     try {
-      r = await fetch(new URL('/api/ai', location.origin), { method: 'POST', signal: opts.signal,
+      r = await fetch(apiUrl('/api/ai'), { method: 'POST', signal: opts.signal,
         headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + tok },
         body: JSON.stringify({ messages, think: !!opts.think, maxTokens: opts.maxTokens || 1800, stream: !!opts.onText }) });
     } catch(e){ if (e && e.name === 'AbortError') throw e; throw new Error('cloud:offline'); }

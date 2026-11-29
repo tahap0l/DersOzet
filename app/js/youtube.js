@@ -39,7 +39,7 @@ const YT = {
     const url = '/api/yt?q=' + encodeURIComponent(q) + (t.subject ? '&s=' + encodeURIComponent(t.subject) : '') + (tea.length ? '&t=' + encodeURIComponent(tea.join('|')) : '');
     this.busy[k] = (async () => {
       try {
-        const r = await fetch(new URL(url, location.origin)); if (!r.ok) return null;
+        const r = await fetch(apiUrl(url)); if (!r.ok) return null;
         const j = await r.json(); const list = j.videos || [];
         this.learn(t.subject, list);
         const v = list[0]; if (!v) return null;
@@ -130,7 +130,7 @@ function teachersHTML(subjects){
 async function ytDiscover(subjects){
   const need = subjects.filter(s => !Object.keys(YT.chans()[s] || {}).length && !(YT_SEED[s] || []).length);
   for (const s of need.slice(0, 4)){
-    try { const r = await fetch(new URL('/api/yt?q=' + encodeURIComponent('TYT AYT ' + s) + '&s=' + encodeURIComponent(s), location.origin)); if (r.ok){ const j = await r.json(); YT.learn(s, j.videos || []); } } catch(e){}
+    try { const r = await fetch(apiUrl('/api/yt?q=' + encodeURIComponent('TYT AYT ' + s) + '&s=' + encodeURIComponent(s))); if (r.ok){ const j = await r.json(); YT.learn(s, j.videos || []); } } catch(e){}
   }
   if (need.length) DB.save();
   return need.length > 0;

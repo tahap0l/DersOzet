@@ -54,7 +54,7 @@ const YT = {
     const url = "/api/yt?q=" + encodeURIComponent(q) + (t.subject ? "&s=" + encodeURIComponent(t.subject) : "") + (tea.length ? "&t=" + encodeURIComponent(tea.join("|")) : "");
     this.busy[k] = (async () => {
       try {
-        const r = await fetch(new URL(url, location.origin));
+        const r = await fetch(apiUrl(url));
         if (!r.ok) return null;
         const j = await r.json();
         const list = j.videos || [];
@@ -172,7 +172,7 @@ async function ytDiscover(subjects) {
   const need = subjects.filter((s) => !Object.keys(YT.chans()[s] || {}).length && !(YT_SEED[s] || []).length);
   for (const s of need.slice(0, 4)) {
     try {
-      const r = await fetch(new URL("/api/yt?q=" + encodeURIComponent("TYT AYT " + s) + "&s=" + encodeURIComponent(s), location.origin));
+      const r = await fetch(apiUrl("/api/yt?q=" + encodeURIComponent("TYT AYT " + s) + "&s=" + encodeURIComponent(s)));
       if (r.ok) {
         const j = await r.json();
         YT.learn(s, j.videos || []);

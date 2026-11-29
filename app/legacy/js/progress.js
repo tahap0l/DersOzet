@@ -365,7 +365,7 @@ async function drawShareCard() {
   g.fillText(daysLeft() + " gün sonra YKS", 90, 1760);
   g.font = "700 36px " + B;
   g.globalAlpha = 0.75;
-  g.fillText("dersozet.pages.dev · ücretsiz", 90, 1820);
+  g.fillText(location.host + " · ücretsiz", 90, 1820);
   g.globalAlpha = 1;
   return c;
 }
