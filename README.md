@@ -68,6 +68,8 @@ Derleme adımı yoktur; dosyalar olduğu gibi yayımlanır.
 
 Ana adres tanıtım sitesini, `/app/` uygulamayı açar. `_headers` güvenlik ve önbellek başlıklarını, `404.html` bulunamayan sayfaları ayarlar. Yeni sürüm yayımlarken `app/sw.js` içindeki `VERSION` değerini artır ki kullanıcıların uygulaması güncellensin. ÖSYM 2027 YKS tarihini açıklayınca `site/site.js` ve `app/js/core.js` içindeki tahmini tarihi güncelle.
 
+Türkiye'de bazı ağlarda pages.dev adresleri engelli olduğu için uygulama GitHub Pages'te de yayında: https://tahap0l.github.io/DersOzet/app/ (aynı `main` dalı; `.nojekyll` ile). Bu adreste yapay zekâ ve YouTube araması Supabase'deki `api` köprüsünden (supabase/functions/api) sitenin sunucusuna gider.
+
 Eski telefonlar (iOS 12-14, güncellenmemiş Android) için uygulamanın çevrilmiş bir kopyası `app/legacy/`'dedir; uygulama dosyalarını değiştirince `sh tools/build-legacy.sh` çalıştır. Açılmayan bir cihazda `/kontrol.html` sebebini gösterir.
 
 Uygulama bir PWA olduğu için [PWABuilder](https://www.pwabuilder.com) ile Microsoft Store ve Android paketleri hazırlanabilir.
