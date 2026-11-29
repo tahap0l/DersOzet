@@ -439,8 +439,9 @@ function chessHub(){
   const gRow = x => { const me = x.white === Cloud.uid ? 'w' : 'b', opp = me === 'w' ? x.black_name : x.white_name, myTurn = x.status === 'active' && (x.moves % 2 === 0) === (me === 'w');
     const s = x.status === 'waiting' ? 'Arkadaşın bekleniyor · kod ' + x.code : x.status === 'active' ? (myTurn ? '<strong>Sıra sende</strong>' : 'Sıra rakipte') + ' · ' + x.moves + '. hamle' : x.result === '1/2-1/2' ? 'Berabere' : (x.result === '1-0') === (me === 'w') ? 'Kazandın' : 'Kaybettin';
     return `<li><a class="room-row" href="#/satranc/oyun/${x.id}"><span class="cl-b"><strong>${esc(opp || 'Bekleniyor')}</strong><span>${s}</span></span>${I.next}</a></li>`; };
-  return `<header class="page-head"><h1>Satranç</h1></header>
-  <p class="sub">Satrancı oynayarak öğren, Mürek'e karşı kendini dene, arkadaşlarınla online oyna.</p>
+  return `<section class="c-hero"><span class="c-hero-k" aria-hidden="true">♞&#xFE0E;</span>
+    <h1>Satranç</h1><p>Oynayarak öğren, Mürek'e karşı kendini dene, arkadaşlarınla online oyna.</p>
+    <div class="row"><button class="btn primary" data-act="co-open">Arkadaşınla oyna</button><button class="btn" data-act="cv-setup">Mürek'e karşı</button>${nextL >= 0 ? `<a class="btn" href="#/satranc/ders/${nextL}">Öğrenmeye başla</a>` : ''}</div></section>
   <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">Mürek'e karşı: ${st.w} galibiyet, ${st.d} beraberlik, ${st.l} yenilgi</span></div>
     <div class="c-cards">
       <button class="c-card" data-act="cv-setup">${mascotSVG('happy', 44)}<span><strong>Mürek'e karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>
