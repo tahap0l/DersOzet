@@ -1,17 +1,39 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const AD = { data: null, busy: false, err: "", tab: "ozet", q: "" };
-async function adLoad(force) {
-  if (AD.busy || AD.data && !force) return;
-  AD.busy = true;
-  AD.err = "";
-  try {
-    AD.data = await Cloud.rpc("admin_overview");
-  } catch (e) {
-    AD.err = /Yetki/.test(e.message || "") ? "Bu sayfa yalnızca yöneticiler içindir." : "Bilgiler alınamadı.";
-  }
-  AD.busy = false;
-  if (route.page === "admin") render();
+function adLoad(force) {
+  return __async(this, null, function* () {
+    if (AD.busy || AD.data && !force) return;
+    AD.busy = true;
+    AD.err = "";
+    try {
+      AD.data = yield Cloud.rpc("admin_overview");
+    } catch (e) {
+      AD.err = /Yetki/.test(e.message || "") ? "Bu sayfa yalnızca yöneticiler içindir." : "Bilgiler alınamadı.";
+    }
+    AD.busy = false;
+    if (route.page === "admin") render();
+  });
 }
 const adDate = (s) => {
   if (!s) return "-";
@@ -47,7 +69,7 @@ Object.assign(ACT, {
     adLoad(true);
     render();
   },
-  "ad-do": async (el) => {
+  "ad-do": (el) => __async(this, null, function* () {
     const a = el.dataset.a;
     if (AD_CONFIRM[a] && el.dataset.armed !== "1") {
       el.dataset.armed = "1";
@@ -57,38 +79,38 @@ Object.assign(ACT, {
     }
     el.disabled = true;
     try {
-      await Cloud.rpc("admin_action", { p_action: a, p_id: el.dataset.id });
+      yield Cloud.rpc("admin_action", { p_action: a, p_id: el.dataset.id });
       toast("Yapıldı");
-      await adLoad(true);
+      yield adLoad(true);
     } catch (e) {
       el.disabled = false;
       toast(e.message || "Olmadı");
     }
-  },
-  "ad-msgs": async (el) => {
+  }),
+  "ad-msgs": (el) => __async(this, null, function* () {
     const box = openSheet(el.dataset.n || "Mesajlar", '<div id="am"><div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div></div>');
     let list = [];
     try {
-      list = await Cloud.rpc("admin_room_messages", { p_room: el.dataset.id });
+      list = yield Cloud.rpc("admin_room_messages", { p_room: el.dataset.id });
     } catch (e) {
     }
     const paint = () => {
       $("#am", box).innerHTML = list.length ? '<ul class="plist">'.concat(list.map((m) => "<li><div><strong>".concat(esc(m.name || "Biri"), '</strong><span class="hint">').concat(adDate(m.created_at), "</span><span>").concat(esc(m.body), '</span></div><button class="link danger sm" data-mid="').concat(m.id, '">Sil</button></li>')).join(""), "</ul>") : '<p class="hint">Mesaj yok.</p>';
     };
     paint();
-    box.addEventListener("click", async (e) => {
+    box.addEventListener("click", (e) => __async(this, null, function* () {
       const b = e.target.closest("[data-mid]");
       if (!b) return;
       try {
-        await Cloud.rpc("admin_action", { p_action: "delete_message", p_id: b.dataset.mid });
+        yield Cloud.rpc("admin_action", { p_action: "delete_message", p_id: b.dataset.mid });
         list = list.filter((m) => String(m.id) !== b.dataset.mid);
         paint();
         toast("Mesaj silindi");
       } catch (err) {
         toast(err.message);
       }
-    });
-  }
+    }));
+  })
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "ad-q") {

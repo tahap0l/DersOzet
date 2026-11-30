@@ -1,19 +1,41 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const RL = { list: null, busy: false, err: "" };
-async function roomsLoad(force) {
-  if (RL.busy || RL.list && !force) return;
-  RL.busy = true;
-  RL.err = "";
-  try {
-    const { data, error } = await Cloud.sb.from("rooms").select("id, name, kind, institution_id, class_id, code, created_by, last_active").eq("closed", false).order("last_active", { ascending: false }).limit(60);
-    if (error) throw error;
-    RL.list = data || [];
-  } catch (e) {
-    RL.err = "Odalar alınamadı. İnternet bağlantını kontrol et.";
-  }
-  RL.busy = false;
-  if (route.page === "odalar") render();
+function roomsLoad(force) {
+  return __async(this, null, function* () {
+    if (RL.busy || RL.list && !force) return;
+    RL.busy = true;
+    RL.err = "";
+    try {
+      const { data, error } = yield Cloud.sb.from("rooms").select("id, name, kind, institution_id, class_id, code, created_by, last_active").eq("closed", false).order("last_active", { ascending: false }).limit(60);
+      if (error) throw error;
+      RL.list = data || [];
+    } catch (e) {
+      RL.err = "Odalar alınamadı. İnternet bağlantını kontrol et.";
+    }
+    RL.busy = false;
+    if (route.page === "odalar") render();
+  });
 }
 function ago(ts) {
   const m = Math.round((Date.now() - new Date(ts).getTime()) / 6e4);
@@ -58,115 +80,119 @@ const Room = {
   muted: /* @__PURE__ */ new Set(),
   counted: 0,
   mod: false,
-  async enter(id) {
-    if (this.id === id) return;
-    if (this.id) await this.leave(true);
-    this.id = id;
-    this.room = null;
-    this.msgs = [];
-    this.present = {};
-    this.peers = {};
-    this.unread = 0;
-    this.tab = "grid";
-    this.counted = 0;
-    const sb = Cloud.sb;
-    try {
-      await Cloud.rpc("enter_room", { p_room: id });
-      const [r, m] = await Promise.all([
-        sb.from("rooms").select("*").eq("id", id).single(),
-        sb.from("messages").select("id, user_id, body, created_at, p:profiles(name)").eq("room_id", id).order("created_at", { ascending: false }).limit(60)
-      ]);
-      if (r.error) throw r.error;
-      if (this.id !== id) return;
-      this.room = r.data;
-      this.msgs = (m.data || []).reverse();
-      this.mod = this.room.created_by === Cloud.uid || this.room.kind === "class" && Cloud.isStaff(this.room.institution_id);
-    } catch (e) {
-      this.id = null;
-      toast(e.message && /erişim/.test(e.message) ? "Bu odaya erişimin yok." : "Odaya girilemedi.");
-      go("#/odalar");
-      return;
-    }
-    this.ice = (window.DO_CONFIG || {}).iceServers || [];
-    sb.functions.invoke("turn").then((r) => {
-      if (r && r.data && Array.isArray(r.data.iceServers) && r.data.iceServers.length) this.ice = this.ice.concat(r.data.iceServers);
-    }).catch(() => {
-    });
-    try {
-      await sb.realtime.setAuth();
-    } catch (e) {
-    }
-    const ch = this.ch = sb.channel("room:" + id, { config: { private: true, presence: { key: Cloud.uid }, broadcast: { self: false } } });
-    ch.on("presence", { event: "sync" }, () => this.onSync()).on("broadcast", { event: "sig" }, ({ payload }) => this.onSignal(payload)).on("broadcast", { event: "timer" }, ({ payload }) => {
-      this.room.timer = payload || {};
-      this.paintTimer();
-    }).on("broadcast", { event: "kick" }, ({ payload }) => {
-      if (payload && payload.uid === Cloud.uid) {
-        this.leave();
-        toast("Odadan çıkarıldın.");
+  enter(id) {
+    return __async(this, null, function* () {
+      if (this.id === id) return;
+      if (this.id) yield this.leave(true);
+      this.id = id;
+      this.room = null;
+      this.msgs = [];
+      this.present = {};
+      this.peers = {};
+      this.unread = 0;
+      this.tab = "grid";
+      this.counted = 0;
+      const sb = Cloud.sb;
+      try {
+        yield Cloud.rpc("enter_room", { p_room: id });
+        const [r, m] = yield Promise.all([
+          sb.from("rooms").select("*").eq("id", id).single(),
+          sb.from("messages").select("id, user_id, body, created_at, p:profiles(name)").eq("room_id", id).order("created_at", { ascending: false }).limit(60)
+        ]);
+        if (r.error) throw r.error;
+        if (this.id !== id) return;
+        this.room = r.data;
+        this.msgs = (m.data || []).reverse();
+        this.mod = this.room.created_by === Cloud.uid || this.room.kind === "class" && Cloud.isStaff(this.room.institution_id);
+      } catch (e) {
+        this.id = null;
+        toast(e.message && /erişim/.test(e.message) ? "Bu odaya erişimin yok." : "Odaya girilemedi.");
         go("#/odalar");
+        return;
       }
-    }).on("broadcast", { event: "closed" }, () => {
-      this.leave();
-      toast("Oda kapatıldı.");
-      go("#/odalar");
-    }).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room_id=eq." + id }, (p) => this.onMessage(p.new)).on("postgres_changes", { event: "DELETE", schema: "public", table: "messages", filter: "room_id=eq." + id }, (p) => {
-      this.msgs = this.msgs.filter((x) => x.id !== p.old.id);
-      this.paintChat();
-    }).subscribe((st) => {
-      if (st === "SUBSCRIBED") this.track();
-      if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
-        const s = $("#rm-status");
-        if (s) s.textContent = "Bağlantı koptu, yeniden deneniyor…";
+      this.ice = (window.DO_CONFIG || {}).iceServers || [];
+      sb.functions.invoke("turn").then((r) => {
+        if (r && r.data && Array.isArray(r.data.iceServers) && r.data.iceServers.length) this.ice = this.ice.concat(r.data.iceServers);
+      }).catch(() => {
+      });
+      try {
+        yield sb.realtime.setAuth();
+      } catch (e) {
       }
+      const ch = this.ch = sb.channel("room:" + id, { config: { private: true, presence: { key: Cloud.uid }, broadcast: { self: false } } });
+      ch.on("presence", { event: "sync" }, () => this.onSync()).on("broadcast", { event: "sig" }, ({ payload }) => this.onSignal(payload)).on("broadcast", { event: "timer" }, ({ payload }) => {
+        this.room.timer = payload || {};
+        this.paintTimer();
+      }).on("broadcast", { event: "kick" }, ({ payload }) => {
+        if (payload && payload.uid === Cloud.uid) {
+          this.leave();
+          toast("Odadan çıkarıldın.");
+          go("#/odalar");
+        }
+      }).on("broadcast", { event: "closed" }, () => {
+        this.leave();
+        toast("Oda kapatıldı.");
+        go("#/odalar");
+      }).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room_id=eq." + id }, (p) => this.onMessage(p.new)).on("postgres_changes", { event: "DELETE", schema: "public", table: "messages", filter: "room_id=eq." + id }, (p) => {
+        this.msgs = this.msgs.filter((x) => x.id !== p.old.id);
+        this.paintChat();
+      }).subscribe((st) => {
+        if (st === "SUBSCRIBED") this.track();
+        if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
+          const s = $("#rm-status");
+          if (s) s.textContent = "Bağlantı koptu, yeniden deneniyor…";
+        }
+      });
+      this.tick = setInterval(() => this.paintTimer(), 500);
+      this.lockScreen();
+      if (route.page === "oda" && route.arg === id) render();
     });
-    this.tick = setInterval(() => this.paintTimer(), 500);
-    this.lockScreen();
-    if (route.page === "oda" && route.arg === id) render();
   },
-  async leave(silent) {
-    const ch = this.ch;
-    this.ch = null;
-    clearInterval(this.tick);
-    this.tick = null;
-    Object.keys(this.peers).forEach((u) => this.dropPeer(u));
-    if (this.local) {
-      this.local.getTracks().forEach((t) => t.stop());
-      this.local = null;
-    }
-    this.mic = false;
-    this.cam = false;
-    Object.values(this.levels).forEach((L) => {
-      try {
-        L.src.disconnect();
-      } catch (e) {
+  leave(silent) {
+    return __async(this, null, function* () {
+      const ch = this.ch;
+      this.ch = null;
+      clearInterval(this.tick);
+      this.tick = null;
+      Object.keys(this.peers).forEach((u) => this.dropPeer(u));
+      if (this.local) {
+        this.local.getTracks().forEach((t) => t.stop());
+        this.local = null;
       }
+      this.mic = false;
+      this.cam = false;
+      Object.values(this.levels).forEach((L) => {
+        try {
+          L.src.disconnect();
+        } catch (e) {
+        }
+      });
+      this.levels = {};
+      clearInterval(this.levelT);
+      this.levelT = null;
+      if (ch) {
+        try {
+          yield ch.untrack();
+        } catch (e) {
+        }
+        try {
+          yield Cloud.sb.removeChannel(ch);
+        } catch (e) {
+        }
+      }
+      if (this.wake) {
+        try {
+          this.wake.release();
+        } catch (e) {
+        }
+        this.wake = null;
+      }
+      this.id = null;
+      this.room = null;
+      this.syncAudio();
+      roomMiniPaint();
+      if (!silent) RL.list = null;
     });
-    this.levels = {};
-    clearInterval(this.levelT);
-    this.levelT = null;
-    if (ch) {
-      try {
-        await ch.untrack();
-      } catch (e) {
-      }
-      try {
-        await Cloud.sb.removeChannel(ch);
-      } catch (e) {
-      }
-    }
-    if (this.wake) {
-      try {
-        this.wake.release();
-      } catch (e) {
-      }
-      this.wake = null;
-    }
-    this.id = null;
-    this.room = null;
-    this.syncAudio();
-    roomMiniPaint();
-    if (!silent) RL.list = null;
   },
   /* --- sesler sayfadan bağımsız çalar: odadan başka sayfaya geçince konuşma kesilmez --- */
   syncAudio() {
@@ -311,16 +337,16 @@ const Room = {
     pc.onicecandidate = (e) => {
       if (e.candidate) this.send(uid, { cand: e.candidate.toJSON() });
     };
-    pc.onnegotiationneeded = async () => {
+    pc.onnegotiationneeded = () => __async(this, null, function* () {
       try {
         P.making = true;
-        await pc.setLocalDescription();
+        yield pc.setLocalDescription();
         this.send(uid, { desc: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
       } catch (e) {
       } finally {
         P.making = false;
       }
-    };
+    });
     pc.ontrack = (e) => {
       const tr = e.track;
       P.stream.getTracks().filter((x) => x.kind === tr.kind).forEach((x) => P.stream.removeTrack(x));
@@ -359,80 +385,84 @@ const Room = {
   send(to, data) {
     if (this.ch) this.ch.send({ type: "broadcast", event: "sig", payload: Object.assign({ from: Cloud.uid, to }, data) });
   },
-  async onSignal(s) {
-    if (!s || s.to !== Cloud.uid || !s.from || s.from === Cloud.uid) return;
-    const P = this.peer(s.from), pc = P.pc;
-    try {
-      if (s.desc) {
-        const collision = s.desc.type === "offer" && (P.making || pc.signalingState !== "stable");
-        P.ignore = !P.polite && collision;
-        if (P.ignore) return;
-        await pc.setRemoteDescription(s.desc);
-        if (s.desc.type === "offer") {
-          await pc.setLocalDescription();
-          this.send(s.from, { desc: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
-        }
-      } else if (s.cand) {
-        try {
-          await pc.addIceCandidate(s.cand);
-        } catch (e) {
-          if (!P.ignore) throw e;
-        }
-      }
-    } catch (e) {
-      console.warn("rtc", e);
-    }
-  },
-  async setMedia(kind, on) {
-    if (on) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        toast("Bu tarayıcı kamera ve mikrofonu desteklemiyor.");
-        return;
-      }
-      if (this.others().length >= this.cap() && kind === "cam") {
-        toast("Odada " + this.cap() + " kişiden fazla var; görüntü yerine ses ve sohbet kullan.");
-        return;
-      }
+  onSignal(s) {
+    return __async(this, null, function* () {
+      if (!s || s.to !== Cloud.uid || !s.from || s.from === Cloud.uid) return;
+      const P = this.peer(s.from), pc = P.pc;
       try {
-        const s = await navigator.mediaDevices.getUserMedia(kind === "mic" ? { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } } : { video: { facingMode: this.front ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 24 } } });
-        const track = s.getTracks()[0];
-        if (!this.local) this.local = new MediaStream();
-        this.local.getTracks().filter((t) => t.kind === track.kind).forEach((t) => {
+        if (s.desc) {
+          const collision = s.desc.type === "offer" && (P.making || pc.signalingState !== "stable");
+          P.ignore = !P.polite && collision;
+          if (P.ignore) return;
+          yield pc.setRemoteDescription(s.desc);
+          if (s.desc.type === "offer") {
+            yield pc.setLocalDescription();
+            this.send(s.from, { desc: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+          }
+        } else if (s.cand) {
+          try {
+            yield pc.addIceCandidate(s.cand);
+          } catch (e) {
+            if (!P.ignore) throw e;
+          }
+        }
+      } catch (e) {
+        console.warn("rtc", e);
+      }
+    });
+  },
+  setMedia(kind, on) {
+    return __async(this, null, function* () {
+      if (on) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          toast("Bu tarayıcı kamera ve mikrofonu desteklemiyor.");
+          return;
+        }
+        if (this.others().length >= this.cap() && kind === "cam") {
+          toast("Odada " + this.cap() + " kişiden fazla var; görüntü yerine ses ve sohbet kullan.");
+          return;
+        }
+        try {
+          const s = yield navigator.mediaDevices.getUserMedia(kind === "mic" ? { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } } : { video: { facingMode: this.front ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 24 } } });
+          const track = s.getTracks()[0];
+          if (!this.local) this.local = new MediaStream();
+          this.local.getTracks().filter((t) => t.kind === track.kind).forEach((t) => {
+            t.stop();
+            this.local.removeTrack(t);
+          });
+          this.local.addTrack(track);
+          this.others().slice(0, this.cap()).forEach((u) => {
+            const P = this.peer(u);
+            const snd = P.pc.getSenders().find((x) => x.track && x.track.kind === track.kind) || P.pc.getSenders().find((x) => !x.track && x.__kind === track.kind);
+            if (snd) snd.replaceTrack(track);
+            else {
+              const x = P.pc.addTrack(track, this.local);
+              x.__kind = track.kind;
+            }
+          });
+        } catch (e) {
+          const what = kind === "mic" ? "Mikrofon" : "Kamera", n = e && e.name;
+          toast(n === "NotAllowedError" || n === "SecurityError" ? what + " izni verilmedi. Adres çubuğundaki kilit simgesine dokunup " + what.toLocaleLowerCase("tr") + " iznini aç, sonra tekrar dene." : n === "NotFoundError" || n === "OverconstrainedError" ? "Bu cihazda " + what.toLocaleLowerCase("tr") + " bulunamadı." : n === "NotReadableError" || n === "AbortError" ? what + " başka bir uygulamada açık olabilir. O uygulamayı kapatıp tekrar dene." : what + " açılamadı.");
+          return;
+        }
+      } else if (this.local) {
+        const k = kind === "mic" ? "audio" : "video";
+        this.local.getTracks().filter((t) => t.kind === k).forEach((t) => {
           t.stop();
           this.local.removeTrack(t);
         });
-        this.local.addTrack(track);
-        this.others().slice(0, this.cap()).forEach((u) => {
-          const P = this.peer(u);
-          const snd = P.pc.getSenders().find((x) => x.track && x.track.kind === track.kind) || P.pc.getSenders().find((x) => !x.track && x.__kind === track.kind);
-          if (snd) snd.replaceTrack(track);
-          else {
-            const x = P.pc.addTrack(track, this.local);
-            x.__kind = track.kind;
+        Object.values(this.peers).forEach((P) => P.pc.getSenders().forEach((x) => {
+          if (x.track && x.track.kind === k) {
+            x.__kind = k;
+            x.replaceTrack(null);
           }
-        });
-      } catch (e) {
-        const what = kind === "mic" ? "Mikrofon" : "Kamera", n = e && e.name;
-        toast(n === "NotAllowedError" || n === "SecurityError" ? what + " izni verilmedi. Adres çubuğundaki kilit simgesine dokunup " + what.toLocaleLowerCase("tr") + " iznini aç, sonra tekrar dene." : n === "NotFoundError" || n === "OverconstrainedError" ? "Bu cihazda " + what.toLocaleLowerCase("tr") + " bulunamadı." : n === "NotReadableError" || n === "AbortError" ? what + " başka bir uygulamada açık olabilir. O uygulamayı kapatıp tekrar dene." : what + " açılamadı.");
-        return;
+        }));
       }
-    } else if (this.local) {
-      const k = kind === "mic" ? "audio" : "video";
-      this.local.getTracks().filter((t) => t.kind === k).forEach((t) => {
-        t.stop();
-        this.local.removeTrack(t);
-      });
-      Object.values(this.peers).forEach((P) => P.pc.getSenders().forEach((x) => {
-        if (x.track && x.track.kind === k) {
-          x.__kind = k;
-          x.replaceTrack(null);
-        }
-      }));
-    }
-    this[kind] = on;
-    this.track();
-    this.paintGrid();
-    this.paintCtl();
+      this[kind] = on;
+      this.track();
+      this.paintGrid();
+      this.paintCtl();
+    });
   },
   /* --- ortak sayaç --- */
   timerLeft() {
@@ -504,30 +534,34 @@ const Room = {
     this.paintChat();
     this.paintCtl();
   },
-  async sendMsg(body) {
-    body = body.trim().slice(0, 500);
-    if (!body) return;
-    const { data, error } = await Cloud.sb.from("messages").insert({ room_id: this.id, user_id: Cloud.uid, body }).select("id, user_id, body, created_at").single();
-    if (error) {
-      toast(/hızlı/.test(error.message) ? error.message : "Mesaj gönderilemedi.");
-      return false;
-    }
-    this.onMessage(data);
-    return true;
+  sendMsg(body) {
+    return __async(this, null, function* () {
+      body = body.trim().slice(0, 500);
+      if (!body) return;
+      const { data, error } = yield Cloud.sb.from("messages").insert({ room_id: this.id, user_id: Cloud.uid, body }).select("id, user_id, body, created_at").single();
+      if (error) {
+        toast(/hızlı/.test(error.message) ? error.message : "Mesaj gönderilemedi.");
+        return false;
+      }
+      this.onMessage(data);
+      return true;
+    });
   },
   wide() {
     return matchMedia("(min-width: 900px)").matches;
   },
-  async lockScreen() {
-    try {
-      if ("wakeLock" in navigator && !this.wake) {
-        this.wake = await navigator.wakeLock.request("screen");
-        this.wake.addEventListener("release", () => {
-          this.wake = null;
-        });
+  lockScreen() {
+    return __async(this, null, function* () {
+      try {
+        if ("wakeLock" in navigator && !this.wake) {
+          this.wake = yield navigator.wakeLock.request("screen");
+          this.wake.addEventListener("release", () => {
+            this.wake = null;
+          });
+        }
+      } catch (e) {
       }
-    } catch (e) {
-    }
+    });
   },
   /* --- çizim --- */
   paintGrid() {
@@ -646,22 +680,22 @@ roomView.after = () => {
 function roomNewSheet(instPre) {
   const sch = Cloud.school;
   const box = openSheet("Oda aç", '\n    <label class="f-h" for="rn-n">Odanın adı</label>\n    <input id="rn-n" class="input" maxlength="60" placeholder="Örn. Akşam matematik" autocomplete="off" autofocus>\n    <p class="f-h">Kimler girebilsin?</p>\n    <div class="opts">\n      '.concat(sch.map((m) => '<label class="opt"><input type="radio" name="rn-k" value="'.concat(m.institution_id, '"').concat(instPre === m.institution_id || !instPre && sch[0] === m ? " checked" : "", "><span><strong>").concat(esc(m.inst ? m.inst.name : "Dershane"), "</strong><span>").concat(m.role === "student" ? m.cls ? esc(m.cls.name) + " sınıfındakiler" : "Dershanedekiler" : "Seçtiğin sınıf ya da bütün dershane", "</span></span></label>")).join(""), '\n      <label class="opt"><input type="radio" name="rn-k" value=""').concat(!sch.length ? " checked" : "", '><span><strong>Kodu bilen arkadaşlarım</strong><span>Oda açılınca 6 haneli bir kod verilir; sadece kodu paylaştıkların girer.</span></span></label>\n    </div>\n    <div id="rn-cls"></div>\n    <p class="err" id="rn-e" role="alert"></p>\n    <div class="row"><button class="btn primary" id="rn-go">Odayı aç</button></div>'));
-  const paintCls = async () => {
+  const paintCls = () => __async(this, null, function* () {
     const k = (box.querySelector('input[name="rn-k"]:checked') || {}).value, el = $("#rn-cls", box);
     if (!k || !Cloud.isStaff(k)) {
       el.innerHTML = "";
       return;
     }
-    if (!SC.data[k]) await scLoad(k);
+    if (!SC.data[k]) yield scLoad(k);
     const D = SC.data[k];
     if (!D) return;
     el.innerHTML = '<label class="f-h" for="rn-c">Sınıf</label><select id="rn-c"><option value="">Bütün dershane</option>'.concat(D.classes.map((c) => '<option value="'.concat(c.id, '">').concat(esc(c.name), "</option>")).join(""), "</select>");
-  };
+  });
   box.addEventListener("change", (e) => {
     if (e.target.name === "rn-k") paintCls();
   });
   paintCls();
-  $("#rn-go", box).addEventListener("click", async () => {
+  $("#rn-go", box).addEventListener("click", () => __async(this, null, function* () {
     const n = $("#rn-n", box).value.trim(), k = (box.querySelector('input[name="rn-k"]:checked') || {}).value || null;
     if (!n) {
       $("#rn-e", box).textContent = "Odaya bir ad ver.";
@@ -670,7 +704,7 @@ function roomNewSheet(instPre) {
     const c = $("#rn-c", box);
     $("#rn-go", box).disabled = true;
     try {
-      const r = await Cloud.rpc("create_room", { p_name: n, p_inst: k, p_class: c && c.value ? c.value : null });
+      const r = yield Cloud.rpc("create_room", { p_name: n, p_inst: k, p_class: c && c.value ? c.value : null });
       RL.list = null;
       closeSheet();
       go("#/oda/" + r.id);
@@ -679,17 +713,17 @@ function roomNewSheet(instPre) {
       $("#rn-go", box).disabled = false;
       $("#rn-e", box).textContent = e.message;
     }
-  });
+  }));
 }
 function reportSheet(uid, msgId) {
   const who = (Room.present[uid] || {}).name || ((Room.msgs.find((m) => m.user_id === uid) || {}).p || {}).name || "Bu kişi";
   const box = openSheet("Şikâyet et", "<p>".concat(esc(who), ' hakkında ne oldu?</p>\n    <div class="opts">').concat(["Hakaret ya da zorbalık", "Uygunsuz görüntü ya da içerik", "Kişisel bilgi istedi", "Sürekli rahatsız ediyor", "Başka bir şey"].map((t, i) => '<label class="opt"><input type="radio" name="rp" value="'.concat(t, '"').concat(i === 0 ? " checked" : "", "><span><strong>").concat(t, "</strong></span></label>")).join(""), '</div>\n    <textarea id="rp-t" rows="2" maxlength="250" placeholder="İstersen kısaca anlat"></textarea>\n    <div class="row"><button class="btn primary" id="rp-go">Gönder</button></div>\n    <p class="hint">Şikâyetin ').concat(Room.room && Room.room.kind === "class" ? "dershanendeki hocalara" : "kayda", " iletilir. Tehlikedeysen ya da biri seni tehdit ediyorsa bir yetişkine ve gerekirse 112'ye haber ver.</p>"));
-  $("#rp-go", box).addEventListener("click", async () => {
+  $("#rp-go", box).addEventListener("click", () => __async(this, null, function* () {
     const reason = ((box.querySelector('input[name="rp"]:checked') || {}).value || "") + ($("#rp-t", box).value.trim() ? ": " + $("#rp-t", box).value.trim() : "");
-    const { error } = await Cloud.sb.from("reports").insert({ room_id: Room.id, reporter: Cloud.uid, reported: uid, message_id: msgId || null, reason: reason.slice(0, 300) });
+    const { error } = yield Cloud.sb.from("reports").insert({ room_id: Room.id, reporter: Cloud.uid, reported: uid, message_id: msgId || null, reason: reason.slice(0, 300) });
     closeSheet();
     toast(error ? "Şikâyet gönderilemedi." : "Şikâyetin alındı. İstersen kişiyi sessize alabilir ya da odadan çıkabilirsin.");
-  });
+  }));
 }
 Object.assign(ACT, {
   "rooms-reload": () => {
@@ -700,17 +734,17 @@ Object.assign(ACT, {
   "room-new": (el) => roomNewSheet(el.dataset.inst),
   "room-code": () => {
     const box = openSheet("Kodla katıl", '<p class="hint">Arkadaşının gönderdiği 6 haneli oda kodunu yaz.</p>\n      <input id="rj-c" class="input code-in" maxlength="6" placeholder="Örn. FJ8AQQ" autocomplete="off" autocapitalize="characters" autofocus>\n      <p class="err" id="rj-e" role="alert"></p><div class="row"><button class="btn primary" id="rj-go">Katıl</button></div>');
-    const run = async () => {
+    const run = () => __async(this, null, function* () {
       const code = $("#rj-c", box).value.trim();
       if (code.length < 6) return;
       try {
-        const id = await Cloud.rpc("join_room", { p_code: code });
+        const id = yield Cloud.rpc("join_room", { p_code: code });
         closeSheet();
         go("#/oda/" + id);
       } catch (e) {
         $("#rj-e", box).textContent = e.message;
       }
-    };
+    });
     $("#rj-go", box).addEventListener("click", run);
     $("#rj-c", box).addEventListener("keydown", (e) => {
       if (e.key === "Enter") run();
@@ -752,30 +786,30 @@ Object.assign(ACT, {
       closeSheet();
     });
   },
-  "rm-share": async () => {
+  "rm-share": () => __async(this, null, function* () {
     const r = Room.room;
     if (!r || !r.code) return;
     const text = "Ders Özetim'de birlikte çalışalım. Oda kodu: ".concat(r.code, "\n").concat(location.origin).concat(location.pathname);
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Ders Özetim oda kodu", text });
+        yield navigator.share({ title: "Ders Özetim oda kodu", text });
         return;
       }
     } catch (e) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(r.code);
+      yield navigator.clipboard.writeText(r.code);
       toast("Kod kopyalandı: " + r.code);
     } catch (e) {
       toast("Oda kodu: " + r.code);
     }
-  },
+  }),
   "rm-menu": () => {
     const r = Room.room;
     if (!r) return;
     const box = openSheet(r.name, '<ul class="menu">\n      '.concat(r.code ? '<li><button data-k="share"><span>Kodu paylaş</span><span class="mv">' + esc(r.code) + "</span></button></li>" : "", "\n      ").concat(Room.cam ? '<li><button data-k="flip"><span>Kamerayı çevir</span></button></li>' : "", "\n      ").concat(Room.mod ? '<li><button data-k="close" class="danger"><span>Odayı herkes için kapat</span></button></li>' : "", '\n      <li><button data-k="leave"><span>Odadan çık</span></button></li></ul>\n      <p class="hint">Ses ve görüntü kaydedilmez. Sohbet mesajları oda açık kaldıkça odadakilere görünür.</p>'));
-    box.addEventListener("click", async (e) => {
+    box.addEventListener("click", (e) => __async(this, null, function* () {
       const b = e.target.closest("[data-k]");
       if (!b) return;
       const k = b.dataset.k;
@@ -783,11 +817,11 @@ Object.assign(ACT, {
       if (k === "share") ACT["rm-share"]();
       if (k === "flip") {
         Room.front = !Room.front;
-        await Room.setMedia("cam", true);
+        yield Room.setMedia("cam", true);
       }
       if (k === "leave") ACT["rm-leave"]();
       if (k === "close") {
-        const { error } = await Cloud.sb.from("rooms").update({ closed: true }).eq("id", Room.id);
+        const { error } = yield Cloud.sb.from("rooms").update({ closed: true }).eq("id", Room.id);
         if (error) {
           toast("Kapatılamadı.");
           return;
@@ -797,12 +831,12 @@ Object.assign(ACT, {
         go("#/odalar");
         toast("Oda kapatıldı");
       }
-    });
+    }));
   },
   "rm-who": (el) => {
     const u = el.dataset.u, p = Room.present[u] || {};
     const box = openSheet(p.name || "Kişi", "".concat(whoTag(p) ? '<p class="hint">'.concat(esc(whoTag(p)), "</p>") : "", '<ul class="menu">\n      <li><button data-k="mute"><span>').concat(Room.muted.has(u) ? "Sesini aç" : "Sessize al", '</span><span class="mv">Sadece senin için</span></button></li>\n      <li><button data-k="report"><span>Şikâyet et</span></button></li>\n      ').concat(Room.mod ? '<li><button data-k="kick" class="danger"><span>Odadan çıkar</span><span class="mv">Bir daha giremez</span></button></li>' : "", "</ul>"));
-    box.addEventListener("click", async (e) => {
+    box.addEventListener("click", (e) => __async(this, null, function* () {
       const b = e.target.closest("[data-k]");
       if (!b) return;
       const k = b.dataset.k;
@@ -815,7 +849,7 @@ Object.assign(ACT, {
       if (k === "report") reportSheet(u);
       if (k === "kick") {
         try {
-          await Cloud.rpc("kick_from_room", { p_room: Room.id, p_user: u });
+          yield Cloud.rpc("kick_from_room", { p_room: Room.id, p_user: u });
           if (Room.ch) Room.ch.send({ type: "broadcast", event: "kick", payload: { uid: u } });
           Room.dropPeer(u);
           toast((p.name || "Kişi") + " odadan çıkarıldı");
@@ -823,21 +857,21 @@ Object.assign(ACT, {
           toast(err.message);
         }
       }
-    });
+    }));
   },
   "rm-msg": (el) => {
     const id = Number(el.dataset.id), m = Room.msgs.find((x) => x.id === id);
     if (!m) return;
     const mine = m.user_id === Cloud.uid;
     const box = openSheet("Mesaj", '<p class="m-body quote">'.concat(esc(m.body), '</p><ul class="menu">\n      ').concat(!mine ? '<li><button data-k="report"><span>Şikâyet et</span></button></li>' : "", "\n      ").concat(mine || Room.mod ? '<li><button data-k="del" class="danger"><span>Mesajı sil</span></button></li>' : "", "\n      ").concat(!mine && Room.mod ? '<li><button data-k="kick" class="danger"><span>Yazanı odadan çıkar</span></button></li>' : "", "</ul>"));
-    box.addEventListener("click", async (e) => {
+    box.addEventListener("click", (e) => __async(this, null, function* () {
       const b = e.target.closest("[data-k]");
       if (!b) return;
       const k = b.dataset.k;
       closeSheet();
       if (k === "report") reportSheet(m.user_id, m.id);
       if (k === "del") {
-        const { error } = await Cloud.sb.from("messages").delete().eq("id", id);
+        const { error } = yield Cloud.sb.from("messages").delete().eq("id", id);
         if (!error) {
           Room.msgs = Room.msgs.filter((x) => x.id !== id);
           Room.paintChat();
@@ -845,26 +879,26 @@ Object.assign(ACT, {
       }
       if (k === "kick") {
         try {
-          await Cloud.rpc("kick_from_room", { p_room: Room.id, p_user: m.user_id });
+          yield Cloud.rpc("kick_from_room", { p_room: Room.id, p_user: m.user_id });
           if (Room.ch) Room.ch.send({ type: "broadcast", event: "kick", payload: { uid: m.user_id } });
           toast("Kişi odadan çıkarıldı");
         } catch (err) {
           toast(err.message);
         }
       }
-    });
+    }));
   }
 });
-document.addEventListener("submit", async (e) => {
+document.addEventListener("submit", (e) => __async(this, null, function* () {
   if (e.target.id !== "rc-form") return;
   e.preventDefault();
   const i = $("#rc-in");
   const v = i.value;
   if (!v.trim()) return;
   i.value = "";
-  const ok = await Room.sendMsg(v);
+  const ok = yield Room.sendMsg(v);
   if (ok === false) i.value = v;
-});
+}));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Room.id) Room.lockScreen();
 });

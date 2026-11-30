@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 /*!
  * Ders Özetim — YKS / YDS çalışma arkadaşı
  * Copyright (C) 2026 Esat Taha Polat — https://github.com/tahap0l/DersOzet
@@ -495,7 +515,7 @@ function loginView() {
 function bindLogin() {
   const f = $("#l-form");
   if (!f) return;
-  f.addEventListener("submit", async (e) => {
+  f.addEventListener("submit", (e) => __async(this, null, function* () {
     e.preventDefault();
     const email = $("#l-e").value.trim().toLowerCase(), pw = $("#l-p").value, up = login.mode === "up";
     login.email = email;
@@ -520,7 +540,7 @@ function bindLogin() {
     render();
     Cloud.inLogin = true;
     try {
-      const r = up ? await Cloud.signUp(email, pw) : await Cloud.signIn(email, pw);
+      const r = up ? yield Cloud.signUp(email, pw) : yield Cloud.signIn(email, pw);
       login.busy = false;
       if (up && r && !r.session) {
         Cloud.inLogin = false;
@@ -531,7 +551,7 @@ function bindLogin() {
       }
       if (!Cloud.uid && r && r.user) Cloud.user = r.user;
       DB.d.profile.pwSet = true;
-      await Cloud.afterLogin();
+      yield Cloud.afterLogin();
       Cloud.inLogin = false;
       render();
     } catch (err) {
@@ -540,12 +560,12 @@ function bindLogin() {
       login.err = AUTH_ERR(err);
       render();
     }
-  });
+  }));
 }
 function pwSheet(after) {
   const has = Cloud.hasPassword() && !Cloud.recovery;
   const box = openSheet(has ? "Şifreni değiştir" : "Şifre belirle", '<p class="hint">Bu şifreyle başka bir telefonda, tablette ya da bilgisayarda <strong>'.concat(esc(Cloud.user && Cloud.user.email || ""), "</strong> adresi ve şifrenle girebilirsin.</p>\n    ").concat(has ? '<label class="f-h" for="pw-0">Şu anki şifren</label><div class="pw"><input id="pw-0" class="input" type="password" autocomplete="current-password" autofocus><button type="button" class="pw-eye" data-act="pw-eye" aria-label="Şifreleri göster">'.concat(I.eye, "</button></div>") : "", '\n    <label class="f-h" for="pw-1">Yeni şifre</label><input id="pw-1" class="input" type="password" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter"').concat(has ? "" : " autofocus", '>\n    <label class="f-h" for="pw-2">Şifre tekrar</label><input id="pw-2" class="input" type="password" autocomplete="new-password" minlength="6">\n    <p class="err" id="pw-e" role="alert"></p><div class="row"><button class="btn primary" id="pw-go">Kaydet</button></div>'));
-  $("#pw-go", box).addEventListener("click", async () => {
+  $("#pw-go", box).addEventListener("click", () => __async(this, null, function* () {
     const a = $("#pw-1", box).value, b = $("#pw-2", box).value;
     if (a.length < 6) {
       $("#pw-e", box).textContent = "Şifre en az 6 karakter olmalı.";
@@ -564,7 +584,7 @@ function pwSheet(after) {
         return;
       }
       try {
-        await Cloud.checkPassword(cur);
+        yield Cloud.checkPassword(cur);
       } catch (err) {
         $("#pw-go", box).disabled = false;
         $("#pw-e", box).textContent = "Şu anki şifren yanlış. Hatırlamıyorsan çıkış yapıp giriş ekranında Şifremi unuttum'a bas.";
@@ -572,7 +592,7 @@ function pwSheet(after) {
       }
     }
     try {
-      await Cloud.setPassword(a);
+      yield Cloud.setPassword(a);
       Cloud.recovery = false;
       DB.d.profile.pwSet = true;
       DB.save();
@@ -584,7 +604,7 @@ function pwSheet(after) {
       $("#pw-go", box).disabled = false;
       $("#pw-e", box).textContent = /same|different/i.test(err.message || "") ? "Yeni şifre eskisinden farklı olmalı." : AUTH_ERR(err);
     }
-  });
+  }));
 }
 const KIND_ICON = {
   student: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2.5Zm0 0A2 2 0 0 0 6 22h12v-5"/><path d="M8 8h6"/></svg>',
@@ -746,7 +766,7 @@ function bindWelcome() {
   };
   f.querySelectorAll('input[name="w-kind"]').forEach((i) => i.addEventListener("change", sync));
   sync();
-  f.addEventListener("submit", async (e) => {
+  f.addEventListener("submit", (e) => __async(this, null, function* () {
     e.preventDefault();
     const err = (t) => {
       const el = $("#w-e");
@@ -782,7 +802,7 @@ function bindWelcome() {
         return;
       }
       try {
-        await Cloud.setPassword(pw);
+        yield Cloud.setPassword(pw);
         DB.d.profile.pwSet = true;
       } catch (e2) {
         err(AUTH_ERR(e2));
@@ -796,7 +816,7 @@ function bindWelcome() {
     }
     if (code) {
       try {
-        await Cloud.joinCode(code);
+        yield Cloud.joinCode(code);
       } catch (e2) {
         err((e2.message || "Kod geçerli değil.") + " Kodu boş bırakıp sonra Dershane sayfasından da katılabilirsin.");
         return;
@@ -816,7 +836,7 @@ function bindWelcome() {
     DB.d.onboarded = true;
     DB.save();
     go(teacher && Cloud.school.length ? "#/dershane/" + Cloud.school[0].institution_id : "#/bugun");
-  });
+  }));
 }
 function applyTheme() {
   const th = DB.d.profile.theme || "auto", root = document.documentElement;
@@ -879,86 +899,88 @@ function taskSheet(wk, t) {
     toast("Görev silindi");
   });
 }
-async function onExcelFiles(files) {
-  const found = [], bad = [];
-  for (const f of files) {
-    try {
-      const sheets = readXlsx(await f.arrayBuffer());
-      let p = null;
-      for (const rows of sheets) {
-        p = parseProgram(rows);
-        if (p) break;
-      }
-      if (!p) {
+function onExcelFiles(files) {
+  return __async(this, null, function* () {
+    const found = [], bad = [];
+    for (const f of files) {
+      try {
+        const sheets = readXlsx(yield f.arrayBuffer());
+        let p = null;
+        for (const rows of sheets) {
+          p = parseProgram(rows);
+          if (p) break;
+        }
+        if (!p) {
+          bad.push(f.name);
+          continue;
+        }
+        if (!p.label) {
+          const m = f.name.match(/(\d+)[\s_.-]*hafta/i);
+          if (m) p.label = m[1] + ". Hafta";
+        }
+        found.push({ name: f.name, p, wk: p.monday || ui.week });
+      } catch (e) {
         bad.push(f.name);
-        continue;
       }
-      if (!p.label) {
-        const m = f.name.match(/(\d+)[\s_.-]*hafta/i);
-        if (m) p.label = m[1] + ". Hafta";
-      }
-      found.push({ name: f.name, p, wk: p.monday || ui.week });
-    } catch (e) {
-      bad.push(f.name);
     }
-  }
-  if (!found.length) {
-    toast(bad.length ? "Dosyada gün adlarını (Pazartesi, Salı…) bulamadım. Haftalık program içeren .xlsx dosyası seç." : "Dosya seçilmedi.");
-    return;
-  }
-  const box = openSheet(found.length > 1 ? found.length + " program bulundu" : "Program bulundu", "\n    ".concat(bad.length ? '<p class="note-err">Okunamayan dosya: '.concat(bad.map(esc).join(", "), "</p>") : "", '\n    <div id="im-list">').concat(found.map((x, i) => '<div class="im" data-i="'.concat(i, '">\n      <p class="im-n">').concat(esc(x.name), '</p>\n      <p class="hint">').concat(esc(x.p.label || "Haftalık program"), ": ").concat(x.p.tasks.length, ' görev</p>\n      <div class="weeknav small"><button class="icon-btn" data-step="-1" aria-label="Önceki hafta">').concat(I.back, '</button><p class="wk-r im-r">').concat(weekRange(x.wk), '</p><button class="icon-btn" data-step="1" aria-label="Sonraki hafta">').concat(I.next, '</button></div>\n      <p class="hint im-ex"').concat(DB.week(x.wk) && DB.week(x.wk).tasks.some((t) => t.src === "excel") ? "" : " hidden", ">Bu haftanın Excel görevleri yenisiyle değişecek; kendi eklediğin görevler kalır.</p>\n    </div>")).join(""), '</div>\n    <p class="hint">').concat(found.some((x) => x.p.monday) ? "Tarih dosyadan okundu; yanlışsa oklarla düzelt." : "Dosyada tarih bulamadım; programın ait olduğu haftayı seç.", '</p>\n    <div class="row"><button class="btn primary" id="im-go">İçe aktar</button></div>'));
-  $("#im-list", box).addEventListener("click", (e) => {
-    const b = e.target.closest("[data-step]");
-    if (!b) return;
-    const el = b.closest(".im"), x = found[Number(el.dataset.i)];
-    x.wk = wkKey(addDays(fromKey(x.wk), 7 * Number(b.dataset.step)));
-    el.querySelector(".im-r").textContent = weekRange(x.wk);
-    el.querySelector(".im-ex").hidden = !(DB.week(x.wk) && DB.week(x.wk).tasks.some((t) => t.src === "excel"));
-  });
-  $("#im-go", box).addEventListener("click", () => {
-    let total = 0, ready = 0;
-    found.forEach((x) => {
-      const w = DB.ensureWeek(x.wk);
-      const prev = {};
-      w.tasks.filter((t) => t.src === "excel" && t.done).forEach((t) => {
-        prev[t.day + "|" + t.text] = t.doneOn || dayKey();
-      });
-      const keep = w.tasks.filter((t) => t.src !== "excel");
-      let tasks = x.p.tasks.map((t, i) => {
-        const g = guessTask(t.text);
-        return { id: "x" + i + uid(), day: t.day, text: t.text, label: sentence(t.text), type: g.type, subject: g.subject, topic: "", done: !!prev[t.day + "|" + t.text], doneOn: prev[t.day + "|" + t.text], src: "excel" };
-      });
-      tasks = libraryMatch(tasks, libIndex()).tasks;
-      w.tasks = tasks.concat(keep);
-      w.label = x.p.label || w.label;
-      w.fileName = x.name;
-      w.importedAt = Date.now();
-      DB.d.stats.imports = (DB.d.stats.imports || 0) + 1;
-      total += tasks.length;
-      ready += tasks.filter((t) => t.topic && sumFor(topicSlug(t.subject, t.topic))).length;
+    if (!found.length) {
+      toast(bad.length ? "Dosyada gün adlarını (Pazartesi, Salı…) bulamadım. Haftalık program içeren .xlsx dosyası seç." : "Dosya seçilmedi.");
+      return;
+    }
+    const box = openSheet(found.length > 1 ? found.length + " program bulundu" : "Program bulundu", "\n    ".concat(bad.length ? '<p class="note-err">Okunamayan dosya: '.concat(bad.map(esc).join(", "), "</p>") : "", '\n    <div id="im-list">').concat(found.map((x, i) => '<div class="im" data-i="'.concat(i, '">\n      <p class="im-n">').concat(esc(x.name), '</p>\n      <p class="hint">').concat(esc(x.p.label || "Haftalık program"), ": ").concat(x.p.tasks.length, ' görev</p>\n      <div class="weeknav small"><button class="icon-btn" data-step="-1" aria-label="Önceki hafta">').concat(I.back, '</button><p class="wk-r im-r">').concat(weekRange(x.wk), '</p><button class="icon-btn" data-step="1" aria-label="Sonraki hafta">').concat(I.next, '</button></div>\n      <p class="hint im-ex"').concat(DB.week(x.wk) && DB.week(x.wk).tasks.some((t) => t.src === "excel") ? "" : " hidden", ">Bu haftanın Excel görevleri yenisiyle değişecek; kendi eklediğin görevler kalır.</p>\n    </div>")).join(""), '</div>\n    <p class="hint">').concat(found.some((x) => x.p.monday) ? "Tarih dosyadan okundu; yanlışsa oklarla düzelt." : "Dosyada tarih bulamadım; programın ait olduğu haftayı seç.", '</p>\n    <div class="row"><button class="btn primary" id="im-go">İçe aktar</button></div>'));
+    $("#im-list", box).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-step]");
+      if (!b) return;
+      const el = b.closest(".im"), x = found[Number(el.dataset.i)];
+      x.wk = wkKey(addDays(fromKey(x.wk), 7 * Number(b.dataset.step)));
+      el.querySelector(".im-r").textContent = weekRange(x.wk);
+      el.querySelector(".im-ex").hidden = !(DB.week(x.wk) && DB.week(x.wk).tasks.some((t) => t.src === "excel"));
     });
-    DB.save();
-    closeSheet();
-    ui.week = found[0].wk;
-    ui.day = ui.week === thisWeek() ? todayIdx() : 0;
-    go("#/program");
-    toast("".concat(total, " görev eklendi; ").concat(ready, " görevin konu özeti hazır."));
+    $("#im-go", box).addEventListener("click", () => {
+      let total = 0, ready = 0;
+      found.forEach((x) => {
+        const w = DB.ensureWeek(x.wk);
+        const prev = {};
+        w.tasks.filter((t) => t.src === "excel" && t.done).forEach((t) => {
+          prev[t.day + "|" + t.text] = t.doneOn || dayKey();
+        });
+        const keep = w.tasks.filter((t) => t.src !== "excel");
+        let tasks = x.p.tasks.map((t, i) => {
+          const g = guessTask(t.text);
+          return { id: "x" + i + uid(), day: t.day, text: t.text, label: sentence(t.text), type: g.type, subject: g.subject, topic: "", done: !!prev[t.day + "|" + t.text], doneOn: prev[t.day + "|" + t.text], src: "excel" };
+        });
+        tasks = libraryMatch(tasks, libIndex()).tasks;
+        w.tasks = tasks.concat(keep);
+        w.label = x.p.label || w.label;
+        w.fileName = x.name;
+        w.importedAt = Date.now();
+        DB.d.stats.imports = (DB.d.stats.imports || 0) + 1;
+        total += tasks.length;
+        ready += tasks.filter((t) => t.topic && sumFor(topicSlug(t.subject, t.topic))).length;
+      });
+      DB.save();
+      closeSheet();
+      ui.week = found[0].wk;
+      ui.day = ui.week === thisWeek() ? todayIdx() : 0;
+      go("#/program");
+      toast("".concat(total, " görev eklendi; ").concat(ready, " görevin konu özeti hazır."));
+    });
   });
 }
 function citySheet() {
   const box = openSheet("Şehrin", '\n    <p class="hint">Bugün sayfasında havaya göre küçük bir not görünür. Konumun kaydedilmez, sadece seçtiğin şehrin koordinatları bu cihazda tutulur.</p>\n    <div class="row nowrap"><input id="cs-q" class="input" placeholder="Şehir ya da ilçe adı" autocomplete="off" autofocus><button class="btn" id="cs-go">Ara</button></div>\n    <ul class="menu" id="cs-r"></ul>\n    '.concat(DB.d.profile.city ? '<button class="link danger" id="cs-x">Şehri kaldır</button>' : ""));
   let results = [];
-  const run = async () => {
+  const run = () => __async(this, null, function* () {
     const q = $("#cs-q", box).value.trim();
     if (q.length < 2) return;
     $("#cs-r", box).innerHTML = '<li><p class="hint">Aranıyor…</p></li>';
     try {
-      results = await searchCity(q);
+      results = yield searchCity(q);
     } catch (e) {
       results = null;
     }
     $("#cs-r", box).innerHTML = results === null ? '<li><p class="hint">Bağlantı kurulamadı. İnternetini kontrol et.</p></li>' : results.length ? results.map((r, i) => '<li><button data-i="'.concat(i, '"><span>').concat(esc(r.name), '</span><span class="mv">').concat(esc(r.region), "</span></button></li>")).join("") : '<li><p class="hint">Sonuç yok. Farklı yaz.</p></li>';
-  };
+  });
   $("#cs-go", box).addEventListener("click", run);
   $("#cs-q", box).addEventListener("keydown", (e) => {
     if (e.key === "Enter") run();
@@ -994,40 +1016,42 @@ function progressCb(p) {
   const m = $("#ai-meter");
   if (m && typeof p.progress === "number") m.style.width = Math.round(p.progress * 100) + "%";
 }
-async function aiRun(prompt, onDone, opts) {
-  opts = opts || {};
-  if (!AI.ready()) {
-    toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
-    if (DB.d.ai.engine !== "bulut") go("#/asistan/ayar");
-    return;
-  }
-  setBusy(true, DB.d.ai.engine === "webllm" && !AI.loadedModel ? "Model hazırlanıyor; ilk seferde indirme sürebilir…" : "Yapay zekâ düşünüyor…");
-  render();
-  try {
-    const txt = await AI.chat([{ role: "user", content: prompt }], {
-      json: true,
-      think: !!opts.think,
-      maxTokens: opts.maxTokens || 3500,
-      onProgress: progressCb,
-      onText: (s, th) => setBusy(true, s.length ? "Yazıyor… (" + s.length + " karakter)" : th ? "Düşünüyor…" : "Yapay zekâ düşünüyor…")
-    });
-    setBusy(false);
-    ui.busyFor = "";
-    const j = parseJSONLoose(txt);
-    onDone(j, txt);
-  } catch (e) {
-    setBusy(false);
-    ui.busyFor = "";
+function aiRun(prompt, onDone, opts) {
+  return __async(this, null, function* () {
+    opts = opts || {};
+    if (!AI.ready()) {
+      toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
+      if (DB.d.ai.engine !== "bulut") go("#/asistan/ayar");
+      return;
+    }
+    setBusy(true, DB.d.ai.engine === "webllm" && !AI.loadedModel ? "Model hazırlanıyor; ilk seferde indirme sürebilir…" : "Yapay zekâ düşünüyor…");
     render();
-    toast(aiErrText(e));
-  }
+    try {
+      const txt = yield AI.chat([{ role: "user", content: prompt }], {
+        json: true,
+        think: !!opts.think,
+        maxTokens: opts.maxTokens || 3500,
+        onProgress: progressCb,
+        onText: (s, th) => setBusy(true, s.length ? "Yazıyor… (" + s.length + " karakter)" : th ? "Düşünüyor…" : "Yapay zekâ düşünüyor…")
+      });
+      setBusy(false);
+      ui.busyFor = "";
+      const j = parseJSONLoose(txt);
+      onDone(j, txt);
+    } catch (e) {
+      setBusy(false);
+      ui.busyFor = "";
+      render();
+      toast(aiErrText(e));
+    }
+  });
 }
 function extSheet(title, prompt, onImport) {
   const box = openSheet(title, '\n    <ol class="steps"><li>Aşağıdaki metni kopyala.</li><li>ChatGPT, Gemini, Copilot ya da Claude gibi bir yapay zekânın ücretsiz sürümüne yapıştır.</li><li>Gelen yanıtın tamamını kopyalayıp en alttaki kutuya yapıştır.</li></ol>\n    <textarea id="ex-p" rows="6" readonly>'.concat(esc(prompt), '</textarea>\n    <div class="row"><button class="btn" id="ex-copy">Metni kopyala</button></div>\n    <label class="f-h" for="ex-a">Yapay zekânın yanıtı</label>\n    <textarea id="ex-a" rows="5" placeholder="Yanıtı buraya yapıştır"></textarea>\n    <p class="err" id="ex-e" role="alert"></p>\n    <div class="row"><button class="btn primary" id="ex-go">İçe aktar</button></div>'));
-  $("#ex-copy", box).addEventListener("click", async () => {
+  $("#ex-copy", box).addEventListener("click", () => __async(this, null, function* () {
     let ok = false;
     try {
-      await navigator.clipboard.writeText(prompt);
+      yield navigator.clipboard.writeText(prompt);
       ok = true;
     } catch (e) {
     }
@@ -1041,7 +1065,7 @@ function extSheet(title, prompt, onImport) {
       }
     }
     toast(ok ? "Kopyalandı" : "Metin seçildi; kopyala.");
-  });
+  }));
   $("#ex-go", box).addEventListener("click", () => {
     const j = parseJSONLoose($("#ex-a", box).value);
     if (!j || !onImport(j)) {
@@ -1229,17 +1253,17 @@ const ACT = {
     swLoop();
     render();
   },
-  "l-google": async () => {
+  "l-google": () => __async(this, null, function* () {
     login.busy = true;
     render();
     try {
-      await Cloud.google();
+      yield Cloud.google();
     } catch (e) {
       login.busy = false;
       login.err = AUTH_ERR(e);
       render();
     }
-  },
+  }),
   "l-mode": (el) => {
     login.mode = el.dataset.m;
     login.err = "";
@@ -1253,7 +1277,7 @@ const ACT = {
       i.type = i.type === "password" ? "text" : "password";
     });
   },
-  "l-forgot": async () => {
+  "l-forgot": () => __async(this, null, function* () {
     const e = $("#l-e"), email = e ? e.value.trim().toLowerCase() : login.email;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       login.err = "Önce e-posta adresini yaz, sonra Şifremi unuttum'a bas.";
@@ -1262,42 +1286,42 @@ const ACT = {
     }
     login.email = email;
     try {
-      await Cloud.resetPassword(email);
+      yield Cloud.resetPassword(email);
       login.err = "";
       login.info = "Şifre yenileme bağlantısı e-postana gönderildi. Bağlantıya dokununca yeni şifreni belirleyebileceksin.";
     } catch (err) {
       login.err = AUTH_ERR(err);
     }
     render();
-  },
+  }),
   "pw-set": () => pwSheet(),
   "pw-eye": () => {
     $$("#pw-0, #pw-1, #pw-2").forEach((i) => {
       i.type = i.type === "password" ? "text" : "password";
     });
   },
-  "sign-out": async (el) => {
+  "sign-out": (el) => __async(this, null, function* () {
     if (el.dataset.armed !== "1") {
       el.dataset.armed = "1";
       el.querySelector("span").textContent = "Çıkış yapılsın mı? Tekrar bas";
       return;
     }
-    if (Room.id) await Room.leave();
-    await Cloud.signOut();
+    if (Room.id) yield Room.leave();
+    yield Cloud.signOut();
     login.mode = "in";
     go("#/bugun");
     render();
-  },
+  }),
   "acct-del": (el) => {
     const box = openSheet("Hesabını sil", '<p>Hesabın, programın, özetlerin, dershane üyeliklerin ve yazdığın mesajlar kalıcı olarak silinir. Bu geri alınamaz.</p>\n      <p class="hint">Emin olmak için aşağıya <strong>SİL</strong> yaz.</p><input id="ad-t" class="input" autocomplete="off">\n      <div class="row"><button class="btn danger" id="ad-go">Hesabımı sil</button></div>');
-    $("#ad-go", box).addEventListener("click", async () => {
+    $("#ad-go", box).addEventListener("click", () => __async(this, null, function* () {
       if ($("#ad-t", box).value.trim().toLocaleUpperCase("tr") !== "SİL") {
         toast("Onay için SİL yaz.");
         return;
       }
       try {
-        if (Room.id) await Room.leave();
-        await Cloud.deleteAccount();
+        if (Room.id) yield Room.leave();
+        yield Cloud.deleteAccount();
         closeSheet();
         login.mode = "in";
         go("#/bugun");
@@ -1306,7 +1330,7 @@ const ACT = {
       } catch (e) {
         toast("Silinemedi: " + e.message);
       }
-    });
+    }));
   },
   "pm-reset": () => {
     pmSetMode(T().mode);
@@ -1566,11 +1590,11 @@ const ACT = {
     DB.save();
     render();
   },
-  "ai-load": async () => {
+  "ai-load": () => __async(this, null, function* () {
     setBusy(true, "Model hazırlanıyor…");
     render();
     try {
-      await AI.loadWebLLM(progressCb);
+      yield AI.loadWebLLM(progressCb);
       setBusy(false);
       render();
       toast("Model hazır. Artık internetsiz de kullanabilirsin.");
@@ -1579,15 +1603,15 @@ const ACT = {
       render();
       toast(String(e && e.message) === "nogpu" ? "Bu tarayıcı WebGPU desteklemiyor." : "Model yüklenemedi. Cihazın belleği yetmiyor olabilir; Hafif modeli dene.");
     }
-  },
-  "ol-test": async () => {
+  }),
+  "ol-test": () => __async(this, null, function* () {
     const url = $("#ol-url").value.trim().replace(/\/+$/, "") || "http://localhost:11434";
     DB.d.ai.ollamaUrl = url;
     DB.save();
     const box = $("#ol-models");
     box.innerHTML = '<p class="hint">Bağlanılıyor…</p>';
     try {
-      const ms = await AI.ollamaModels(url);
+      const ms = yield AI.ollamaModels(url);
       box.innerHTML = ms.length ? '<label class="f-h" for="ol-m">Model</label><select id="ol-m">'.concat(ms.map((m) => "<option".concat(m === DB.d.ai.ollamaModel ? " selected" : "", ">").concat(esc(m), "</option>")).join(""), "</select>") : '<p class="hint">Bağlandı ama hiç model yok. Terminalde <code>ollama pull qwen3:4b</code> çalıştır.</p>';
       const sel = $("#ol-m");
       if (sel) {
@@ -1602,7 +1626,7 @@ const ACT = {
     } catch (e) {
       box.innerHTML = '<p class="err">Bağlanılamadı. Ollama açık mı? Aşağıdaki komutla başlatmayı dene.</p>';
     }
-  }
+  })
 };
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
@@ -1688,123 +1712,127 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
-async function boot() {
-  if (!window.DO_LIBRARY) {
-    try {
-      const r = await fetch(ENV === "artifact" ? "library.json" : "data/library.json");
-      window.DO_LIBRARY = await r.json();
-    } catch (e) {
-      window.DO_LIBRARY = { summaries: {}, topics: {} };
-    }
-  }
-  LIB = window.DO_LIBRARY;
-  window.__diag && __diag.mark("lib");
-  DB.load();
-  if (typeof SP !== "undefined") await SP.handleRedirect();
-  applyTheme();
-  parseRoute();
-  if (T().running && T().endAt <= Date.now()) pmTick();
-  render();
-  window.__DO_OK = true;
-  window.__diag && __diag.mark("render1");
-  if (Cloud.enabled) {
-    await Cloud.start();
-    if (/access_token=/.test(location.hash)) history.replaceState(null, "", location.pathname + "#/bugun");
-    parseRoute();
-    applyTheme();
-    render();
-  }
-  pmLoop();
-  swLoop();
-  if (typeof SP !== "undefined" && SP.on) {
-    SP.refresh();
-    SP.sdk();
-    SP.startPoll();
-  }
-  if (ENV === "web" && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)) {
-    const hadSW = !!navigator.serviceWorker.controller;
-    let reloaded = false, fresh = false, touched = false;
-    ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => {
-      touched = true;
-    }, { once: true, capture: true }));
-    const reloadNow = () => {
-      if (reloaded || Room.id || sheetEl) return;
-      reloaded = true;
-      Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload());
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadSW) return;
-      fresh = true;
-      if (!touched && performance.now() < 6e3) reloadNow();
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (fresh && document.hidden) setTimeout(() => {
-        fresh && document.hidden && reloadNow();
-      }, 0);
-    });
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => {
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) r.update().catch(() => {
-        });
-      });
-    }).catch(() => {
-    });
-  }
-  if (ENV === "artifact" && window.claude && typeof window.claude.use === "function") {
-    window.claude.use("sample").then((x) => {
-      CAP.sample = x;
-      if (x && DB.d.ai.engine === "off" && !DB.d.ai.chosen) {
-        DB.d.ai.engine = "claude";
+function boot() {
+  return __async(this, null, function* () {
+    if (!window.DO_LIBRARY) {
+      try {
+        const r = yield fetch(ENV === "artifact" ? "library.json" : "data/library.json");
+        window.DO_LIBRARY = yield r.json();
+      } catch (e) {
+        window.DO_LIBRARY = { summaries: {}, topics: {} };
       }
-      if (route.page === "asistan" || route.page === "profil") render();
-    });
-    window.claude.use("downloads").then((x) => {
-      CAP.downloads = x;
-    });
-    try {
-      const docs = await Sync.init();
-      if (docs && docs.state) {
-        const local = DB.d;
-        DB.d = DB.normalize(Sync.join(docs));
-        Sync.remember(DB.d);
-        if (!DB.d.onboarded && local.onboarded) {
-          DB.d = local;
+    }
+    LIB = window.DO_LIBRARY;
+    window.__diag && __diag.mark("lib");
+    DB.load();
+    if (typeof SP !== "undefined") yield SP.handleRedirect();
+    applyTheme();
+    parseRoute();
+    if (T().running && T().endAt <= Date.now()) pmTick();
+    render();
+    window.__DO_OK = true;
+    window.__diag && __diag.mark("render1");
+    if (Cloud.enabled) {
+      yield Cloud.start();
+      if (/access_token=/.test(location.hash)) history.replaceState(null, "", location.pathname + "#/bugun");
+      parseRoute();
+      applyTheme();
+      render();
+    }
+    pmLoop();
+    swLoop();
+    if (typeof SP !== "undefined" && SP.on) {
+      SP.refresh();
+      SP.sdk();
+      SP.startPoll();
+    }
+    if (ENV === "web" && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)) {
+      const hadSW = !!navigator.serviceWorker.controller;
+      let reloaded = false, fresh = false, touched = false;
+      ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => {
+        touched = true;
+      }, { once: true, capture: true }));
+      const reloadNow = () => {
+        if (reloaded || Room.id || sheetEl) return;
+        reloaded = true;
+        Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload());
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadSW) return;
+        fresh = true;
+        if (!touched && performance.now() < 6e3) reloadNow();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (fresh && document.hidden) setTimeout(() => {
+          fresh && document.hidden && reloadNow();
+        }, 0);
+      });
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => {
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) r.update().catch(() => {
+          });
+        });
+      }).catch(() => {
+      });
+    }
+    if (ENV === "artifact" && window.claude && typeof window.claude.use === "function") {
+      window.claude.use("sample").then((x) => {
+        CAP.sample = x;
+        if (x && DB.d.ai.engine === "off" && !DB.d.ai.chosen) {
+          DB.d.ai.engine = "claude";
+        }
+        if (route.page === "asistan" || route.page === "profil") render();
+      });
+      window.claude.use("downloads").then((x) => {
+        CAP.downloads = x;
+      });
+      try {
+        const docs = yield Sync.init();
+        if (docs && docs.state) {
+          const local = DB.d;
+          DB.d = DB.normalize(Sync.join(docs));
+          Sync.remember(DB.d);
+          if (!DB.d.onboarded && local.onboarded) {
+            DB.d = local;
+            Sync.flush();
+          }
+          try {
+            localStorage.setItem(DB.KEY, JSON.stringify(DB.d));
+          } catch (e) {
+          }
+          applyTheme();
+          render();
+        } else if (docs && DB.d.onboarded) {
           Sync.flush();
         }
-        try {
-          localStorage.setItem(DB.KEY, JSON.stringify(DB.d));
-        } catch (e) {
-        }
-        applyTheme();
-        render();
-      } else if (docs && DB.d.onboarded) {
-        Sync.flush();
+      } catch (e) {
       }
-    } catch (e) {
     }
-  }
+  });
 }
-async function pullRemote() {
-  if (!Sync.col || Sync.busy || Sync.timer) return;
-  try {
-    const snap = await Sync.col.get();
-    const docs = {};
-    snap.docs.forEach((x) => {
-      if (x.exists) docs[x.id] = x.data();
-    });
-    if (!docs.state) return;
-    const parts = Sync.split(DB.d);
-    const same = Object.keys(docs).length === Object.keys(parts).length && Object.keys(docs).every((k) => JSON.stringify(docs[k]) === JSON.stringify(parts[k]));
-    if (same || Sync.busy) return;
-    DB.d = DB.normalize(Sync.join(docs));
-    Sync.remember(DB.d);
+function pullRemote() {
+  return __async(this, null, function* () {
+    if (!Sync.col || Sync.busy || Sync.timer) return;
     try {
-      localStorage.setItem(DB.KEY, JSON.stringify(DB.d));
+      const snap = yield Sync.col.get();
+      const docs = {};
+      snap.docs.forEach((x) => {
+        if (x.exists) docs[x.id] = x.data();
+      });
+      if (!docs.state) return;
+      const parts = Sync.split(DB.d);
+      const same = Object.keys(docs).length === Object.keys(parts).length && Object.keys(docs).every((k) => JSON.stringify(docs[k]) === JSON.stringify(parts[k]));
+      if (same || Sync.busy) return;
+      DB.d = DB.normalize(Sync.join(docs));
+      Sync.remember(DB.d);
+      try {
+        localStorage.setItem(DB.KEY, JSON.stringify(DB.d));
+      } catch (e) {
+      }
+      if (!sheetEl) render();
     } catch (e) {
     }
-    if (!sheetEl) render();
-  } catch (e) {
-  }
+  });
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && ENV === "artifact") pullRemote();

@@ -70,7 +70,7 @@ Ana adres tanıtım sitesini, `/app/` uygulamayı açar. `_headers` güvenlik ve
 
 Türkiye'de bazı ağlarda pages.dev adresleri engelli olduğu için uygulama GitHub Pages'te de yayında: https://tahap0l.github.io/DersOzet/app/ (aynı `main` dalı; `.nojekyll` ile). Bu adreste yapay zekâ ve YouTube araması Supabase'deki `api` köprüsünden (supabase/functions/api) sitenin sunucusuna gider.
 
-Eski telefonlar (iOS 12-14, güncellenmemiş Android) için uygulamanın çevrilmiş bir kopyası `app/legacy/`'dedir; uygulama dosyalarını değiştirince `sh tools/build-legacy.sh` çalıştır. Açılmayan bir cihazda `/kontrol.html` sebebini gösterir.
+Eski telefonlar (iOS 11-14 Safari, Android 7 ve güncellenmemiş Chrome 51+) için uygulamanın çevrilmiş bir kopyası `app/legacy/`'dedir: JS ES2015'e çevrilir, eksik işlevler `legacy/polyfill.js`'te, CSS yedekleri (flex gap, grid, aspect-ratio, max(), color-mix…) `tools/legacy-css.js` ile `legacy/legacy.css` ve `legacy/aspect.js`'e üretilir. Uygulama dosyalarını değiştirince `sh tools/build-legacy.sh` çalıştır. Açılmayan bir cihazda `/kontrol.html` sebebini gösterir.
 
 Uygulama bir PWA olduğu için [PWABuilder](https://www.pwabuilder.com) ile Microsoft Store ve Android paketleri hazırlanabilir.
 

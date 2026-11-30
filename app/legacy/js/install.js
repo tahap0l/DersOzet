@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const INS = { prompt: null, done: false };
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -66,7 +86,7 @@ function installBanner() {
   return '<aside class="ins-banner"><span class="fc-ic">'.concat(I.phone, '</span><span class="ib-b"><strong>Ana ekrana ekle</strong><span>Tek dokunuşla aç, tam ekran ve internetsiz çalışsın.</span></span>\n    ').concat(INS.prompt ? '<button class="btn sm primary" data-act="ins-go">Yükle</button>' : '<a class="btn sm" href="#/kur">Nasıl?</a>', '<button class="icon-btn ghost sm" data-act="ins-hide" aria-label="Gizle">').concat(I.close, "</button></aside>");
 }
 Object.assign(ACT, {
-  "ins-go": async () => {
+  "ins-go": () => __async(this, null, function* () {
     if (!INS.prompt) {
       go("#/kur");
       return;
@@ -74,27 +94,27 @@ Object.assign(ACT, {
     const p = INS.prompt;
     INS.prompt = null;
     try {
-      await p.prompt();
-      const r = await p.userChoice;
+      yield p.prompt();
+      const r = yield p.userChoice;
       if (r && r.outcome === "accepted") INS.done = true;
     } catch (e) {
     }
     render();
-  },
+  }),
   "ins-hide": () => {
     DB.d.profile.installHide = true;
     DB.save();
     render();
     toast("Gizlendi. Profil > Ana ekrana ekle'den her zaman açabilirsin.");
   },
-  "ins-copy": async () => {
+  "ins-copy": () => __async(this, null, function* () {
     const u = location.origin + location.pathname;
     try {
-      await navigator.clipboard.writeText(u);
+      yield navigator.clipboard.writeText(u);
       toast("Adres kopyalandı");
     } catch (e) {
       toast(u);
     }
-  }
+  })
 });
 VIEWS.kur = installView;

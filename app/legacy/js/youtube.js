@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const YT_SEED = {
   Matematik: ["Rehber Matematik", "Bıyıklı Matematik", "Mert Hoca"],
   Fizik: ["Altuğ Güneş FİZİK", "Fizikle Barış", "VIP FİZİK"]
@@ -44,47 +64,51 @@ const YT = {
     const e = this.store()[this.key(t)];
     return e && e.v ? e.v : null;
   },
-  async find(t, force) {
-    const k = this.key(t), st = this.store(), e = st[k];
-    if (!force && e && e.v && Date.now() - e.at < 30 * 864e5) return e.v;
-    if (this.busy[k]) return this.busy[k];
-    const q = this.query(t);
-    if (q.length < 2) return null;
-    const tea = this.teachers(t.subject);
-    const url = "/api/yt?q=" + encodeURIComponent(q) + (t.subject ? "&s=" + encodeURIComponent(t.subject) : "") + (tea.length ? "&t=" + encodeURIComponent(tea.join("|")) : "");
-    this.busy[k] = (async () => {
-      try {
-        const r = await fetch(apiUrl(url));
-        if (!r.ok) return null;
-        const j = await r.json();
-        const list = j.videos || [];
-        this.learn(t.subject, list);
-        const v = list[0];
-        if (!v) return null;
-        st[k] = {
-          at: Date.now(),
-          v: { id: v.id, title: v.title, ch: v.ch, len: v.len, age: v.age },
-          l: list.slice(0, 8).map((x) => ({ id: x.id, title: x.title, ch: x.ch, len: x.len, age: x.age, views: x.views, mine: !!x.mine }))
-        };
-        const ks = Object.keys(st);
-        if (ks.length > 300) ks.sort((a, b) => st[a].at - st[b].at).slice(0, ks.length - 300).forEach((x) => delete st[x]);
-        DB.save();
-        return st[k].v;
-      } catch (e2) {
-        return null;
-      } finally {
-        delete this.busy[k];
-      }
-    })();
-    return this.busy[k];
+  find(t, force) {
+    return __async(this, null, function* () {
+      const k = this.key(t), st = this.store(), e = st[k];
+      if (!force && e && e.v && Date.now() - e.at < 30 * 864e5) return e.v;
+      if (this.busy[k]) return this.busy[k];
+      const q = this.query(t);
+      if (q.length < 2) return null;
+      const tea = this.teachers(t.subject);
+      const url = "/api/yt?q=" + encodeURIComponent(q) + (t.subject ? "&s=" + encodeURIComponent(t.subject) : "") + (tea.length ? "&t=" + encodeURIComponent(tea.join("|")) : "");
+      this.busy[k] = (() => __async(this, null, function* () {
+        try {
+          const r = yield fetch(apiUrl(url));
+          if (!r.ok) return null;
+          const j = yield r.json();
+          const list = j.videos || [];
+          this.learn(t.subject, list);
+          const v = list[0];
+          if (!v) return null;
+          st[k] = {
+            at: Date.now(),
+            v: { id: v.id, title: v.title, ch: v.ch, len: v.len, age: v.age },
+            l: list.slice(0, 8).map((x) => ({ id: x.id, title: x.title, ch: x.ch, len: x.len, age: x.age, views: x.views, mine: !!x.mine }))
+          };
+          const ks = Object.keys(st);
+          if (ks.length > 300) ks.sort((a, b) => st[a].at - st[b].at).slice(0, ks.length - 300).forEach((x) => delete st[x]);
+          DB.save();
+          return st[k].v;
+        } catch (e2) {
+          return null;
+        } finally {
+          delete this.busy[k];
+        }
+      }))();
+      return this.busy[k];
+    });
   },
   /* ders ve konuya göre video listesi (en fazla 8) */
-  async list(t, force) {
-    const k = this.key(t), e = this.store()[k];
-    if (!force && e && e.l && Date.now() - e.at < 30 * 864e5) return e.l;
-    await this.find(t, true);
-    const e2 = this.store()[k];
-    return e2 && e2.l ? e2.l : [];
+  list(t, force) {
+    return __async(this, null, function* () {
+      const k = this.key(t), e = this.store()[k];
+      if (!force && e && e.l && Date.now() - e.at < 30 * 864e5) return e.l;
+      yield this.find(t, true);
+      const e2 = this.store()[k];
+      return e2 && e2.l ? e2.l : [];
+    });
   },
   searchUrl(t) {
     return "https://www.youtube.com/results?search_query=" + encodeURIComponent([this.query(t), t.subject || "", "konu anlatımı"].join(" ").replace(/\s+/g, " ").trim());
@@ -106,27 +130,29 @@ const YT = {
     return all.filter((n) => !mine.includes(ytNorm(n))).slice(0, 6);
   },
   /* taslaktaki konulara video bul: aynı anda 3 istek */
-  async fill(list, onEach) {
-    const todo = [];
-    const seen = /* @__PURE__ */ new Set();
-    list.forEach((t) => {
-      if (this.wants(t)) {
-        const k = this.key(t);
-        if (!seen.has(k)) {
-          seen.add(k);
-          todo.push(t);
+  fill(list, onEach) {
+    return __async(this, null, function* () {
+      const todo = [];
+      const seen = /* @__PURE__ */ new Set();
+      list.forEach((t) => {
+        if (this.wants(t)) {
+          const k = this.key(t);
+          if (!seen.has(k)) {
+            seen.add(k);
+            todo.push(t);
+          }
         }
-      }
+      });
+      let i = 0;
+      const worker = () => __async(this, null, function* () {
+        while (i < todo.length) {
+          const t = todo[i++];
+          yield this.find(t);
+          if (onEach) onEach();
+        }
+      });
+      yield Promise.all([worker(), worker(), worker()]);
     });
-    let i = 0;
-    const worker = async () => {
-      while (i < todo.length) {
-        const t = todo[i++];
-        await this.find(t);
-        if (onEach) onEach();
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
   }
 };
 const ytUrl = (id) => "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
@@ -168,20 +194,22 @@ function teachersHTML(subjects) {
     return '<div class="yt-row" style="--c:'.concat(subjColor(s), '"><p class="yt-s">').concat(esc(s), '</p>\n      <div class="chips-row wrap">').concat(mine.map((n) => '<span class="fchip on">'.concat(esc(n), '<button class="x" data-act="yt-t-rm" data-s="').concat(esc(s), '" data-n="').concat(esc(n), '" aria-label="').concat(esc(n), ' hocasını çıkar">×</button></span>')).join(""), "\n      ").concat(mine.length < 3 ? sug.map((n) => '<button class="fchip" data-act="yt-t-add" data-s="'.concat(esc(s), '" data-n="').concat(esc(n), '">+ ').concat(esc(n), "</button>")).join("") + '<button class="fchip ghost" data-act="yt-t-new" data-s="'.concat(esc(s), '">+ Başka kanal</button>') : "", "</div></div>");
   }).join(""), "</div>");
 }
-async function ytDiscover(subjects) {
-  const need = subjects.filter((s) => !Object.keys(YT.chans()[s] || {}).length && !(YT_SEED[s] || []).length);
-  for (const s of need.slice(0, 4)) {
-    try {
-      const r = await fetch(apiUrl("/api/yt?q=" + encodeURIComponent("TYT AYT " + s) + "&s=" + encodeURIComponent(s)));
-      if (r.ok) {
-        const j = await r.json();
-        YT.learn(s, j.videos || []);
+function ytDiscover(subjects) {
+  return __async(this, null, function* () {
+    const need = subjects.filter((s) => !Object.keys(YT.chans()[s] || {}).length && !(YT_SEED[s] || []).length);
+    for (const s of need.slice(0, 4)) {
+      try {
+        const r = yield fetch(apiUrl("/api/yt?q=" + encodeURIComponent("TYT AYT " + s) + "&s=" + encodeURIComponent(s)));
+        if (r.ok) {
+          const j = yield r.json();
+          YT.learn(s, j.videos || []);
+        }
+      } catch (e) {
       }
-    } catch (e) {
     }
-  }
-  if (need.length) DB.save();
-  return need.length > 0;
+    if (need.length) DB.save();
+    return need.length > 0;
+  });
 }
 function teachersSheet() {
   const subs = ui.plan && ui.plan.subjects && ui.plan.subjects.length ? ui.plan.subjects : TRACKS[DB.d.profile.track].subjects;
@@ -238,7 +266,7 @@ Object.assign(ACT, {
     if (t) ytListSheet(wk, t);
   },
   /* videosu henüz bulunmamış görev: pencereyi hemen aç, video bulununca oraya yönlendir */
-  "yt-open": async (el) => {
+  "yt-open": (el) => __async(this, null, function* () {
     const [wk, id] = el.dataset.k.split("|"), w = DB.week(wk), t = w && w.tasks.find((x) => x.id === id);
     if (!t) return;
     let win = null;
@@ -248,7 +276,7 @@ Object.assign(ACT, {
     }
     el.disabled = true;
     el.innerHTML = YT_IC + "Video aranıyor…";
-    const v = await YT.find(t);
+    const v = yield YT.find(t);
     if (v) {
       t.vid = v.id;
       t.vt = v.title;
@@ -259,5 +287,5 @@ Object.assign(ACT, {
     if (win && !win.closed) win.location.href = url;
     else location.href = url;
     render();
-  }
+  })
 });

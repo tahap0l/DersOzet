@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const CH_PHOTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>';
 const CH = { msgs: null, img: null, busy: false, ctrl: null, think: false, photos: /* @__PURE__ */ new Map() };
 function chCanSave(i) {
@@ -97,30 +117,32 @@ function mdLite(t) {
   close();
   return out.join("");
 }
-async function chImage(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = rej;
-      i.src = url;
-    });
-    const draw = (max) => {
-      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * k);
-      c.height = Math.round(img.naturalHeight * k);
-      const g = c.getContext("2d");
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(img, 0, 0, c.width, c.height);
-      return c;
-    };
-    return { data: draw(1600).toDataURL("image/jpeg", 0.85), thumb: draw(360).toDataURL("image/jpeg", 0.7) };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+function chImage(file) {
+  return __async(this, null, function* () {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = yield new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      const draw = (max) => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        return c;
+      };
+      return { data: draw(1600).toDataURL("image/jpeg", 0.85), thumb: draw(360).toDataURL("image/jpeg", 0.7) };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
 }
 function chSystem() {
   const p = DB.d.profile, tops = typeof todayTopics === "function" ? todayTopics() : [];
@@ -170,92 +192,96 @@ function chPaintLast() {
   if (el) el.outerHTML = chMsgHTML(CH.msgs[i], i);
   else chPaintLog();
 }
-async function chSend(text) {
-  chLoad();
-  if (CH.busy) return;
-  text = String(text || "").trim();
-  const img = CH.img;
-  if (!text && !img) return;
-  if (!AI.ready()) {
-    toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
-    return;
-  }
-  if (img && DB.d.ai.engine !== "bulut") {
-    toast('Fotoğraflı soru için Ayarlar\'dan "Ders Özetim yapay zekâsı"nı seç.');
-    return;
-  }
-  const think = !!($("#ch-think") && $("#ch-think").checked);
-  CH.think = think;
-  const q = text || "Fotoğraftaki soruyu adım adım çöz.";
-  CH.msgs.push({ role: "user", text, thumb: img ? img.thumb : "", at: Date.now() });
-  const bot = { role: "assistant", text: "", pending: true, at: Date.now() };
-  CH.msgs.push(bot);
-  if (img) CH.photos.set(bot.at, img.data);
-  CH.img = null;
-  const pic = $("#ch-pic");
-  if (pic) {
-    pic.hidden = true;
-    pic.innerHTML = "";
-  }
-  const ta = $("#ch-t");
-  if (ta) {
-    ta.value = "";
-    ta.style.height = "";
-  }
-  CH.busy = true;
-  const sb = $("#ch-send");
-  if (sb) sb.disabled = true;
-  chPaintLog();
-  const hist = CH.msgs.slice(0, -2).slice(-10).filter((m) => (m.text || m.thumb || m.hadImg) && !m.err).map((m) => ({ role: m.role, content: m.role === "user" ? (m.thumb || m.hadImg ? "[Fotoğraflı bir soru gönderdi] " : "") + (m.text || "") : m.text }));
-  const cur = img ? { role: "user", content: [{ type: "text", text: q }, { type: "image_url", image_url: { url: img.data } }] } : { role: "user", content: q };
-  const messages = [{ role: "system", content: chSystem() }].concat(hist, [cur]);
-  let lastPaint = 0;
-  try {
-    CH.ctrl = new AbortController();
-    const txt = await AI.chat(messages, { think, maxTokens: think ? 6e3 : 2e3, signal: CH.ctrl.signal, onText: (s, th) => {
-      bot.text = s;
-      bot.thinking = !!th && !s;
-      const now = Date.now();
-      if (now - lastPaint > 60) {
-        lastPaint = now;
-        chPaintLast();
-      }
-    } });
-    bot.text = String(txt || bot.text || "").trim() || "Buna bir cevap üretemedim. Soruyu biraz farklı yazar mısın?";
-  } catch (e) {
-    bot.err = aiErrText(e);
-    bot.retry = !/quota|busy_day|not_signed_in/.test(String(e && e.message));
-    CH.lastQ = { text, img };
-  }
-  bot.pending = false;
-  bot.thinking = false;
-  CH.busy = false;
-  CH.ctrl = null;
-  chSave();
-  if (route.page === "asistan") {
-    chPaintLog();
-    const s2 = $("#ch-send");
-    if (s2) s2.disabled = false;
-    const qq = $("#ask-q");
-    if (qq) qq.textContent = AI.quotaText();
-  }
-}
-async function chSetImage(file) {
-  if (!file || !/^image\//.test(file.type)) return;
-  try {
-    CH.img = await chImage(file);
+function chSend(text) {
+  return __async(this, null, function* () {
+    chLoad();
+    if (CH.busy) return;
+    text = String(text || "").trim();
+    const img = CH.img;
+    if (!text && !img) return;
+    if (!AI.ready()) {
+      toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
+      return;
+    }
+    if (img && DB.d.ai.engine !== "bulut") {
+      toast('Fotoğraflı soru için Ayarlar\'dan "Ders Özetim yapay zekâsı"nı seç.');
+      return;
+    }
+    const think = !!($("#ch-think") && $("#ch-think").checked);
+    CH.think = think;
+    const q = text || "Fotoğraftaki soruyu adım adım çöz.";
+    CH.msgs.push({ role: "user", text, thumb: img ? img.thumb : "", at: Date.now() });
+    const bot = { role: "assistant", text: "", pending: true, at: Date.now() };
+    CH.msgs.push(bot);
+    if (img) CH.photos.set(bot.at, img.data);
+    CH.img = null;
     const pic = $("#ch-pic");
     if (pic) {
-      pic.hidden = false;
-      pic.innerHTML = '<img src="'.concat(CH.img.thumb, '" alt="Eklenen fotoğraf"><button type="button" class="icon-btn sm" data-act="ch-pic-x" aria-label="Fotoğrafı kaldır">').concat(I.close, "</button>");
+      pic.hidden = true;
+      pic.innerHTML = "";
     }
-    const th = $("#ch-think");
-    if (th && !th.checked) th.checked = true;
     const ta = $("#ch-t");
-    if (ta) ta.focus();
-  } catch (e) {
-    toast("Bu fotoğraf açılamadı. Başka bir fotoğraf dene.");
-  }
+    if (ta) {
+      ta.value = "";
+      ta.style.height = "";
+    }
+    CH.busy = true;
+    const sb = $("#ch-send");
+    if (sb) sb.disabled = true;
+    chPaintLog();
+    const hist = CH.msgs.slice(0, -2).slice(-10).filter((m) => (m.text || m.thumb || m.hadImg) && !m.err).map((m) => ({ role: m.role, content: m.role === "user" ? (m.thumb || m.hadImg ? "[Fotoğraflı bir soru gönderdi] " : "") + (m.text || "") : m.text }));
+    const cur = img ? { role: "user", content: [{ type: "text", text: q }, { type: "image_url", image_url: { url: img.data } }] } : { role: "user", content: q };
+    const messages = [{ role: "system", content: chSystem() }].concat(hist, [cur]);
+    let lastPaint = 0;
+    try {
+      CH.ctrl = new AbortController();
+      const txt = yield AI.chat(messages, { think, maxTokens: think ? 6e3 : 2e3, signal: CH.ctrl.signal, onText: (s, th) => {
+        bot.text = s;
+        bot.thinking = !!th && !s;
+        const now = Date.now();
+        if (now - lastPaint > 60) {
+          lastPaint = now;
+          chPaintLast();
+        }
+      } });
+      bot.text = String(txt || bot.text || "").trim() || "Buna bir cevap üretemedim. Soruyu biraz farklı yazar mısın?";
+    } catch (e) {
+      bot.err = aiErrText(e);
+      bot.retry = !/quota|busy_day|not_signed_in/.test(String(e && e.message));
+      CH.lastQ = { text, img };
+    }
+    bot.pending = false;
+    bot.thinking = false;
+    CH.busy = false;
+    CH.ctrl = null;
+    chSave();
+    if (route.page === "asistan") {
+      chPaintLog();
+      const s2 = $("#ch-send");
+      if (s2) s2.disabled = false;
+      const qq = $("#ask-q");
+      if (qq) qq.textContent = AI.quotaText();
+    }
+  });
+}
+function chSetImage(file) {
+  return __async(this, null, function* () {
+    if (!file || !/^image\//.test(file.type)) return;
+    try {
+      CH.img = yield chImage(file);
+      const pic = $("#ch-pic");
+      if (pic) {
+        pic.hidden = false;
+        pic.innerHTML = '<img src="'.concat(CH.img.thumb, '" alt="Eklenen fotoğraf"><button type="button" class="icon-btn sm" data-act="ch-pic-x" aria-label="Fotoğrafı kaldır">').concat(I.close, "</button>");
+      }
+      const th = $("#ch-think");
+      if (th && !th.checked) th.checked = true;
+      const ta = $("#ch-t");
+      if (ta) ta.focus();
+    } catch (e) {
+      toast("Bu fotoğraf açılamadı. Başka bir fotoğraf dene.");
+    }
+  });
 }
 function askAfter() {
   chLoad();
@@ -332,16 +358,16 @@ Object.assign(ACT, {
       pic.innerHTML = "";
     }
   },
-  "ch-copy": async (el) => {
+  "ch-copy": (el) => __async(this, null, function* () {
     const m = CH.msgs[Number(el.dataset.i)];
     if (!m) return;
     try {
-      await navigator.clipboard.writeText(texLite(m.text));
+      yield navigator.clipboard.writeText(texLite(m.text));
       toast("Kopyalandı");
     } catch (e) {
       toast("Kopyalanamadı");
     }
-  },
+  }),
   "ch-retry": () => {
     const bot = CH.msgs[CH.msgs.length - 1];
     if (!bot || !bot.err) return;
@@ -351,61 +377,65 @@ Object.assign(ACT, {
     chSend(q.text || "");
   }
 });
-async function chToWrong(i) {
-  const bot = CH.msgs[i], u = CH.msgs[i - 1];
-  if (!bot || !u || !Cloud.uid || bot.saving) return;
-  bot.saving = true;
-  const data = CH.photos.get(bot.at) || u.thumb;
-  if (!data) {
+function chToWrong(i) {
+  return __async(this, null, function* () {
+    const bot = CH.msgs[i], u = CH.msgs[i - 1];
+    if (!bot || !u || !Cloud.uid || bot.saving) return;
+    bot.saving = true;
+    const data = CH.photos.get(bot.at) || u.thumb;
+    if (!data) {
+      bot.saving = false;
+      toast("Fotoğraf bulunamadı.");
+      return;
+    }
+    try {
+      const blob = yield (yield fetch(data)).blob();
+      const sol = texLite(bot.text).trim(), g = guessTask(sol.slice(0, 300) + " " + (u.text || ""));
+      const m = libraryMatch([{ text: sol.split("\n")[0].slice(0, 200), subject: g.subject }], libIndex()).tasks[0] || {};
+      const n = newNote("wrong", { title: "Mürek'in çözdüğü soru", subject: m.subject || g.subject || "", topic: m.topic || "", body: ("Mürek'in çözümü:\n" + sol).slice(0, 2e4), paper: "plain" });
+      const path = Cloud.uid + "/" + n.id + "-" + Date.now().toString(36) + ".jpg";
+      const { error } = yield Cloud.sb.storage.from("notes").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+      if (error) throw error;
+      n.image_path = path;
+      NT.urls[path] = { url: data, exp: Date.now() + 35e5 };
+      if (!NT.list) NT.list = (NT.readCache() || {}).list || [];
+      ntSave(n, true);
+      bot.saved = true;
+      chSave();
+      chPaintLog();
+      toast("Yanlış defterine eklendi. Yarın tekrar soracağım.");
+    } catch (e) {
+      toast("Eklenemedi. İnternet bağlantını kontrol et.");
+    }
     bot.saving = false;
-    toast("Fotoğraf bulunamadı.");
-    return;
-  }
-  try {
-    const blob = await (await fetch(data)).blob();
-    const sol = texLite(bot.text).trim(), g = guessTask(sol.slice(0, 300) + " " + (u.text || ""));
-    const m = libraryMatch([{ text: sol.split("\n")[0].slice(0, 200), subject: g.subject }], libIndex()).tasks[0] || {};
-    const n = newNote("wrong", { title: "Mürek'in çözdüğü soru", subject: m.subject || g.subject || "", topic: m.topic || "", body: ("Mürek'in çözümü:\n" + sol).slice(0, 2e4), paper: "plain" });
-    const path = Cloud.uid + "/" + n.id + "-" + Date.now().toString(36) + ".jpg";
-    const { error } = await Cloud.sb.storage.from("notes").upload(path, blob, { contentType: "image/jpeg", upsert: true });
-    if (error) throw error;
-    n.image_path = path;
-    NT.urls[path] = { url: data, exp: Date.now() + 35e5 };
-    if (!NT.list) NT.list = (NT.readCache() || {}).list || [];
-    ntSave(n, true);
-    bot.saved = true;
-    chSave();
-    chPaintLog();
-    toast("Yanlış defterine eklendi. Yarın tekrar soracağım.");
-  } catch (e) {
-    toast("Eklenemedi. İnternet bağlantını kontrol et.");
-  }
-  bot.saving = false;
+  });
 }
-async function chQuickSolve(file) {
-  if (!file) return;
-  if (!Cloud.uid) {
-    toast("Fotoğraflı soru için hesabına giriş yap.");
-    return;
-  }
-  if (DB.d.ai.engine !== "bulut") {
-    DB.d.ai.engine = "bulut";
-    DB.save();
-  }
-  chLoad();
-  try {
-    CH.img = await chImage(file);
-  } catch (e) {
-    toast("Bu fotoğraf açılamadı. Başka bir fotoğraf dene.");
-    return;
-  }
-  CH.think = true;
-  go("#/asistan/sor");
-  setTimeout(() => {
-    const th = $("#ch-think");
-    if (th) th.checked = true;
-    chSend("");
-  }, 120);
+function chQuickSolve(file) {
+  return __async(this, null, function* () {
+    if (!file) return;
+    if (!Cloud.uid) {
+      toast("Fotoğraflı soru için hesabına giriş yap.");
+      return;
+    }
+    if (DB.d.ai.engine !== "bulut") {
+      DB.d.ai.engine = "bulut";
+      DB.save();
+    }
+    chLoad();
+    try {
+      CH.img = yield chImage(file);
+    } catch (e) {
+      toast("Bu fotoğraf açılamadı. Başka bir fotoğraf dene.");
+      return;
+    }
+    CH.think = true;
+    go("#/asistan/sor");
+    setTimeout(() => {
+      const th = $("#ch-think");
+      if (th) th.checked = true;
+      chSend("");
+    }, 120);
+  });
 }
 document.addEventListener("change", (e) => {
   if (e.target && e.target.id === "qs-file") {

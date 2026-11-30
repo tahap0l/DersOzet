@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const CPIECE = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const CNAME = { k: "Şah", q: "Vezir", r: "Kale", b: "Fil", n: "At", p: "Piyon" };
 const FILES = "abcdefgh";
@@ -441,46 +461,50 @@ function vsOver() {
   vsSave();
   return true;
 }
-async function vsMove(mv) {
-  const g = CS.g, v = CS.vs, before = g.history(), m = g.move(mv);
-  if (!m) return;
-  CS.sel = null;
-  CS.targets = [];
-  CS.hint = null;
-  CS.msg = "";
-  vsSave();
-  if (vsOver()) return chessPaint();
-  v.think = true;
-  chessPaint();
-  if (v.level !== "zor") {
-    const r = await aiAsk({ type: "review", moves: before, played: m.san });
+function vsMove(mv) {
+  return __async(this, null, function* () {
+    const g = CS.g, v = CS.vs, before = g.history(), m = g.move(mv);
+    if (!m) return;
+    CS.sel = null;
+    CS.targets = [];
+    CS.hint = null;
+    CS.msg = "";
+    vsSave();
+    if (vsOver()) return chessPaint();
+    v.think = true;
+    chessPaint();
+    if (v.level !== "zor") {
+      const r = yield aiAsk({ type: "review", moves: before, played: m.san });
+      if (CS.vs !== v) return;
+      if (!r.error && r.loss >= 180 && r.best && r.best !== m.san) {
+        v.think = false;
+        v.warn = { san: m.san, loss: r.loss, best: r.best };
+        return chessPaint();
+      }
+    }
+    vsAi();
+  });
+}
+function vsAi() {
+  return __async(this, null, function* () {
+    const v = CS.vs, g = CS.g;
+    if (!v || v.over) return;
+    v.think = true;
+    v.warn = null;
+    chessPaint();
+    const t0 = Date.now(), r = yield aiAsk({ type: "best", moves: g.history(), level: v.level });
     if (CS.vs !== v) return;
-    if (!r.error && r.loss >= 180 && r.best && r.best !== m.san) {
-      v.think = false;
-      v.warn = { san: m.san, loss: r.loss, best: r.best };
+    if (Date.now() - t0 < 450) yield new Promise((res) => setTimeout(res, 450 - (Date.now() - t0)));
+    v.think = false;
+    if (r.error || !r.san) {
+      CS.msg = "Mürek hamle bulamadı; sayfayı yenileyip tekrar dene.";
       return chessPaint();
     }
-  }
-  vsAi();
-}
-async function vsAi() {
-  const v = CS.vs, g = CS.g;
-  if (!v || v.over) return;
-  v.think = true;
-  v.warn = null;
-  chessPaint();
-  const t0 = Date.now(), r = await aiAsk({ type: "best", moves: g.history(), level: v.level });
-  if (CS.vs !== v) return;
-  if (Date.now() - t0 < 450) await new Promise((res) => setTimeout(res, 450 - (Date.now() - t0)));
-  v.think = false;
-  if (r.error || !r.san) {
-    CS.msg = "Mürek hamle bulamadı; sayfayı yenileyip tekrar dene.";
-    return chessPaint();
-  }
-  g.move(r.san);
-  vsSave();
-  vsOver();
-  chessPaint();
+    g.move(r.san);
+    vsSave();
+    vsOver();
+    chessPaint();
+  });
 }
 function vsSetup() {
   const c = chessData().vs;
@@ -500,41 +524,43 @@ function vsSetup() {
 }
 const OL = { id: null, row: null, names: {}, ch: null, opp: false, list: null, err: "", rematch: null };
 const olMe = () => OL.row && (OL.row.white === Cloud.uid ? "w" : OL.row.black === Cloud.uid ? "b" : null);
-async function olOpen(id) {
-  if (OL.id === id && OL.row) return;
-  olLeave();
-  OL.id = id;
-  OL.err = "";
-  OL.row = null;
-  OL.rematch = null;
-  try {
-    await chessLib();
-    const { data, error } = await Cloud.sb.from("chess_games").select("*").eq("id", id).maybeSingle();
-    if (error || !data) throw error || new Error("Bu oyun bulunamadı.");
-    olApply(data, true);
-    olNames();
-    OL.ch = Cloud.sb.channel("chess:" + id, { config: { private: true, presence: { key: Cloud.uid }, broadcast: { self: false } } }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "chess_games", filter: "id=eq." + id }, (p) => {
-      const was = OL.row && OL.row.status;
-      olApply(p.new);
-      if (was === "waiting" && p.new.status === "active") {
-        olNames();
-        toast("Arkadaşın geldi, oyun başladı!");
-      }
-      chessPaint();
-    }).on("presence", { event: "sync" }, () => {
-      const st = OL.ch ? OL.ch.presenceState() : {};
-      OL.opp = Object.keys(st).some((k) => k !== Cloud.uid);
-      chessPaint();
-    }).on("broadcast", { event: "rematch" }, ({ payload }) => {
-      OL.rematch = payload;
-      chessPaint();
-    }).subscribe((s) => {
-      if (s === "SUBSCRIBED" && OL.ch) OL.ch.track({ at: Date.now() });
-    });
-  } catch (e) {
-    OL.err = e && e.message || "Oyun açılamadı.";
-  }
-  if (route.page === "satranc") chessPaint();
+function olOpen(id) {
+  return __async(this, null, function* () {
+    if (OL.id === id && OL.row) return;
+    olLeave();
+    OL.id = id;
+    OL.err = "";
+    OL.row = null;
+    OL.rematch = null;
+    try {
+      yield chessLib();
+      const { data, error } = yield Cloud.sb.from("chess_games").select("*").eq("id", id).maybeSingle();
+      if (error || !data) throw error || new Error("Bu oyun bulunamadı.");
+      olApply(data, true);
+      olNames();
+      OL.ch = Cloud.sb.channel("chess:" + id, { config: { private: true, presence: { key: Cloud.uid }, broadcast: { self: false } } }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "chess_games", filter: "id=eq." + id }, (p) => {
+        const was = OL.row && OL.row.status;
+        olApply(p.new);
+        if (was === "waiting" && p.new.status === "active") {
+          olNames();
+          toast("Arkadaşın geldi, oyun başladı!");
+        }
+        chessPaint();
+      }).on("presence", { event: "sync" }, () => {
+        const st = OL.ch ? OL.ch.presenceState() : {};
+        OL.opp = Object.keys(st).some((k) => k !== Cloud.uid);
+        chessPaint();
+      }).on("broadcast", { event: "rematch" }, ({ payload }) => {
+        OL.rematch = payload;
+        chessPaint();
+      }).subscribe((s) => {
+        if (s === "SUBSCRIBED" && OL.ch) OL.ch.track({ at: Date.now() });
+      });
+    } catch (e) {
+      OL.err = e && e.message || "Oyun açılamadı.";
+    }
+    if (route.page === "satranc") chessPaint();
+  });
 }
 function olLeave() {
   if (OL.ch) {
@@ -570,13 +596,15 @@ function olApply(row, fresh) {
   CS.ogId = row.id;
   OL.row = row;
 }
-async function olNames() {
-  try {
-    const r = await Cloud.rpc("chess_names", { p_id: OL.id });
-    if (r && r[0]) OL.names = r[0];
-    chessPaint();
-  } catch (e) {
-  }
+function olNames() {
+  return __async(this, null, function* () {
+    try {
+      const r = yield Cloud.rpc("chess_names", { p_id: OL.id });
+      if (r && r[0]) OL.names = r[0];
+      chessPaint();
+    } catch (e) {
+    }
+  });
 }
 function olMain() {
   if (OL.err && !OL.row) return '<p class="err">'.concat(esc(OL.err), '</p><div class="row"><a class="btn" href="#/satranc">Satranç</a></div>');
@@ -597,49 +625,55 @@ function olMain() {
   const rem = OL.rematch && over ? '<div class="c-warn"><p>'.concat(esc(firstName(opp || "Rakibin")), ' rövanş istiyor.</p><div class="row"><button class="btn sm primary" data-act="co-rejoin">Kabul et</button></div></div>') : "";
   return '<div class="c-players"><span>'.concat(avatarFor(opp || "?"), "<strong>").concat(esc(opp || "Rakip"), '</strong><span class="hint">').concat(me === "w" ? "siyah" : "beyaz").concat(OL.opp ? " · burada" : "", "</span></span>").concat(materialHTML(g, me || "w"), "</div>\n    ").concat(gameBoard(g, { orient: me || "w", sel: CS.sel, targets: CS.targets }), '\n    <div class="c-status" aria-live="polite">').concat(st).concat(offer).concat(rem).concat(OL.err ? '<p class="err">'.concat(esc(OL.err), "</p>") : "", '</div>\n    <div class="row">').concat(over ? '<button class="btn primary" data-act="co-rematch">Rövanş</button><a class="btn" href="#/satranc">Satranç</a>' : '<button class="btn" data-act="co-draw"'.concat(r.draw_offer === Cloud.uid ? " disabled" : "", '>Beraberlik teklif et</button><button class="btn danger" data-act="co-resign">Teslim ol</button>'), "</div>\n    ").concat(moveListHTML(g));
 }
-async function olMove(mv) {
-  const g = CS.og, r = OL.row, m = g.move(mv);
-  if (!m) return;
-  CS.sel = null;
-  CS.targets = [];
-  chessPaint();
-  const o = overText(g), ply = g.history().length;
-  const res = o ? o.kind === "mate" ? o.winner === "w" ? "1-0" : "0-1" : "1/2-1/2" : null;
-  try {
-    const row = await Cloud.rpc("chess_move", { p_id: r.id, p_ply: ply, p_san: m.san, p_fen: g.fen(), p_status: o ? o.kind : null, p_result: res, p_reason: o ? o.reason : null });
-    if (row) OL.row = Array.isArray(row) ? row[0] : row;
-    if (!OL.opp) Cloud.sb.functions.invoke("push", { body: { mode: "chess", game: r.id } }).catch(() => {
-    });
-  } catch (e) {
-    toast(e.message || "Hamle gönderilemedi.");
-    const { data } = await Cloud.sb.from("chess_games").select("*").eq("id", r.id).maybeSingle();
-    if (data) olApply(data, true);
-  }
-  chessPaint();
+function olMove(mv) {
+  return __async(this, null, function* () {
+    const g = CS.og, r = OL.row, m = g.move(mv);
+    if (!m) return;
+    CS.sel = null;
+    CS.targets = [];
+    chessPaint();
+    const o = overText(g), ply = g.history().length;
+    const res = o ? o.kind === "mate" ? o.winner === "w" ? "1-0" : "0-1" : "1/2-1/2" : null;
+    try {
+      const row = yield Cloud.rpc("chess_move", { p_id: r.id, p_ply: ply, p_san: m.san, p_fen: g.fen(), p_status: o ? o.kind : null, p_result: res, p_reason: o ? o.reason : null });
+      if (row) OL.row = Array.isArray(row) ? row[0] : row;
+      if (!OL.opp) Cloud.sb.functions.invoke("push", { body: { mode: "chess", game: r.id } }).catch(() => {
+      });
+    } catch (e) {
+      toast(e.message || "Hamle gönderilemedi.");
+      const { data } = yield Cloud.sb.from("chess_games").select("*").eq("id", r.id).maybeSingle();
+      if (data) olApply(data, true);
+    }
+    chessPaint();
+  });
 }
-async function olList() {
-  if (!Cloud.uid) return;
-  try {
-    OL.list = await Cloud.rpc("chess_list") || [];
-    OL.listAt = Date.now();
-  } catch (e) {
-    OL.list = OL.list || [];
-  }
-  if (route.page === "satranc" && !route.arg) chessPaint();
+function olList() {
+  return __async(this, null, function* () {
+    if (!Cloud.uid) return;
+    try {
+      OL.list = (yield Cloud.rpc("chess_list")) || [];
+      OL.listAt = Date.now();
+    } catch (e) {
+      OL.list = OL.list || [];
+    }
+    if (route.page === "satranc" && !route.arg) chessPaint();
+  });
 }
-async function olJoin(code) {
-  await chessLib();
-  const row = await Cloud.rpc("chess_join", { p_code: code });
-  const g = Array.isArray(row) ? row[0] : row;
-  location.replace("#/satranc/oyun/" + g.id);
+function olJoin(code) {
+  return __async(this, null, function* () {
+    yield chessLib();
+    const row = yield Cloud.rpc("chess_join", { p_code: code });
+    const g = Array.isArray(row) ? row[0] : row;
+    location.replace("#/satranc/oyun/" + g.id);
+  });
 }
 function olNewSheet() {
   const box = openSheet("Arkadaşınla oyna", '<p class="hint">Bir oyun aç, kodu arkadaşına ver. Ya da arkadaşının kodunu yaz.</p>\n    <h3 class="f-h">Rengin</h3><div class="chips">'.concat([["w", "Beyaz"], ["b", "Siyah"], ["r", "Rastgele"]].map(([k, n]) => '<label class="fchip"><input type="radio" name="co-c" value="'.concat(k, '"').concat(k === "r" ? " checked" : "", "><span>").concat(n, "</span></label>")).join(""), '</div>\n    <div class="row"><button class="btn primary" id="co-new">Oyun aç</button></div>\n    <h3 class="f-h">Koda katıl</h3><div class="row"><input id="co-code" class="input" maxlength="6" autocapitalize="characters" placeholder="Örn. K7PM2Q" style="max-width:180px"><button class="btn" id="co-join">Katıl</button></div>\n    <p class="err" id="co-e" role="alert"></p>'));
   const err = $("#co-e", box);
-  $("#co-new", box).addEventListener("click", async (e) => {
+  $("#co-new", box).addEventListener("click", (e) => __async(this, null, function* () {
     e.currentTarget.disabled = true;
     try {
-      const row = await Cloud.rpc("chess_new", { p_color: $('input[name="co-c"]:checked', box).value });
+      const row = yield Cloud.rpc("chess_new", { p_color: $('input[name="co-c"]:checked', box).value });
       const g = Array.isArray(row) ? row[0] : row;
       closeSheet();
       go("#/satranc/oyun/" + g.id);
@@ -647,8 +681,8 @@ function olNewSheet() {
       err.textContent = x.message || "Oyun açılamadı.";
       e.currentTarget.disabled = false;
     }
-  });
-  $("#co-join", box).addEventListener("click", async () => {
+  }));
+  $("#co-join", box).addEventListener("click", () => __async(this, null, function* () {
     const c = $("#co-code", box).value.trim().toUpperCase();
     if (c.length < 6) {
       err.textContent = "Kod 6 haneli.";
@@ -656,11 +690,11 @@ function olNewSheet() {
     }
     try {
       closeSheet();
-      await olJoin(c);
+      yield olJoin(c);
     } catch (x) {
       toast(x.message || "Katılamadın.");
     }
-  });
+  }));
 }
 function chessHub() {
   const c = chessData(), nd = LESSONS.filter((L) => c.done[L.id]).length, np = Object.keys(c.puz).length, st = c.stats;
@@ -801,11 +835,11 @@ Object.assign(ACT, {
     vsSave();
     chessPaint();
   },
-  "cv-hint": async () => {
+  "cv-hint": () => __async(this, null, function* () {
     const v = CS.vs;
     v.think = true;
     chessPaint();
-    const r = await aiAsk({ type: "best", moves: CS.g.history(), level: "orta" });
+    const r = yield aiAsk({ type: "best", moves: CS.g.history(), level: "orta" });
     v.think = false;
     if (r && r.san) {
       const m = CS.g.moves({ verbose: true }).find((x) => x.san === r.san);
@@ -815,7 +849,7 @@ Object.assign(ACT, {
       }
     }
     chessPaint();
-  },
+  }),
   "co-open": () => {
     if (!Cloud.uid) {
       toast("Arkadaşınla oynamak için giriş yap.");
@@ -823,78 +857,78 @@ Object.assign(ACT, {
     }
     olNewSheet();
   },
-  "co-share": async (el) => {
+  "co-share": (el) => __async(this, null, function* () {
     const link = el.dataset.link, text = "Ders Özetim'de satranç oynayalım! Kod: " + OL.row.code + "\n" + link;
     if (navigator.share) {
       try {
-        await navigator.share({ text });
+        yield navigator.share({ text });
       } catch (e) {
       }
     } else {
       try {
-        await navigator.clipboard.writeText(text);
+        yield navigator.clipboard.writeText(text);
         toast("Bağlantı kopyalandı");
       } catch (e) {
         toast("Kod: " + OL.row.code);
       }
     }
-  },
-  "co-cancel": async () => {
+  }),
+  "co-cancel": () => __async(this, null, function* () {
     try {
-      await Cloud.rpc("chess_action", { p_id: OL.id, p_action: "cancel" });
+      yield Cloud.rpc("chess_action", { p_id: OL.id, p_action: "cancel" });
     } catch (e) {
     }
     OL.list = null;
     go("#/satranc");
-  },
-  "co-resign": async (el) => {
+  }),
+  "co-resign": (el) => __async(this, null, function* () {
     if (el.dataset.armed !== "1") {
       el.dataset.armed = "1";
       el.textContent = "Emin misin? Tekrar bas";
       return;
     }
     try {
-      const r = await Cloud.rpc("chess_action", { p_id: OL.id, p_action: "resign" });
+      const r = yield Cloud.rpc("chess_action", { p_id: OL.id, p_action: "resign" });
       OL.row = Array.isArray(r) ? r[0] : r;
     } catch (e) {
       toast(e.message);
     }
     chessPaint();
-  },
-  "co-draw": async () => {
+  }),
+  "co-draw": () => __async(this, null, function* () {
     try {
-      const r = await Cloud.rpc("chess_action", { p_id: OL.id, p_action: "draw" });
+      const r = yield Cloud.rpc("chess_action", { p_id: OL.id, p_action: "draw" });
       OL.row = Array.isArray(r) ? r[0] : r;
     } catch (e) {
       toast(e.message);
     }
     chessPaint();
-  },
-  "co-nodraw": async () => {
+  }),
+  "co-nodraw": () => __async(this, null, function* () {
     try {
-      const r = await Cloud.rpc("chess_action", { p_id: OL.id, p_action: "nodraw" });
+      const r = yield Cloud.rpc("chess_action", { p_id: OL.id, p_action: "nodraw" });
       OL.row = Array.isArray(r) ? r[0] : r;
     } catch (e) {
       toast(e.message);
     }
     chessPaint();
-  },
-  "co-rematch": async () => {
+  }),
+  "co-rematch": () => __async(this, null, function* () {
     try {
-      const me = olMe(), row = await Cloud.rpc("chess_new", { p_color: me === "w" ? "b" : "w" }), g = Array.isArray(row) ? row[0] : row;
+      const me = olMe(), row = yield Cloud.rpc("chess_new", { p_color: me === "w" ? "b" : "w" }), g = Array.isArray(row) ? row[0] : row;
       if (OL.ch) OL.ch.send({ type: "broadcast", event: "rematch", payload: { code: g.code, id: g.id } });
       go("#/satranc/oyun/" + g.id);
     } catch (e) {
       toast(e.message || "Rövanş açılamadı.");
     }
-  },
-  "co-rejoin": async () => {
+  }),
+  "co-rejoin": () => __async(this, null, function* () {
     const c = OL.rematch && OL.rematch.code;
     if (!c) return;
     try {
-      await olJoin(c);
+      yield olJoin(c);
     } catch (e) {
       toast(e.message);
     }
-  }
+  })
 });

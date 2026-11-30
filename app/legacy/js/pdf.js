@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 /*!
  * Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  * pdf.js: konu özetlerini ve haftalık programı A4 PDF olarak indirir.
@@ -132,66 +152,68 @@ function saveBlob(blob, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 12e4);
 }
-async function exportPdf(parts, filename, note) {
-  const cover = document.createElement("div");
-  cover.className = "pdf-cover";
-  cover.innerHTML = '<span class="spinner" aria-hidden="true"></span><p id="pdf-cover-t">PDF hazırlanıyor…</p>';
-  document.body.appendChild(cover);
-  const setT = (t) => {
-    const el = document.getElementById("pdf-cover-t");
-    if (el) el.textContent = t;
-  };
-  let stage = null, blob = null;
-  const sx = window.scrollX, sy = window.scrollY;
-  try {
-    const art = ENV === "artifact";
-    await loadScript(art ? "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" : "vendor/html2canvas.min.js", "html2canvas");
-    await loadScript(art ? "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" : (window.__DO_LEGACY ? "legacy/" : "") + "vendor/jspdf.umd.min.js", "jspdf");
+function exportPdf(parts, filename, note) {
+  return __async(this, null, function* () {
+    const cover = document.createElement("div");
+    cover.className = "pdf-cover";
+    cover.innerHTML = '<span class="spinner" aria-hidden="true"></span><p id="pdf-cover-t">PDF hazırlanıyor…</p>';
+    document.body.appendChild(cover);
+    const setT = (t) => {
+      const el = document.getElementById("pdf-cover-t");
+      if (el) el.textContent = t;
+    };
+    let stage = null, blob = null;
+    const sx = window.scrollX, sy = window.scrollY;
     try {
-      await document.fonts.ready;
+      const art = ENV === "artifact";
+      yield loadScript(art ? "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" : "vendor/html2canvas.min.js", "html2canvas");
+      yield loadScript(art ? "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" : (window.__DO_LEGACY ? "legacy/" : "") + "vendor/jspdf.umd.min.js", "jspdf");
+      try {
+        yield document.fonts.ready;
+      } catch (e) {
+      }
+      window.scrollTo(0, 0);
+      stage = document.createElement("div");
+      stage.className = "pdf-stage";
+      document.body.appendChild(stage);
+      let pages = [];
+      parts.forEach((h) => {
+        pages = pages.concat(buildPages(stage, h));
+      });
+      pages.forEach((p) => {
+        p.style.display = "none";
+      });
+      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+      pdf.setProperties({ title: filename.replace(/\.pdf$/, ""), author: APP.author, creator: APP.name + " (" + APP.repo + ")" });
+      const scale = navigator.maxTouchPoints > 1 ? 1.3 : 1.5;
+      for (let i = 0; i < pages.length; i++) {
+        setT("PDF hazırlanıyor… sayfa " + (i + 1) + "/" + pages.length);
+        const pg = pages[i];
+        pg.style.display = "";
+        const canvas = yield window.html2canvas(pg, { scale, backgroundColor: "#ffffff", logging: false, scrollX: 0, scrollY: 0 });
+        pg.style.display = "none";
+        const img = canvas.toDataURL("image/jpeg", 0.8);
+        const h = canvas.height * 186 / canvas.width;
+        if (i) pdf.addPage();
+        pdf.addImage(img, "JPEG", 12, 12, 186, h, void 0, "FAST");
+        pdf.setFontSize(8);
+        pdf.setTextColor(120, 110, 150);
+        pdf.text("Ders Özetim · Esat Taha Polat", 12, 290);
+        pdf.text(i + 1 + " / " + pages.length, 198, 290, { align: "right" });
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      blob = pdf.output("blob");
     } catch (e) {
+      toast("PDF oluşturulamadı. Tekrar dene.");
+    } finally {
+      if (stage) stage.remove();
+      cover.remove();
+      window.scrollTo(sx, sy);
     }
-    window.scrollTo(0, 0);
-    stage = document.createElement("div");
-    stage.className = "pdf-stage";
-    document.body.appendChild(stage);
-    let pages = [];
-    parts.forEach((h) => {
-      pages = pages.concat(buildPages(stage, h));
-    });
-    pages.forEach((p) => {
-      p.style.display = "none";
-    });
-    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-    pdf.setProperties({ title: filename.replace(/\.pdf$/, ""), author: APP.author, creator: APP.name + " (" + APP.repo + ")" });
-    const scale = navigator.maxTouchPoints > 1 ? 1.3 : 1.5;
-    for (let i = 0; i < pages.length; i++) {
-      setT("PDF hazırlanıyor… sayfa " + (i + 1) + "/" + pages.length);
-      const pg = pages[i];
-      pg.style.display = "";
-      const canvas = await window.html2canvas(pg, { scale, backgroundColor: "#ffffff", logging: false, scrollX: 0, scrollY: 0 });
-      pg.style.display = "none";
-      const img = canvas.toDataURL("image/jpeg", 0.8);
-      const h = canvas.height * 186 / canvas.width;
-      if (i) pdf.addPage();
-      pdf.addImage(img, "JPEG", 12, 12, 186, h, void 0, "FAST");
-      pdf.setFontSize(8);
-      pdf.setTextColor(120, 110, 150);
-      pdf.text("Ders Özetim · Esat Taha Polat", 12, 290);
-      pdf.text(i + 1 + " / " + pages.length, 198, 290, { align: "right" });
-      canvas.width = 0;
-      canvas.height = 0;
+    if (blob) {
+      saveBlob(blob, filename);
+      if (!CAP.downloads) toast(note || "PDF indirildi");
     }
-    blob = pdf.output("blob");
-  } catch (e) {
-    toast("PDF oluşturulamadı. Tekrar dene.");
-  } finally {
-    if (stage) stage.remove();
-    cover.remove();
-    window.scrollTo(sx, sy);
-  }
-  if (blob) {
-    saveBlob(blob, filename);
-    if (!CAP.downloads) toast(note || "PDF indirildi");
-  }
+  });
 }

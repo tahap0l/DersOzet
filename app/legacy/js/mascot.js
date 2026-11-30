@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const MASCOT = { name: "Mürek" };
 function mascotSVG(mood, size) {
   mood = mood || "ok";
@@ -122,7 +142,7 @@ function mChatSheet() {
     log.scrollTop = log.scrollHeight;
   };
   if (mChat.msgs.length) paint();
-  $("#mc-f", box).addEventListener("submit", async (e) => {
+  $("#mc-f", box).addEventListener("submit", (e) => __async(this, null, function* () {
     e.preventDefault();
     const inp = $("#mc-i", box), q = inp.value.trim();
     if (!q) return;
@@ -133,7 +153,7 @@ function mChatSheet() {
     const last = mChat.msgs[mChat.msgs.length - 1];
     try {
       const hist = mChat.msgs.slice(0, -1).slice(-8);
-      const txt = await AI.chat([{ role: "system", content: sys }].concat(hist), { maxTokens: 500, onText: (s) => {
+      const txt = yield AI.chat([{ role: "system", content: sys }].concat(hist), { maxTokens: 500, onText: (s) => {
         last.content = stripThink(s);
         paint();
       } });
@@ -142,7 +162,7 @@ function mChatSheet() {
       last.content = "Şu an cevap veremiyorum. Yapay zekâ ayarlarına bir bak.";
     }
     if (document.contains(log)) paint();
-  });
+  }));
 }
 Object.assign(ACT, {
   "m-topics": () => mTopicsSheet(),

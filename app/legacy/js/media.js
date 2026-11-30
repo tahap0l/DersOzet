@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const MEDIA_SUGGEST = [
   { url: "https://www.youtube.com/watch?v=jfKfPfyJRdk", title: "Lofi Girl: ders çalışırken lofi (canlı yayın)", kind: "yt" },
   { url: "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ", title: "Deep Focus (Spotify)", kind: "sp" },
@@ -23,17 +43,19 @@ function parseMedia(raw) {
     return { kind: "sp", key: "sp:" + m[1] + ":" + m[2], type: m[1], embed: "https://open.spotify.com/embed/".concat(m[1], "/").concat(m[2], "?utm_source=generator"), url: "https://open.spotify.com/".concat(m[1], "/").concat(m[2]) };
   return null;
 }
-async function mediaTitle(p) {
-  try {
-    const api = p.kind === "sp" ? "https://open.spotify.com/oembed?url=" : "https://www.youtube.com/oembed?format=json&url=";
-    const r = await fetch(api + encodeURIComponent(p.url));
-    if (r.ok) {
-      const j = await r.json();
-      if (j && j.title) return String(j.title).slice(0, 120);
+function mediaTitle(p) {
+  return __async(this, null, function* () {
+    try {
+      const api = p.kind === "sp" ? "https://open.spotify.com/oembed?url=" : "https://www.youtube.com/oembed?format=json&url=";
+      const r = yield fetch(api + encodeURIComponent(p.url));
+      if (r.ok) {
+        const j = yield r.json();
+        if (j && j.title) return String(j.title).slice(0, 120);
+      }
+    } catch (e) {
     }
-  } catch (e) {
-  }
-  return p.kind === "sp" ? "Spotify" : "YouTube videosu";
+    return p.kind === "sp" ? "Spotify" : "YouTube videosu";
+  });
 }
 const Player = {
   cur: null,
@@ -88,25 +110,27 @@ function mediaView() {
   };
   return '<header class="page-head"><h1>Müzik ve video</h1></header>\n    <p class="sub">YouTube\'daki ders videosunu ya da Spotify listeni burada aç. Sayfa değiştirsen de, odaya girsen de altta çalmaya devam eder.</p>\n    '.concat(typeof spSection === "function" ? spSection() : "", '\n    <form class="m-form" id="mp-f"><input id="mp-u" class="input" inputmode="url" placeholder="YouTube ya da Spotify bağlantısını yapıştır" autocomplete="off"><button class="btn primary">Aç</button></form>\n    <p class="err" id="mp-e" role="alert"></p>\n    <section class="block"><h2 class="f-h">Ders videosu bul</h2>\n      <form class="m-form" id="mp-s"><input id="mp-q" class="input" placeholder="Örn. kaldırma kuvveti konu anlatımı" value="').concat(esc(vt), '" autocomplete="off"><button class="btn">YouTube\'da ara</button></form>\n      <p class="hint">Arama YouTube\'da açılır. Beğendiğin videonun bağlantısını kopyala (Paylaş > Bağlantıyı kopyala), buraya yapıştır.</p></section>\n    ').concat(m.list.length ? '<section class="block"><h2 class="f-h">Kaydettiklerin</h2><ul class="media-list">'.concat(m.list.map((x, i) => item(x, i, true)).join(""), "</ul></section>") : "", '\n    <section class="block"><h2 class="f-h">Çalışırken dinlemek için</h2><ul class="media-list">').concat(MEDIA_SUGGEST.filter((s) => !m.list.some((x) => x.url === s.url)).map((x) => item(x, 0, false)).join(""), '</ul>\n      <p class="hint">Spotify\'da şarkıların tamamı için tarayıcıda Spotify hesabına giriş yapmış olman gerekir; yoksa 30 saniyelik önizleme çalar.</p></section>');
 }
-async function mediaOpen(url, title, save) {
-  const p = parseMedia(url);
-  if (!p) {
-    const e = $("#mp-e");
-    if (e) e.textContent = "Bu bir YouTube ya da Spotify bağlantısı değil.";
-    return;
-  }
-  const t = title || await mediaTitle(p);
-  const keep = /youtu/.test(url) && /[?&](?:t|start)=\d+/.test(url) ? url.trim() : p.url;
-  Player.play({ url: keep, title: t });
-  if (save) {
-    const m = MD();
-    if (!m.list.some((x) => parseMedia(x.url) && parseMedia(x.url).key === p.key)) {
-      m.list.unshift({ url: keep, title: t });
-      m.list = m.list.slice(0, 40);
-      DB.save();
+function mediaOpen(url, title, save) {
+  return __async(this, null, function* () {
+    const p = parseMedia(url);
+    if (!p) {
+      const e = $("#mp-e");
+      if (e) e.textContent = "Bu bir YouTube ya da Spotify bağlantısı değil.";
+      return;
     }
-  }
-  if (route.page === "medya") render();
+    const t = title || (yield mediaTitle(p));
+    const keep = /youtu/.test(url) && /[?&](?:t|start)=\d+/.test(url) ? url.trim() : p.url;
+    Player.play({ url: keep, title: t });
+    if (save) {
+      const m = MD();
+      if (!m.list.some((x) => parseMedia(x.url) && parseMedia(x.url).key === p.key)) {
+        m.list.unshift({ url: keep, title: t });
+        m.list = m.list.slice(0, 40);
+        DB.save();
+      }
+    }
+    if (route.page === "medya") render();
+  });
 }
 Object.assign(ACT, {
   "mp-play": (el) => mediaOpen(el.dataset.u, el.dataset.t, false),

@@ -13,7 +13,7 @@
 const API_DIRECT = /(^|\.)dersozet\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 function apiUrl(p){ return API_DIRECT ? new URL(p, location.origin).href : 'https://gwmetoexnklzdyzrvgdv.supabase.co/functions/v1/api' + p.replace(/^\/api/, ''); }
 
-const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.14.2' };
+const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.14.3' };
 const ENV = window.DO_ENV || 'web'; // 'web': Cloudflare / GitHub sürümü, 'artifact': claude.ai yapıtı
 const CAP = { sample: null, downloads: null };
 

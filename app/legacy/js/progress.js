@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const fmtNet = (x) => {
   const r = Math.round((Number(x) || 0) * 100) / 100;
   return String(r).replace(".", ",");
@@ -119,22 +139,26 @@ function examSheet(ex) {
     });
   });
 }
-async function exPush(ex) {
-  if (!Cloud.uid) return;
-  try {
-    await Cloud.sb.from("exams").upsert({ id: ex.id, user_id: Cloud.uid, taken_on: ex.on, kind: kindOf(ex.set), name: ex.name || "", nets: Object.assign({ _set: ex.set }, ex.nets), total: ex.total });
-  } catch (e) {
-  }
+function exPush(ex) {
+  return __async(this, null, function* () {
+    if (!Cloud.uid) return;
+    try {
+      yield Cloud.sb.from("exams").upsert({ id: ex.id, user_id: Cloud.uid, taken_on: ex.on, kind: kindOf(ex.set), name: ex.name || "", nets: Object.assign({ _set: ex.set }, ex.nets), total: ex.total });
+    } catch (e) {
+    }
+  });
 }
 let exSynced = false;
-async function exSyncAll() {
-  if (exSynced || !Cloud.uid || isTeacher() || !(DB.d.exams || []).length) return;
-  exSynced = true;
-  try {
-    await Cloud.sb.from("exams").upsert(DB.d.exams.map((ex) => ({ id: ex.id, user_id: Cloud.uid, taken_on: ex.on, kind: kindOf(ex.set), name: ex.name || "", nets: Object.assign({ _set: ex.set }, ex.nets), total: ex.total })));
-  } catch (e) {
-    exSynced = false;
-  }
+function exSyncAll() {
+  return __async(this, null, function* () {
+    if (exSynced || !Cloud.uid || isTeacher() || !(DB.d.exams || []).length) return;
+    exSynced = true;
+    try {
+      yield Cloud.sb.from("exams").upsert(DB.d.exams.map((ex) => ({ id: ex.id, user_id: Cloud.uid, taken_on: ex.on, kind: kindOf(ex.set), name: ex.name || "", nets: Object.assign({ _set: ex.set }, ex.nets), total: ex.total })));
+    } catch (e) {
+      exSynced = false;
+    }
+  });
 }
 function lineChart(list, max) {
   const pts = list.slice(0, 10).reverse();
@@ -229,19 +253,21 @@ function mufAutoMark(task) {
   return null;
 }
 const LB = { rows: null, at: 0, busy: false, err: "", scope: "class" };
-async function lbLoad(force) {
-  if (!Cloud.uid || LB.busy || !force && LB.rows && Date.now() - LB.at < 6e4) return;
-  LB.busy = true;
-  LB.err = "";
-  try {
-    await pushWeekly(true);
-    LB.rows = await Cloud.rpc("leaderboard", { p_week: thisWeek() }) || [];
-    LB.at = Date.now();
-  } catch (e) {
-    LB.err = "Sıralama alınamadı. İnternet bağlantını kontrol et.";
-  }
-  LB.busy = false;
-  if (route.page === "ilerleme" && !sheetEl) render();
+function lbLoad(force) {
+  return __async(this, null, function* () {
+    if (!Cloud.uid || LB.busy || !force && LB.rows && Date.now() - LB.at < 6e4) return;
+    LB.busy = true;
+    LB.err = "";
+    try {
+      yield pushWeekly(true);
+      LB.rows = (yield Cloud.rpc("leaderboard", { p_week: thisWeek() })) || [];
+      LB.at = Date.now();
+    } catch (e) {
+      LB.err = "Sıralama alınamadı. İnternet bağlantını kontrol et.";
+    }
+    LB.busy = false;
+    if (route.page === "ilerleme" && !sheetEl) render();
+  });
 }
 function rankTab() {
   if (!Cloud.uid) return emptyBlock("Giriş gerekli", "Sıralama için hesabına giriş yap.", "");
@@ -271,16 +297,16 @@ let wsLast = "", wsT = null;
 function pushWeekly(now) {
   if (!Cloud.uid || isTeacher()) return Promise.resolve();
   clearTimeout(wsT);
-  const run = async () => {
+  const run = () => __async(this, null, function* () {
     exSyncAll();
     const wk = thisWeek(), s = weekStats(wk), sig = wk + JSON.stringify(s);
     if (sig === wsLast) return;
     try {
-      const { error } = await Cloud.sb.from("weekly_stats").upsert(Object.assign({ user_id: Cloud.uid, week_start: wk }, s));
+      const { error } = yield Cloud.sb.from("weekly_stats").upsert(Object.assign({ user_id: Cloud.uid, week_start: wk }, s));
       if (!error) wsLast = sig;
     } catch (e) {
     }
-  };
+  });
   if (now) return run();
   wsT = setTimeout(run, 8e3);
   return Promise.resolve();
@@ -290,100 +316,104 @@ function weekSummary() {
   const last = myExams()[0];
   return { wk, s, st, m, last };
 }
-async function drawShareCard() {
-  const W = 1080, H = 1920, c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d"), x = weekSummary(), p = DB.d.profile, pal = paletteOf(p.palette);
-  try {
-    await Promise.all(['800 90px "Bricolage Grotesque"', "800 40px Nunito", "700 40px Nunito"].map((f) => document.fonts.load(f)));
-  } catch (e) {
-  }
-  const grad = g.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#6A4BD6");
-  grad.addColorStop(1, "#2B1B6E");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(255,255,255,.06)";
-  for (let i = 0; i < 7; i++) {
-    g.beginPath();
-    g.arc(120 + i * 170, 260 + i % 2 * 90, 60 + i % 3 * 30, 0, 7);
-    g.fill();
-  }
-  const H1 = '"Bricolage Grotesque", Nunito, system-ui, sans-serif', B = "Nunito, system-ui, sans-serif";
-  g.fillStyle = "#fff";
-  g.textBaseline = "alphabetic";
-  g.font = "800 44px " + B;
-  g.globalAlpha = 0.8;
-  g.fillText("Ders Özetim", 90, 150);
-  g.globalAlpha = 1;
-  g.font = "800 108px " + H1;
-  g.fillText("Bu hafta", 90, 420);
-  g.font = "700 46px " + B;
-  g.globalAlpha = 0.85;
-  g.fillText((p.name ? firstName(p.name) + " · " : "") + weekRange(x.wk), 90, 500);
-  g.globalAlpha = 1;
-  const card = (y, big, label, sub) => {
-    g.fillStyle = "rgba(255,255,255,.12)";
-    const r = 40, cx = 90, cw = W - 180, ch = 230;
-    g.beginPath();
-    g.moveTo(cx + r, y);
-    g.arcTo(cx + cw, y, cx + cw, y + ch, r);
-    g.arcTo(cx + cw, y + ch, cx, y + ch, r);
-    g.arcTo(cx, y + ch, cx, y, r);
-    g.arcTo(cx, y, cx + cw, y, r);
-    g.fill();
-    g.fillStyle = "#fff";
-    g.font = "800 104px " + H1;
-    g.fillText(big, 140, y + 135);
-    g.font = "800 40px " + B;
-    g.fillText(label, 140, y + 192);
-    if (sub) {
-      g.font = "700 34px " + B;
-      g.globalAlpha = 0.7;
-      const tw = g.measureText(sub).width;
-      g.fillText(sub, W - 140 - tw, y + 192);
-      g.globalAlpha = 1;
-    }
-  };
-  card(600, fmtMin(x.s.focus_min), "odak", x.s.active_days + " gün çalıştım");
-  card(870, x.s.tasks_done + (x.s.tasks_total ? "/" + x.s.tasks_total : ""), "görev bitti", x.s.tasks_total ? "%" + Math.round(x.s.tasks_done / x.s.tasks_total * 100) : "");
-  card(1140, x.st.cur + " gün", "seri", x.st.best > x.st.cur ? "en iyisi " + x.st.best : "en iyi serim");
-  card(1410, x.last ? fmtNet(x.last.total) : "%" + x.m.pct, x.last ? SET_NAME[x.last.set] + " neti" : "konular bitti", x.last ? trDate(x.last.on) : x.m.d + "/" + x.m.n + " konu");
-  const svg = mascotSVG("happy", 220).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, "$1");
-  await new Promise((res) => {
-    const im = new Image();
-    im.onload = () => {
-      g.drawImage(im, W - 330, 230, 240, 248);
-      res();
-    };
-    im.onerror = res;
-    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  });
-  g.fillStyle = "#fff";
-  g.font = "800 44px " + B;
-  g.fillText(daysLeft() + " gün sonra YKS", 90, 1760);
-  g.font = "700 36px " + B;
-  g.globalAlpha = 0.75;
-  g.fillText(location.host + " · ücretsiz", 90, 1820);
-  g.globalAlpha = 1;
-  return c;
-}
-async function shareSheet() {
-  const box = openSheet("Haftanı paylaş", '<p class="hint">Instagram hikâyesine uygun bir görsel hazırladım. Paylaş ya da indir.</p><div class="share-prev" id="sh-prev"><span class="spinner" aria-hidden="true"></span></div><div class="row" id="sh-acts"></div>');
-  const c = await drawShareCard();
-  if (!document.contains(box)) return;
-  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  const url = URL.createObjectURL(blob), file = new File([blob], "ders-ozetim-haftam.png", { type: "image/png" });
-  $("#sh-prev", box).innerHTML = '<img src="'.concat(url, '" alt="Haftalık özet görseli">');
-  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-  $("#sh-acts", box).innerHTML = "".concat(canShare ? '<button class="btn primary" id="sh-go">Paylaş</button>' : "", '<a class="btn').concat(canShare ? "" : " primary", '" href="').concat(url, '" download="ders-ozetim-haftam.png">İndir</a>');
-  const sb = $("#sh-go", box);
-  if (sb) sb.addEventListener("click", async () => {
+function drawShareCard() {
+  return __async(this, null, function* () {
+    const W = 1080, H = 1920, c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d"), x = weekSummary(), p = DB.d.profile, pal = paletteOf(p.palette);
     try {
-      await navigator.share({ files: [file], text: "Bu haftam · Ders Özetim" });
+      yield Promise.all(['800 90px "Bricolage Grotesque"', "800 40px Nunito", "700 40px Nunito"].map((f) => document.fonts.load(f)));
     } catch (e) {
     }
+    const grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, "#6A4BD6");
+    grad.addColorStop(1, "#2B1B6E");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(255,255,255,.06)";
+    for (let i = 0; i < 7; i++) {
+      g.beginPath();
+      g.arc(120 + i * 170, 260 + i % 2 * 90, 60 + i % 3 * 30, 0, 7);
+      g.fill();
+    }
+    const H1 = '"Bricolage Grotesque", Nunito, system-ui, sans-serif', B = "Nunito, system-ui, sans-serif";
+    g.fillStyle = "#fff";
+    g.textBaseline = "alphabetic";
+    g.font = "800 44px " + B;
+    g.globalAlpha = 0.8;
+    g.fillText("Ders Özetim", 90, 150);
+    g.globalAlpha = 1;
+    g.font = "800 108px " + H1;
+    g.fillText("Bu hafta", 90, 420);
+    g.font = "700 46px " + B;
+    g.globalAlpha = 0.85;
+    g.fillText((p.name ? firstName(p.name) + " · " : "") + weekRange(x.wk), 90, 500);
+    g.globalAlpha = 1;
+    const card = (y, big, label, sub) => {
+      g.fillStyle = "rgba(255,255,255,.12)";
+      const r = 40, cx = 90, cw = W - 180, ch = 230;
+      g.beginPath();
+      g.moveTo(cx + r, y);
+      g.arcTo(cx + cw, y, cx + cw, y + ch, r);
+      g.arcTo(cx + cw, y + ch, cx, y + ch, r);
+      g.arcTo(cx, y + ch, cx, y, r);
+      g.arcTo(cx, y, cx + cw, y, r);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.font = "800 104px " + H1;
+      g.fillText(big, 140, y + 135);
+      g.font = "800 40px " + B;
+      g.fillText(label, 140, y + 192);
+      if (sub) {
+        g.font = "700 34px " + B;
+        g.globalAlpha = 0.7;
+        const tw = g.measureText(sub).width;
+        g.fillText(sub, W - 140 - tw, y + 192);
+        g.globalAlpha = 1;
+      }
+    };
+    card(600, fmtMin(x.s.focus_min), "odak", x.s.active_days + " gün çalıştım");
+    card(870, x.s.tasks_done + (x.s.tasks_total ? "/" + x.s.tasks_total : ""), "görev bitti", x.s.tasks_total ? "%" + Math.round(x.s.tasks_done / x.s.tasks_total * 100) : "");
+    card(1140, x.st.cur + " gün", "seri", x.st.best > x.st.cur ? "en iyisi " + x.st.best : "en iyi serim");
+    card(1410, x.last ? fmtNet(x.last.total) : "%" + x.m.pct, x.last ? SET_NAME[x.last.set] + " neti" : "konular bitti", x.last ? trDate(x.last.on) : x.m.d + "/" + x.m.n + " konu");
+    const svg = mascotSVG("happy", 220).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, "$1");
+    yield new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        g.drawImage(im, W - 330, 230, 240, 248);
+        res();
+      };
+      im.onerror = res;
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    g.fillStyle = "#fff";
+    g.font = "800 44px " + B;
+    g.fillText(daysLeft() + " gün sonra YKS", 90, 1760);
+    g.font = "700 36px " + B;
+    g.globalAlpha = 0.75;
+    g.fillText(location.host + " · ücretsiz", 90, 1820);
+    g.globalAlpha = 1;
+    return c;
+  });
+}
+function shareSheet() {
+  return __async(this, null, function* () {
+    const box = openSheet("Haftanı paylaş", '<p class="hint">Instagram hikâyesine uygun bir görsel hazırladım. Paylaş ya da indir.</p><div class="share-prev" id="sh-prev"><span class="spinner" aria-hidden="true"></span></div><div class="row" id="sh-acts"></div>');
+    const c = yield drawShareCard();
+    if (!document.contains(box)) return;
+    const blob = yield new Promise((r) => c.toBlob(r, "image/png"));
+    const url = URL.createObjectURL(blob), file = new File([blob], "ders-ozetim-haftam.png", { type: "image/png" });
+    $("#sh-prev", box).innerHTML = '<img src="'.concat(url, '" alt="Haftalık özet görseli">');
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    $("#sh-acts", box).innerHTML = "".concat(canShare ? '<button class="btn primary" id="sh-go">Paylaş</button>' : "", '<a class="btn').concat(canShare ? "" : " primary", '" href="').concat(url, '" download="ders-ozetim-haftam.png">İndir</a>');
+    const sb = $("#sh-go", box);
+    if (sb) sb.addEventListener("click", () => __async(this, null, function* () {
+      try {
+        yield navigator.share({ files: [file], text: "Bu haftam · Ders Özetim" });
+      } catch (e) {
+      }
+    }));
   });
 }
 function progressView() {
@@ -399,24 +429,26 @@ function progressPill() {
   return '<a class="pill" href="#/ilerleme">'.concat(I.chart, "<span>").concat(kindOf(e.set), " <strong>").concat(fmtNet(e.total), "</strong>").concat(prev ? ' <span class="delta sm '.concat(e.total >= prev.total ? "up" : "down", '">').concat(e.total >= prev.total ? "+" : "").concat(fmtNet(e.total - prev.total), "</span>") : "", "</span></a>");
 }
 const RP = { ex: {}, ws: {}, busy: {} };
-async function classStatsLoad(inst, cid, ids, force) {
-  const k = cid;
-  if (RP.busy[k] || RP.ex[k] && !force) return;
-  RP.busy[k] = true;
-  try {
-    const since = wkKey(addDays(fromKey(thisWeek()), -21));
-    const [ex, ws] = await Promise.all([
-      ids.length ? Cloud.sb.from("exams").select("id, user_id, taken_on, kind, name, nets, total").in("user_id", ids).order("taken_on", { ascending: false }).limit(400) : { data: [] },
-      ids.length ? Cloud.sb.from("weekly_stats").select("*").in("user_id", ids).gte("week_start", since) : { data: [] }
-    ]);
-    RP.ex[k] = ex.data || [];
-    RP.ws[k] = ws.data || [];
-  } catch (e) {
-    RP.ex[k] = RP.ex[k] || [];
-    RP.ws[k] = RP.ws[k] || [];
-  }
-  RP.busy[k] = false;
-  if (route.page === "dershane" && !sheetEl) render();
+function classStatsLoad(inst, cid, ids, force) {
+  return __async(this, null, function* () {
+    const k = cid;
+    if (RP.busy[k] || RP.ex[k] && !force) return;
+    RP.busy[k] = true;
+    try {
+      const since = wkKey(addDays(fromKey(thisWeek()), -21));
+      const [ex, ws] = yield Promise.all([
+        ids.length ? Cloud.sb.from("exams").select("id, user_id, taken_on, kind, name, nets, total").in("user_id", ids).order("taken_on", { ascending: false }).limit(400) : { data: [] },
+        ids.length ? Cloud.sb.from("weekly_stats").select("*").in("user_id", ids).gte("week_start", since) : { data: [] }
+      ]);
+      RP.ex[k] = ex.data || [];
+      RP.ws[k] = ws.data || [];
+    } catch (e) {
+      RP.ex[k] = RP.ex[k] || [];
+      RP.ws[k] = RP.ws[k] || [];
+    }
+    RP.busy[k] = false;
+    if (route.page === "dershane" && !sheetEl) render();
+  });
 }
 const exSet = (e) => e.nets && e.nets._set || e.kind;
 function classExamsBlock(inst, cid, students) {
@@ -461,28 +493,28 @@ function reportSheet(el) {
   const u = s.user_id, ex = (RP.ex[cid] || []).filter((e) => e.user_id === u), ws = (RP.ws[cid] || []).filter((x) => x.user_id === u).sort((a, b) => b.week_start.localeCompare(a.week_start));
   const txt = reportText(s, D, cid);
   const box = openSheet("Haftalık rapor", '<p class="hint">'.concat(esc(s.p ? s.p.name : "")).concat(s.p && s.p.goal ? " · " + esc(s.p.goal) + " hedefliyor" : "", '</p>\n    <pre class="report">').concat(esc(txt), '</pre>\n    <div class="row"><button class="btn primary" id="rp-share">Paylaş</button><button class="btn" id="rp-copy">Kopyala</button></div>\n    ').concat(ws.length ? '<h3 class="f-h">Son haftalar</h3><ul class="plist">'.concat(ws.map((w) => "<li><div><strong>".concat(weekRange(w.week_start), '</strong><span class="hint">').concat(fmtMin(w.focus_min), " odak · ").concat(w.active_days || 0, " gün · ").concat(w.tasks_done || 0).concat(w.tasks_total ? "/" + w.tasks_total : "", " görev</span></div></li>")).join(""), "</ul>") : "", "\n    ").concat(ex.length ? '<h3 class="f-h">Denemeleri</h3><ul class="plist">'.concat(ex.slice(0, 8).map((e) => "<li><div><strong>".concat(SET_NAME[exSet(e)] || e.kind).concat(e.name ? " · " + esc(e.name) : "", ": ").concat(fmtNet(e.total), ' net</strong><span class="hint">').concat(trDate(e.taken_on), " · ").concat(Object.keys(e.nets || {}).filter((k) => k !== "_set").map((k) => esc(k) + " " + fmtNet(e.nets[k].n)).join(", "), "</span></div></li>")).join(""), "</ul>") : '<p class="hint">Henüz deneme girmemiş. Öğrenci İlerleme > Denemeler\'den ekler.</p>'));
-  $("#rp-copy", box).addEventListener("click", async () => {
+  $("#rp-copy", box).addEventListener("click", () => __async(this, null, function* () {
     try {
-      await navigator.clipboard.writeText(txt);
+      yield navigator.clipboard.writeText(txt);
       toast("Kopyalandı; WhatsApp'a yapıştırabilirsin");
     } catch (e) {
       toast("Kopyalanamadı");
     }
-  });
-  $("#rp-share", box).addEventListener("click", async () => {
+  }));
+  $("#rp-share", box).addEventListener("click", () => __async(this, null, function* () {
     if (navigator.share) {
       try {
-        await navigator.share({ text: txt });
+        yield navigator.share({ text: txt });
       } catch (e) {
       }
     } else {
       try {
-        await navigator.clipboard.writeText(txt);
+        yield navigator.clipboard.writeText(txt);
         toast("Paylaşım desteklenmiyor; metin kopyalandı");
       } catch (e) {
       }
     }
-  });
+  }));
 }
 Object.assign(ACT, {
   "ex-new": () => examSheet(null),

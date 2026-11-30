@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const Cloud = {
   sb: null,
   user: null,
@@ -20,13 +40,15 @@ const Cloud = {
   get uid() {
     return this.user ? this.user.id : null;
   },
-  async token() {
-    try {
-      const r = await this.sb.auth.getSession();
-      return r.data.session ? r.data.session.access_token : null;
-    } catch (e) {
-      return null;
-    }
+  token() {
+    return __async(this, null, function* () {
+      try {
+        const r = yield this.sb.auth.getSession();
+        return r.data.session ? r.data.session.access_token : null;
+      } catch (e) {
+        return null;
+      }
+    });
   },
   isStaff(inst) {
     return this.school.some((m) => m.institution_id === inst && (m.role === "owner" || m.role === "teacher"));
@@ -74,107 +96,121 @@ const Cloud = {
     } catch (e) {
     }
   },
-  async start() {
-    if (!this.sb) {
-      this.booting = false;
-      return;
-    }
-    let stored = null;
-    try {
-      stored = JSON.parse(localStorage.getItem("dersozetim.auth") || "null");
-    } catch (e) {
-    }
-    const su = stored && (stored.user || stored.currentSession && stored.currentSession.user);
-    const fast = !!(su && su.id && DB.d.owner === su.id && DB.d.onboarded);
-    if (fast) {
-      this.user = su;
-      this.loadCache();
-      this.booting = false;
-      render();
-    }
-    let session = null;
-    const late = new Promise((ok) => setTimeout(() => ok("late"), 8e3));
-    try {
-      const r = await Promise.race([this.sb.auth.getSession(), late]);
-      if (r === "late") {
-        session = su ? { user: su } : null;
-        if (window.__diag) __diag.send("late", { step: "session" });
-      } else session = r.data.session;
-    } catch (e) {
-      if (fast) session = { user: su };
-    }
-    if (window.__diag) __diag.mark("sess");
-    this.user = session ? session.user : null;
-    if (fast && !this.user) {
-      this.school = [];
-      render();
-    }
-    this.sb.auth.onAuthStateChange((ev, s) => {
-      const was = this.uid;
-      this.user = s ? s.user : null;
-      if (ev === "SIGNED_OUT") {
-        this.school = [];
-        this.profile = null;
-        render();
+  start() {
+    return __async(this, null, function* () {
+      if (!this.sb) {
+        this.booting = false;
         return;
       }
-      if (ev === "PASSWORD_RECOVERY") {
-        this.recovery = true;
-        setTimeout(() => {
-          if (DB.d.onboarded) pwSheet();
-        }, 400);
+      let stored = null;
+      try {
+        stored = JSON.parse(localStorage.getItem("dersozetim.auth") || "null");
+      } catch (e) {
       }
-      if (this.uid && this.uid !== was && !this.inLogin) setTimeout(() => this.afterLogin().then(() => {
-        if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname + "#/bugun");
-        parseRoute();
+      const su = stored && (stored.user || stored.currentSession && stored.currentSession.user);
+      const fast = !!(su && su.id && DB.d.owner === su.id && DB.d.onboarded);
+      if (fast) {
+        this.user = su;
+        this.loadCache();
+        this.booting = false;
         render();
-      }), 0);
-    });
-    if (this.user) {
-      const t = setTimeout(() => {
-        if (this.booting) {
-          this.booting = false;
+      }
+      let session = null;
+      const late = new Promise((ok) => setTimeout(() => ok("late"), 8e3));
+      try {
+        const r = yield Promise.race([this.sb.auth.getSession(), late]);
+        if (r === "late") {
+          session = su ? { user: su } : null;
+          if (window.__diag) __diag.send("late", { step: "session" });
+        } else session = r.data.session;
+      } catch (e) {
+        if (fast) session = { user: su };
+      }
+      if (window.__diag) __diag.mark("sess");
+      this.user = session ? session.user : null;
+      if (fast && !this.user) {
+        this.school = [];
+        render();
+      }
+      this.sb.auth.onAuthStateChange((ev, s) => {
+        const was = this.uid;
+        this.user = s ? s.user : null;
+        if (ev === "SIGNED_OUT") {
+          this.school = [];
+          this.profile = null;
           render();
-          if (window.__diag) __diag.send("late", { step: "sync" });
+          return;
         }
-      }, 1e4);
-      await this.afterLogin();
-      clearTimeout(t);
-    }
-    if (window.__diag) __diag.mark("cloud");
-    this.booting = false;
-    window.addEventListener("online", () => {
-      if (this.pending) this.schedulePush(10);
+        if (ev === "PASSWORD_RECOVERY") {
+          this.recovery = true;
+          setTimeout(() => {
+            if (DB.d.onboarded) pwSheet();
+          }, 400);
+        }
+        if (this.uid && this.uid !== was && !this.inLogin) setTimeout(() => this.afterLogin().then(() => {
+          if (location.hash.includes("access_token")) history.replaceState(null, "", location.pathname + "#/bugun");
+          parseRoute();
+          render();
+        }), 0);
+      });
+      if (this.user) {
+        const t = setTimeout(() => {
+          if (this.booting) {
+            this.booting = false;
+            render();
+            if (window.__diag) __diag.send("late", { step: "sync" });
+          }
+        }, 1e4);
+        yield this.afterLogin();
+        clearTimeout(t);
+      }
+      if (window.__diag) __diag.mark("cloud");
+      this.booting = false;
+      window.addEventListener("online", () => {
+        if (this.pending) this.schedulePush(10);
+      });
     });
   },
   /* ---------- giriş ---------- */
-  async sendCode(email) {
-    const { error } = await this.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
-    if (error) throw error;
+  sendCode(email) {
+    return __async(this, null, function* () {
+      const { error } = yield this.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+    });
   },
-  async verifyCode(email, token) {
-    const { data, error } = await this.sb.auth.verifyOtp({ email, token, type: "email" });
-    if (error) throw error;
-    return data;
+  verifyCode(email, token) {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.auth.verifyOtp({ email, token, type: "email" });
+      if (error) throw error;
+      return data;
+    });
   },
-  async signUp(email, password) {
-    const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) throw error;
-    if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error("already registered");
-    return data;
+  signUp(email, password) {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+      if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error("already registered");
+      return data;
+    });
   },
-  async signIn(email, password) {
-    const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return data;
+  signIn(email, password) {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return data;
+    });
   },
-  async resetPassword(email) {
-    const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    if (error) throw error;
+  resetPassword(email) {
+    return __async(this, null, function* () {
+      const { error } = yield this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) throw error;
+    });
   },
-  async setPassword(password) {
-    const { error } = await this.sb.auth.updateUser({ password });
-    if (error) throw error;
+  setPassword(password) {
+    return __async(this, null, function* () {
+      const { error } = yield this.sb.auth.updateUser({ password });
+      if (error) throw error;
+    });
   },
   hasPassword() {
     const u = this.user;
@@ -182,14 +218,16 @@ const Cloud = {
     const prov = u.app_metadata && u.app_metadata.providers || [u.app_metadata && u.app_metadata.provider];
     return !!DB.d.profile.pwSet || prov.includes("email");
   },
-  async checkPassword(password) {
-    this.inLogin = true;
-    try {
-      const { error } = await this.sb.auth.signInWithPassword({ email: this.user.email, password });
-      if (error) throw error;
-    } finally {
-      this.inLogin = false;
-    }
+  checkPassword(password) {
+    return __async(this, null, function* () {
+      this.inLogin = true;
+      try {
+        const { error } = yield this.sb.auth.signInWithPassword({ email: this.user.email, password });
+        if (error) throw error;
+      } finally {
+        this.inLogin = false;
+      }
+    });
   },
   needsPassword() {
     const u = this.user;
@@ -197,57 +235,63 @@ const Cloud = {
     const prov = u.app_metadata && u.app_metadata.providers || [];
     return !prov.includes("email");
   },
-  async google() {
-    const { error } = await this.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
-    if (error) throw error;
+  google() {
+    return __async(this, null, function* () {
+      const { error } = yield this.sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
+      if (error) throw error;
+    });
   },
-  async signOut() {
-    clearTimeout(this.pushT);
-    await this.push();
-    try {
-      await this.sb.auth.signOut();
-    } catch (e) {
-    }
-    this.user = null;
-    this.school = [];
-    this.profile = null;
-    this.isAdmin = false;
-    if (this.stateCh) {
+  signOut() {
+    return __async(this, null, function* () {
+      clearTimeout(this.pushT);
+      yield this.push();
       try {
-        this.sb.removeChannel(this.stateCh);
+        yield this.sb.auth.signOut();
       } catch (e) {
       }
-      this.stateCh = null;
-    }
-    const keep = { ai: DB.d.ai, theme: DB.d.profile.theme };
-    DB.d = DB.normalize(DB.blank());
-    DB.d.ai = keep.ai;
-    DB.d.profile.theme = keep.theme;
-    DB.persist();
-  },
-  async deleteAccount() {
-    try {
-      for (let i = 0; i < 20; i++) {
-        const { data } = await this.sb.storage.from("notes").list(this.uid, { limit: 1e3 });
-        if (!data || !data.length) break;
-        await this.sb.storage.from("notes").remove(data.map((f) => this.uid + "/" + f.name));
-        if (data.length < 1e3) break;
+      this.user = null;
+      this.school = [];
+      this.profile = null;
+      this.isAdmin = false;
+      if (this.stateCh) {
+        try {
+          this.sb.removeChannel(this.stateCh);
+        } catch (e) {
+        }
+        this.stateCh = null;
       }
-    } catch (e) {
-    }
-    try {
-      if (typeof pushDisable === "function") await pushDisable();
-    } catch (e) {
-    }
-    const { error } = await this.sb.rpc("delete_my_account");
-    if (error) throw error;
-    try {
-      await this.sb.auth.signOut();
-    } catch (e) {
-    }
-    localStorage.removeItem(DB.KEY);
-    this.user = null;
-    DB.load();
+      const keep = { ai: DB.d.ai, theme: DB.d.profile.theme };
+      DB.d = DB.normalize(DB.blank());
+      DB.d.ai = keep.ai;
+      DB.d.profile.theme = keep.theme;
+      DB.persist();
+    });
+  },
+  deleteAccount() {
+    return __async(this, null, function* () {
+      try {
+        for (let i = 0; i < 20; i++) {
+          const { data } = yield this.sb.storage.from("notes").list(this.uid, { limit: 1e3 });
+          if (!data || !data.length) break;
+          yield this.sb.storage.from("notes").remove(data.map((f) => this.uid + "/" + f.name));
+          if (data.length < 1e3) break;
+        }
+      } catch (e) {
+      }
+      try {
+        if (typeof pushDisable === "function") yield pushDisable();
+      } catch (e) {
+      }
+      const { error } = yield this.sb.rpc("delete_my_account");
+      if (error) throw error;
+      try {
+        yield this.sb.auth.signOut();
+      } catch (e) {
+      }
+      localStorage.removeItem(DB.KEY);
+      this.user = null;
+      DB.load();
+    });
   },
   applyRemote(data) {
     const keep = { ai: DB.d.ai, owner: DB.d.owner };
@@ -274,28 +318,30 @@ const Cloud = {
     if (typeof swLoop === "function") swLoop();
     if (!document.querySelector(".sheet-wrap") && route.page !== "oda" && route.page !== "not") render();
   },
-  async afterLogin() {
-    const soft = (p, n) => p.catch((e) => {
-      console.warn(n, e);
-      return void 0;
+  afterLogin() {
+    return __async(this, null, function* () {
+      const soft = (p, n) => p.catch((e) => {
+        console.warn(n, e);
+        return void 0;
+      });
+      const [, prof, admin, school] = yield Promise.all([
+        soft(this.pullState(), "state"),
+        soft(this.fetchProfile(), "profile"),
+        this.rpc("is_app_admin").then((v) => !!v, () => void 0),
+        soft(this.fetchSchool(), "school")
+      ]);
+      if (prof !== void 0) this.applyProfile(prof);
+      if (admin !== void 0) this.isAdmin = admin;
+      if (school !== void 0) this.applySchool(school);
+      this.listenState();
+      try {
+        yield this.pullPrograms();
+      } catch (e) {
+        console.warn("programs", e);
+      }
+      this.saveCache();
+      if (typeof ntLoad === "function") ntLoad(true);
     });
-    const [, prof, admin, school] = await Promise.all([
-      soft(this.pullState(), "state"),
-      soft(this.fetchProfile(), "profile"),
-      this.rpc("is_app_admin").then((v) => !!v, () => void 0),
-      soft(this.fetchSchool(), "school")
-    ]);
-    if (prof !== void 0) this.applyProfile(prof);
-    if (admin !== void 0) this.isAdmin = admin;
-    if (school !== void 0) this.applySchool(school);
-    this.listenState();
-    try {
-      await this.pullPrograms();
-    } catch (e) {
-      console.warn("programs", e);
-    }
-    this.saveCache();
-    if (typeof ntLoad === "function") ntLoad(true);
   },
   /* ---------- kişisel verinin eşitlenmesi ---------- */
   outgoing() {
@@ -304,24 +350,26 @@ const Cloud = {
     delete d.owner;
     return d;
   },
-  async pullState() {
-    const me = this.uid;
-    if (!me) return;
-    const { data, error } = await this.sb.from("user_state").select("data, updated_at").eq("user_id", me).maybeSingle();
-    if (error) throw error;
-    const local = DB.d, keep = { ai: local.ai };
-    let push = false;
-    if (local.owner && local.owner !== me) {
-      DB.d = DB.normalize(data ? data.data : DB.blank());
-    } else if (data && (data.data.mtime || 0) > (local.mtime || 0)) {
-      DB.d = DB.normalize(data.data);
-    } else if (local.onboarded) {
-      push = true;
-    }
-    Object.assign(DB.d, keep);
-    DB.d.owner = me;
-    DB.persist();
-    if (push) await this.push();
+  pullState() {
+    return __async(this, null, function* () {
+      const me = this.uid;
+      if (!me) return;
+      const { data, error } = yield this.sb.from("user_state").select("data, updated_at").eq("user_id", me).maybeSingle();
+      if (error) throw error;
+      const local = DB.d, keep = { ai: local.ai };
+      let push = false;
+      if (local.owner && local.owner !== me) {
+        DB.d = DB.normalize(data ? data.data : DB.blank());
+      } else if (data && (data.data.mtime || 0) > (local.mtime || 0)) {
+        DB.d = DB.normalize(data.data);
+      } else if (local.onboarded) {
+        push = true;
+      }
+      Object.assign(DB.d, keep);
+      DB.d.owner = me;
+      DB.persist();
+      if (push) yield this.push();
+    });
   },
   schedulePush(ms) {
     if (!this.uid) return;
@@ -329,70 +377,80 @@ const Cloud = {
     clearTimeout(this.pushT);
     this.pushT = setTimeout(() => this.push(), ms == null ? 1500 : ms);
   },
-  async push() {
-    if (!this.uid) return;
-    if (this.pushing) {
-      this.pushAgain = true;
-      return;
-    }
-    this.pushing = true;
-    clearTimeout(this.pushT);
-    this.pushT = null;
-    try {
-      const { error } = await this.sb.from("user_state").upsert({ user_id: this.uid, data: this.outgoing() });
-      if (error) throw error;
-      this.pending = false;
-      await this.pushProfile();
-      if (typeof pushWeekly === "function") pushWeekly();
-    } catch (e) {
-      this.pending = true;
-    } finally {
-      this.pushing = false;
-      if (this.pushAgain) {
-        this.pushAgain = false;
-        this.schedulePush();
+  push() {
+    return __async(this, null, function* () {
+      if (!this.uid) return;
+      if (this.pushing) {
+        this.pushAgain = true;
+        return;
       }
-    }
-  },
-  async flushPush() {
-    if (this.pending || this.pushT) await this.push();
-  },
-  async refresh() {
-    if (!this.uid || this.pending || this.pushing) return false;
-    try {
-      const { data } = await this.sb.from("user_state").select("data").eq("user_id", this.uid).maybeSingle();
-      let changed = false;
-      if (data && (data.data.mtime || 0) > (DB.d.mtime || 0)) {
-        this.applyRemote(data.data);
-        changed = true;
-      }
-      if (await this.pullPrograms()) changed = true;
-      if (!this.isAdmin) {
-        try {
-          if (await this.rpc("is_app_admin")) {
-            this.isAdmin = true;
-            changed = true;
-          }
-        } catch (e) {
+      this.pushing = true;
+      clearTimeout(this.pushT);
+      this.pushT = null;
+      try {
+        const { error } = yield this.sb.from("user_state").upsert({ user_id: this.uid, data: this.outgoing() });
+        if (error) throw error;
+        this.pending = false;
+        yield this.pushProfile();
+        if (typeof pushWeekly === "function") pushWeekly();
+      } catch (e) {
+        this.pending = true;
+      } finally {
+        this.pushing = false;
+        if (this.pushAgain) {
+          this.pushAgain = false;
+          this.schedulePush();
         }
       }
-      return changed;
-    } catch (e) {
-      return false;
-    }
+    });
+  },
+  flushPush() {
+    return __async(this, null, function* () {
+      if (this.pending || this.pushT) yield this.push();
+    });
+  },
+  refresh() {
+    return __async(this, null, function* () {
+      if (!this.uid || this.pending || this.pushing) return false;
+      try {
+        const { data } = yield this.sb.from("user_state").select("data").eq("user_id", this.uid).maybeSingle();
+        let changed = false;
+        if (data && (data.data.mtime || 0) > (DB.d.mtime || 0)) {
+          this.applyRemote(data.data);
+          changed = true;
+        }
+        if (yield this.pullPrograms()) changed = true;
+        if (!this.isAdmin) {
+          try {
+            if (yield this.rpc("is_app_admin")) {
+              this.isAdmin = true;
+              changed = true;
+            }
+          } catch (e) {
+          }
+        }
+        return changed;
+      } catch (e) {
+        return false;
+      }
+    });
   },
   /* ---------- profil (sınıf arkadaşları ve hocalar adını görür) ---------- */
   profileRow() {
     const p = DB.d.profile, g = p.goal || {}, t = p.kind === "teacher";
     return { name: (p.name || "").slice(0, 40), kind: t ? "teacher" : "student", branch: t ? String(p.branch || "").slice(0, 30) : "", grade: !t && GRADES.some((r) => r[0] === p.grade) ? p.grade : "", track: String(p.track || "SAY").toLowerCase(), goal: [g.school, g.dept].filter(Boolean).join(", ").slice(0, 80), palette: p.palette || "lavanta", rank_hidden: !!p.rankHidden };
   },
-  async fetchProfile() {
-    const { data, error } = await this.sb.from("profiles").select("*").eq("id", this.uid).maybeSingle();
-    if (error) throw error;
-    return data || null;
+  fetchProfile() {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.from("profiles").select("*").eq("id", this.uid).maybeSingle();
+      if (error) throw error;
+      return data || null;
+    });
   },
-  async loadProfile() {
-    this.applyProfile(await this.fetchProfile());
+  loadProfile() {
+    return __async(this, null, function* () {
+      this.applyProfile(yield this.fetchProfile());
+    });
   },
   applyProfile(data) {
     this.profile = data || null;
@@ -408,28 +466,34 @@ const Cloud = {
       if (!DB.d.profile.grade && data.grade) DB.d.profile.grade = data.grade;
     }
   },
-  async pushProfile() {
-    if (!this.uid || !DB.d.onboarded) return;
-    const row = this.profileRow(), js = JSON.stringify(row);
-    if (js === this.lastProfile) return;
-    const { error } = await this.sb.from("profiles").update(row).eq("id", this.uid);
-    if (!error) {
-      this.lastProfile = js;
-      this.profile = Object.assign(this.profile || {}, row);
-    }
+  pushProfile() {
+    return __async(this, null, function* () {
+      if (!this.uid || !DB.d.onboarded) return;
+      const row = this.profileRow(), js = JSON.stringify(row);
+      if (js === this.lastProfile) return;
+      const { error } = yield this.sb.from("profiles").update(row).eq("id", this.uid);
+      if (!error) {
+        this.lastProfile = js;
+        this.profile = Object.assign(this.profile || {}, row);
+      }
+    });
   },
   googleName() {
     const m = this.user && this.user.user_metadata || {};
     return (m.full_name || m.name || "").split(" ")[0] || "";
   },
   /* ---------- dershane ---------- */
-  async fetchSchool() {
-    const { data, error } = await this.sb.from("memberships").select("institution_id, role, class_id, joined_at, inst:institutions(id, name), cls:classes(id, name)").eq("user_id", this.uid).order("joined_at");
-    if (error) throw error;
-    return data || [];
+  fetchSchool() {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.from("memberships").select("institution_id, role, class_id, joined_at, inst:institutions(id, name), cls:classes(id, name)").eq("user_id", this.uid).order("joined_at");
+      if (error) throw error;
+      return data || [];
+    });
   },
-  async loadSchool() {
-    return this.applySchool(await this.fetchSchool());
+  loadSchool() {
+    return __async(this, null, function* () {
+      return this.applySchool(yield this.fetchSchool());
+    });
   },
   applySchool(data) {
     this.school = data || [];
@@ -444,99 +508,107 @@ const Cloud = {
     }
     return this.school;
   },
-  async rpc(fn, args) {
-    const { data, error } = await this.sb.rpc(fn, args || {});
-    if (error) throw error;
-    return data;
+  rpc(fn, args) {
+    return __async(this, null, function* () {
+      const { data, error } = yield this.sb.rpc(fn, args || {});
+      if (error) throw error;
+      return data;
+    });
   },
-  async joinCode(code) {
-    const r = await this.rpc("join_with_code", { p_code: code });
-    try {
-      await this.loadProfile();
-    } catch (e) {
-    }
-    await this.loadSchool();
-    await this.pullPrograms();
-    this.saveCache();
-    return r;
+  joinCode(code) {
+    return __async(this, null, function* () {
+      const r = yield this.rpc("join_with_code", { p_code: code });
+      try {
+        yield this.loadProfile();
+      } catch (e) {
+      }
+      yield this.loadSchool();
+      yield this.pullPrograms();
+      this.saveCache();
+      return r;
+    });
   },
   /* ---------- hocanın yüklediği programlar (öğrenci tarafı) ---------- */
-  async pullPrograms() {
-    const studentOf = new Set(this.school.filter((m) => m.role === "student").map((m) => m.institution_id));
-    const since = wkKey(addDays(fromKey(thisWeek()), -21));
-    let progs = [];
-    if (studentOf.size) {
-      const { data, error } = await this.sb.from("programs").select("id, institution_id, week_start, title, tasks, updated_at").in("institution_id", Array.from(studentOf)).gte("week_start", since).order("created_at");
-      if (error) throw error;
-      progs = data || [];
-    }
-    const remote = {};
-    if (progs.length) {
-      const { data } = await this.sb.from("program_progress").select("program_id, done").eq("user_id", this.uid).in("program_id", progs.map((p) => p.id));
-      (data || []).forEach((r) => {
-        remote[r.program_id] = r.done || {};
+  pullPrograms() {
+    return __async(this, null, function* () {
+      const studentOf = new Set(this.school.filter((m) => m.role === "student").map((m) => m.institution_id));
+      const since = wkKey(addDays(fromKey(thisWeek()), -21));
+      let progs = [];
+      if (studentOf.size) {
+        const { data, error } = yield this.sb.from("programs").select("id, institution_id, week_start, title, tasks, updated_at").in("institution_id", Array.from(studentOf)).gte("week_start", since).order("created_at");
+        if (error) throw error;
+        progs = data || [];
+      }
+      const remote = {};
+      if (progs.length) {
+        const { data } = yield this.sb.from("program_progress").select("program_id, done").eq("user_id", this.uid).in("program_id", progs.map((p) => p.id));
+        (data || []).forEach((r) => {
+          remote[r.program_id] = r.done || {};
+        });
+      }
+      const sig = JSON.stringify(progs.map((p) => [p.id, p.updated_at])) + JSON.stringify(remote);
+      const ids = new Set(progs.map((p) => p.id));
+      let changed = false;
+      Object.keys(DB.d.weeks).forEach((wk) => {
+        if (wk < since) return;
+        const w = DB.d.weeks[wk], before = w.tasks.length;
+        w.tasks = w.tasks.filter((t) => t.src !== "dershane" || ids.has(t.pid));
+        if (w.tasks.length !== before) changed = true;
       });
-    }
-    const sig = JSON.stringify(progs.map((p) => [p.id, p.updated_at])) + JSON.stringify(remote);
-    const ids = new Set(progs.map((p) => p.id));
-    let changed = false;
-    Object.keys(DB.d.weeks).forEach((wk) => {
-      if (wk < since) return;
-      const w = DB.d.weeks[wk], before = w.tasks.length;
-      w.tasks = w.tasks.filter((t) => t.src !== "dershane" || ids.has(t.pid));
-      if (w.tasks.length !== before) changed = true;
+      progs.forEach((p) => {
+        const wk = wkKey(mondayOf(fromKey(p.week_start))), w = DB.ensureWeek(wk);
+        const inst = (this.member(p.institution_id) || {}).inst || {};
+        const old = {};
+        w.tasks.filter((t) => t.pid === p.id).forEach((t) => {
+          old[t.pi] = t;
+        });
+        const done = remote[p.id] || {};
+        const fresh = (p.tasks || []).map((t, i) => {
+          const o = old[i];
+          const isDone = o ? !!o.done : !!done[i];
+          return {
+            id: "d" + p.id.slice(0, 8) + "-" + i,
+            pid: p.id,
+            pi: i,
+            src: "dershane",
+            school: inst.name || "",
+            day: Math.max(0, Math.min(6, Number(t.day) || 0)),
+            text: String(t.text || ""),
+            label: String(t.label || t.text || ""),
+            type: t.type || guessTask(String(t.text || "")).type,
+            subject: t.subject || "",
+            topic: t.topic || "",
+            done: isDone,
+            doneOn: o ? o.doneOn : typeof done[i] === "string" ? done[i] : void 0
+          };
+        });
+        const before = JSON.stringify(w.tasks.filter((t) => t.pid === p.id));
+        w.tasks = w.tasks.filter((t) => t.pid !== p.id).concat(fresh);
+        if (p.title && !w.label) w.label = p.title;
+        if (before !== JSON.stringify(fresh)) changed = true;
+      });
+      if (changed) {
+        DB.persist();
+      }
+      this.progSig = sig;
+      return changed;
     });
-    progs.forEach((p) => {
-      const wk = wkKey(mondayOf(fromKey(p.week_start))), w = DB.ensureWeek(wk);
-      const inst = (this.member(p.institution_id) || {}).inst || {};
-      const old = {};
-      w.tasks.filter((t) => t.pid === p.id).forEach((t) => {
-        old[t.pi] = t;
-      });
-      const done = remote[p.id] || {};
-      const fresh = (p.tasks || []).map((t, i) => {
-        const o = old[i];
-        const isDone = o ? !!o.done : !!done[i];
-        return {
-          id: "d" + p.id.slice(0, 8) + "-" + i,
-          pid: p.id,
-          pi: i,
-          src: "dershane",
-          school: inst.name || "",
-          day: Math.max(0, Math.min(6, Number(t.day) || 0)),
-          text: String(t.text || ""),
-          label: String(t.label || t.text || ""),
-          type: t.type || guessTask(String(t.text || "")).type,
-          subject: t.subject || "",
-          topic: t.topic || "",
-          done: isDone,
-          doneOn: o ? o.doneOn : typeof done[i] === "string" ? done[i] : void 0
-        };
-      });
-      const before = JSON.stringify(w.tasks.filter((t) => t.pid === p.id));
-      w.tasks = w.tasks.filter((t) => t.pid !== p.id).concat(fresh);
-      if (p.title && !w.label) w.label = p.title;
-      if (before !== JSON.stringify(fresh)) changed = true;
-    });
-    if (changed) {
-      DB.persist();
-    }
-    this.progSig = sig;
-    return changed;
   },
   queueProgress(pid) {
     clearTimeout(this.progT[pid]);
     this.progT[pid] = setTimeout(() => this.pushProgress(pid), 900);
   },
-  async pushProgress(pid) {
-    const done = {};
-    Object.values(DB.d.weeks).forEach((w) => w.tasks.forEach((t) => {
-      if (t.pid === pid && t.done) done[t.pi] = t.doneOn || dayKey();
-    }));
-    try {
-      await this.sb.from("program_progress").upsert({ program_id: pid, user_id: this.uid, done });
-    } catch (e) {
-    }
+  pushProgress(pid) {
+    return __async(this, null, function* () {
+      const done = {};
+      Object.values(DB.d.weeks).forEach((w) => w.tasks.forEach((t) => {
+        if (t.pid === pid && t.done) done[t.pi] = t.doneOn || dayKey();
+      }));
+      try {
+        yield this.sb.from("program_progress").upsert({ program_id: pid, user_id: this.uid, done });
+      } catch (e) {
+      }
+    });
   }
 };
 Cloud.init();

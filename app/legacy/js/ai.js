@@ -23,6 +23,26 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 var __forAwait = (obj, it, method) => (it = obj[__knownSymbol("asyncIterator")]) ? it.call(obj) : (obj = obj[__knownSymbol("iterator")](), it = {}, method = (key, fn) => (fn = obj[key]) && (it[key] = (arg) => new Promise((yes, no, done) => (arg = fn.call(obj, arg), done = arg.done, Promise.resolve(arg.value).then((value) => yes({ value, done }), no)))), method("next"), method("return"), it);
 /*!
  * Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
@@ -64,179 +84,189 @@ const AI = {
     if (c.engine === "claude") return CAP.sample ? "Claude (kendi hesabınla)" : "Claude (bu görünümde kullanılamıyor)";
     return "Kapalı";
   },
-  async loadWebLLM(onProgress) {
-    const model = DB.d.ai.model;
-    if (this.engine && this.loadedModel === model) return this.engine;
-    if (!this.hasWebGPU()) throw new Error("nogpu");
-    this.status = "loading";
-    const wl = await Promise.resolve().then(() => __toESM(require(WEBLLM_URL)));
-    const report = (p) => {
-      this.progress = p.text || "";
-      if (onProgress) onProgress(p);
-    };
-    try {
-      if (this.engine && this.engine.reload) {
-        await this.engine.reload(model);
-      } else {
-        try {
-          this.worker = new Worker(new URL("js/llm-worker.js", document.baseURI), { type: "module" });
-          this.engine = await wl.CreateWebWorkerMLCEngine(this.worker, model, { initProgressCallback: report });
-        } catch (e) {
-          if (this.worker) {
-            this.worker.terminate();
-            this.worker = null;
+  loadWebLLM(onProgress) {
+    return __async(this, null, function* () {
+      const model = DB.d.ai.model;
+      if (this.engine && this.loadedModel === model) return this.engine;
+      if (!this.hasWebGPU()) throw new Error("nogpu");
+      this.status = "loading";
+      const wl = yield Promise.resolve().then(() => __toESM(require(WEBLLM_URL)));
+      const report = (p) => {
+        this.progress = p.text || "";
+        if (onProgress) onProgress(p);
+      };
+      try {
+        if (this.engine && this.engine.reload) {
+          yield this.engine.reload(model);
+        } else {
+          try {
+            this.worker = new Worker(new URL("js/llm-worker.js", document.baseURI), { type: "module" });
+            this.engine = yield wl.CreateWebWorkerMLCEngine(this.worker, model, { initProgressCallback: report });
+          } catch (e) {
+            if (this.worker) {
+              this.worker.terminate();
+              this.worker = null;
+            }
+            this.engine = yield wl.CreateMLCEngine(model, { initProgressCallback: report });
           }
-          this.engine = await wl.CreateMLCEngine(model, { initProgressCallback: report });
         }
+        this.loadedModel = model;
+        this.status = "ready";
+        return this.engine;
+      } catch (e) {
+        this.status = "error";
+        throw e;
       }
-      this.loadedModel = model;
-      this.status = "ready";
-      return this.engine;
-    } catch (e) {
-      this.status = "error";
-      throw e;
-    }
+    });
   },
-  async ollamaModels(url) {
-    const r = await fetch(String(url || DB.d.ai.ollamaUrl).replace(/\/+$/, "") + "/api/tags");
-    if (!r.ok) throw new Error("ollama " + r.status);
-    const j = await r.json();
-    return (j.models || []).map((m) => m.name);
+  ollamaModels(url) {
+    return __async(this, null, function* () {
+      const r = yield fetch(String(url || DB.d.ai.ollamaUrl).replace(/\/+$/, "") + "/api/tags");
+      if (!r.ok) throw new Error("ollama " + r.status);
+      const j = yield r.json();
+      return (j.models || []).map((m) => m.name);
+    });
   },
-  async refreshQuota() {
-    if (!Cloud.uid) return null;
-    try {
-      this.quota = await Cloud.rpc("ai_left");
-    } catch (e) {
-    }
-    return this.quota;
+  refreshQuota() {
+    return __async(this, null, function* () {
+      if (!Cloud.uid) return null;
+      try {
+        this.quota = yield Cloud.rpc("ai_left");
+      } catch (e) {
+      }
+      return this.quota;
+    });
   },
   quotaText() {
     const q = this.quota;
     return q ? "Bugün ".concat(q.limit - q.used, " hakkın kaldı (").concat(q.limit, " üzerinden)") : "";
   },
   /* sunucudaki model; görsel ve adım adım düşünme destekler */
-  async cloud(messages, opts) {
-    const tok = await Cloud.token();
-    if (!tok) throw new Error("cloud:not_signed_in");
-    let r;
-    try {
-      r = await fetch(apiUrl("/api/ai"), {
-        method: "POST",
-        signal: opts.signal,
-        headers: { "content-type": "application/json", Authorization: "Bearer " + tok },
-        body: JSON.stringify({ messages, think: !!opts.think, maxTokens: opts.maxTokens || 1800, stream: !!opts.onText })
-      });
-    } catch (e) {
-      if (e && e.name === "AbortError") throw e;
-      throw new Error("cloud:offline");
-    }
-    const used = r.headers.get("x-ai-used"), lim = r.headers.get("x-ai-limit");
-    if (used && lim) this.quota = { used: Number(used), limit: Number(lim) };
-    if (!r.ok) {
-      let j = {};
+  cloud(messages, opts) {
+    return __async(this, null, function* () {
+      const tok = yield Cloud.token();
+      if (!tok) throw new Error("cloud:not_signed_in");
+      let r;
       try {
-        j = await r.json();
+        r = yield fetch(apiUrl("/api/ai"), {
+          method: "POST",
+          signal: opts.signal,
+          headers: { "content-type": "application/json", Authorization: "Bearer " + tok },
+          body: JSON.stringify({ messages, think: !!opts.think, maxTokens: opts.maxTokens || 1800, stream: !!opts.onText })
+        });
       } catch (e) {
+        if (e && e.name === "AbortError") throw e;
+        throw new Error("cloud:offline");
       }
-      if (j.error === "quota" && j.limit) this.quota = { used: j.used, limit: j.limit };
-      throw new Error("cloud:" + (j.error || "http" + r.status));
-    }
-    if (!opts.onText) {
-      const j = await r.json();
-      return stripThink(j.text || "");
-    }
-    const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = "", txt = "", thinking = 0;
-    for (; ; ) {
-      const { value, done } = await rd.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (!data || data === "[DONE]") continue;
-        let j;
+      const used = r.headers.get("x-ai-used"), lim = r.headers.get("x-ai-limit");
+      if (used && lim) this.quota = { used: Number(used), limit: Number(lim) };
+      if (!r.ok) {
+        let j = {};
         try {
-          j = JSON.parse(data);
+          j = yield r.json();
         } catch (e) {
-          continue;
         }
-        const ch = j.choices && j.choices[0], d = ch && (ch.delta || ch.message) || {};
-        const piece = typeof j.response === "string" ? j.response : d.content || "";
-        if (piece) {
-          txt += piece;
-          opts.onText(stripThink(txt), false);
-        } else if (d.reasoning_content || d.reasoning) {
-          thinking += String(d.reasoning_content || d.reasoning).length;
-          opts.onText(stripThink(txt), thinking);
-        }
+        if (j.error === "quota" && j.limit) this.quota = { used: j.used, limit: j.limit };
+        throw new Error("cloud:" + (j.error || "http" + r.status));
       }
-    }
-    return stripThink(txt);
-  },
-  async chat(messages, opts) {
-    opts = opts || {};
-    const c = DB.d.ai;
-    if (c.engine === "bulut") return this.cloud(messages, opts);
-    if (c.engine === "webllm") {
-      const eng = await this.loadWebLLM(opts.onProgress);
-      const req = { messages, temperature: 0.4, max_tokens: opts.maxTokens || 1800, extra_body: { enable_thinking: false } };
-      if (opts.json) req.response_format = { type: "json_object" };
-      if (opts.onText) {
-        req.stream = true;
-        let txt = "";
-        const it = await eng.chat.completions.create(req);
-        try {
-          for (var iter = __forAwait(it), more, temp, error; more = !(temp = await iter.next()).done; more = false) {
-            const ch = temp.value;
-            txt += ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content || "";
-            opts.onText(txt);
-          }
-        } catch (temp) {
-          error = [temp];
-        } finally {
+      if (!opts.onText) {
+        const j = yield r.json();
+        return stripThink(j.text || "");
+      }
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = "", txt = "", thinking = 0;
+      for (; ; ) {
+        const { value, done } = yield rd.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim();
+          buf = buf.slice(i + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          let j;
           try {
-            more && (temp = iter.return) && await temp.call(iter);
-          } finally {
-            if (error)
-              throw error[0];
+            j = JSON.parse(data);
+          } catch (e) {
+            continue;
+          }
+          const ch = j.choices && j.choices[0], d = ch && (ch.delta || ch.message) || {};
+          const piece = typeof j.response === "string" ? j.response : d.content || "";
+          if (piece) {
+            txt += piece;
+            opts.onText(stripThink(txt), false);
+          } else if (d.reasoning_content || d.reasoning) {
+            thinking += String(d.reasoning_content || d.reasoning).length;
+            opts.onText(stripThink(txt), thinking);
           }
         }
-        return stripThink(txt);
       }
-      const r = await eng.chat.completions.create(req);
-      return stripThink(r.choices[0].message.content || "");
-    }
-    if (c.engine === "claude") {
-      if (!CAP.sample) throw new Error("claude-off");
-      const prompt = messages.map((m) => m.content).join("\n\n");
-      const onText = opts.onText ? (u) => opts.onText(u.text || "") : void 0;
-      try {
-        if (opts.json) {
-          const v = await CAP.sample.json(prompt, { onText });
-          return JSON.stringify(v);
+      return stripThink(txt);
+    });
+  },
+  chat(messages, opts) {
+    return __async(this, null, function* () {
+      opts = opts || {};
+      const c = DB.d.ai;
+      if (c.engine === "bulut") return this.cloud(messages, opts);
+      if (c.engine === "webllm") {
+        const eng = yield this.loadWebLLM(opts.onProgress);
+        const req = { messages, temperature: 0.4, max_tokens: opts.maxTokens || 1800, extra_body: { enable_thinking: false } };
+        if (opts.json) req.response_format = { type: "json_object" };
+        if (opts.onText) {
+          req.stream = true;
+          let txt = "";
+          const it = yield eng.chat.completions.create(req);
+          try {
+            for (var iter = __forAwait(it), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
+              const ch = temp.value;
+              txt += ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content || "";
+              opts.onText(txt);
+            }
+          } catch (temp) {
+            error = [temp];
+          } finally {
+            try {
+              more && (temp = iter.return) && (yield temp.call(iter));
+            } finally {
+              if (error)
+                throw error[0];
+            }
+          }
+          return stripThink(txt);
         }
-        const r = await CAP.sample(prompt, { onText });
-        return r.text || "";
-      } catch (e) {
-        const err = new Error("claude:" + (e && e.code || "error"));
-        err.text = e && e.text;
-        throw err;
+        const r = yield eng.chat.completions.create(req);
+        return stripThink(r.choices[0].message.content || "");
       }
-    }
-    if (c.engine === "ollama") {
-      const body = { model: c.ollamaModel, messages, stream: false, think: false, options: { temperature: 0.4 } };
-      if (opts.json) body.format = "json";
-      const r = await fetch(c.ollamaUrl.replace(/\/+$/, "") + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: opts.signal });
-      if (!r.ok) throw new Error("ollama " + r.status);
-      const j = await r.json();
-      return stripThink(j.message && j.message.content || "");
-    }
-    throw new Error("off");
+      if (c.engine === "claude") {
+        if (!CAP.sample) throw new Error("claude-off");
+        const prompt = messages.map((m) => m.content).join("\n\n");
+        const onText = opts.onText ? (u) => opts.onText(u.text || "") : void 0;
+        try {
+          if (opts.json) {
+            const v = yield CAP.sample.json(prompt, { onText });
+            return JSON.stringify(v);
+          }
+          const r = yield CAP.sample(prompt, { onText });
+          return r.text || "";
+        } catch (e) {
+          const err = new Error("claude:" + (e && e.code || "error"));
+          err.text = e && e.text;
+          throw err;
+        }
+      }
+      if (c.engine === "ollama") {
+        const body = { model: c.ollamaModel, messages, stream: false, think: false, options: { temperature: 0.4 } };
+        if (opts.json) body.format = "json";
+        const r = yield fetch(c.ollamaUrl.replace(/\/+$/, "") + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: opts.signal });
+        if (!r.ok) throw new Error("ollama " + r.status);
+        const j = yield r.json();
+        return stripThink(j.message && j.message.content || "");
+      }
+      throw new Error("off");
+    });
   }
 };
 function stripThink(t) {

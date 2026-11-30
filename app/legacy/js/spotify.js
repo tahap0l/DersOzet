@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const SP = {
   scopes: "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative streaming user-read-email user-read-private",
   tok: null,
@@ -39,90 +59,98 @@ const SP = {
     } catch (e) {
     }
   },
-  async connect() {
-    const rnd = (n) => {
-      const a = new Uint8Array(n);
-      crypto.getRandomValues(a);
-      return Array.from(a, (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[b % 66]).join("");
-    };
-    const verifier = rnd(64), state = rnd(16);
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-    const challenge = btoa(String.fromCharCode.apply(null, hash)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    try {
-      localStorage.setItem(this.KEY + ".pkce", JSON.stringify({ verifier, state, back: location.hash || "#/medya" }));
-    } catch (e) {
-    }
-    const u = new URL("https://accounts.spotify.com/authorize");
-    Object.entries({ client_id: this.cid, response_type: "code", redirect_uri: this.redirect(), code_challenge_method: "S256", code_challenge: challenge, state, scope: this.scopes }).forEach(([k, v]) => u.searchParams.set(k, v));
-    location.href = u.toString();
+  connect() {
+    return __async(this, null, function* () {
+      const rnd = (n) => {
+        const a = new Uint8Array(n);
+        crypto.getRandomValues(a);
+        return Array.from(a, (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[b % 66]).join("");
+      };
+      const verifier = rnd(64), state = rnd(16);
+      const hash = new Uint8Array(yield crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+      const challenge = btoa(String.fromCharCode.apply(null, hash)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      try {
+        localStorage.setItem(this.KEY + ".pkce", JSON.stringify({ verifier, state, back: location.hash || "#/medya" }));
+      } catch (e) {
+      }
+      const u = new URL("https://accounts.spotify.com/authorize");
+      Object.entries({ client_id: this.cid, response_type: "code", redirect_uri: this.redirect(), code_challenge_method: "S256", code_challenge: challenge, state, scope: this.scopes }).forEach(([k, v]) => u.searchParams.set(k, v));
+      location.href = u.toString();
+    });
   },
-  async handleRedirect() {
-    const p = new URLSearchParams(location.search);
-    if (!p.has("state") || !(p.has("code") || p.has("error"))) return false;
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(this.KEY + ".pkce") || "null");
-    } catch (e) {
-    }
-    if (!saved || saved.state !== p.get("state")) return false;
-    localStorage.removeItem(this.KEY + ".pkce");
-    history.replaceState(null, "", location.pathname + (saved.back || "#/medya"));
-    if (p.has("error")) {
-      this.err = p.get("error") === "access_denied" ? "Spotify bağlantısını onaylamadın." : "Spotify bağlanamadı.";
+  handleRedirect() {
+    return __async(this, null, function* () {
+      const p = new URLSearchParams(location.search);
+      if (!p.has("state") || !(p.has("code") || p.has("error"))) return false;
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(this.KEY + ".pkce") || "null");
+      } catch (e) {
+      }
+      if (!saved || saved.state !== p.get("state")) return false;
+      localStorage.removeItem(this.KEY + ".pkce");
+      history.replaceState(null, "", location.pathname + (saved.back || "#/medya"));
+      if (p.has("error")) {
+        this.err = p.get("error") === "access_denied" ? "Spotify bağlantısını onaylamadın." : "Spotify bağlanamadı.";
+        return true;
+      }
+      try {
+        const r = yield fetch("https://accounts.spotify.com/api/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ grant_type: "authorization_code", code: p.get("code"), redirect_uri: this.redirect(), client_id: this.cid, code_verifier: saved.verifier })
+        });
+        const j = yield r.json();
+        if (!r.ok || !j.access_token) throw new Error(j.error_description || "token");
+        this.tok = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1e3 };
+        this.save();
+        setTimeout(() => toast("Spotify bağlandı"), 400);
+      } catch (e) {
+        this.err = "Spotify bağlanamadı. Tekrar dene.";
+      }
       return true;
-    }
-    try {
-      const r = await fetch("https://accounts.spotify.com/api/token", {
+    });
+  },
+  token() {
+    return __async(this, null, function* () {
+      if (!this.tok) throw { status: 401 };
+      if (this.tok.exp - 6e4 > Date.now()) return this.tok.access;
+      const r = yield fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ grant_type: "authorization_code", code: p.get("code"), redirect_uri: this.redirect(), client_id: this.cid, code_verifier: saved.verifier })
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: this.tok.refresh, client_id: this.cid })
       });
-      const j = await r.json();
-      if (!r.ok || !j.access_token) throw new Error(j.error_description || "token");
-      this.tok = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1e3 };
-      this.save();
-      setTimeout(() => toast("Spotify bağlandı"), 400);
-    } catch (e) {
-      this.err = "Spotify bağlanamadı. Tekrar dene.";
-    }
-    return true;
-  },
-  async token() {
-    if (!this.tok) throw { status: 401 };
-    if (this.tok.exp - 6e4 > Date.now()) return this.tok.access;
-    const r = await fetch("https://accounts.spotify.com/api/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: this.tok.refresh, client_id: this.cid })
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.access_token) {
-      if (r.status === 400) {
-        this.tok = null;
-        this.save();
+      const j = yield r.json().catch(() => ({}));
+      if (!r.ok || !j.access_token) {
+        if (r.status === 400) {
+          this.tok = null;
+          this.save();
+        }
+        throw { status: 401 };
       }
-      throw { status: 401 };
-    }
-    this.tok = { access: j.access_token, refresh: j.refresh_token || this.tok.refresh, exp: Date.now() + j.expires_in * 1e3 };
-    this.save();
-    return this.tok.access;
+      this.tok = { access: j.access_token, refresh: j.refresh_token || this.tok.refresh, exp: Date.now() + j.expires_in * 1e3 };
+      this.save();
+      return this.tok.access;
+    });
   },
-  async api(method, path, body, retry) {
-    const t = await this.token();
-    const r = await fetch("https://api.spotify.com/v1" + path, { method, headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : void 0 });
-    if (r.status === 401 && !retry) {
-      this.tok.exp = 0;
-      return this.api(method, path, body, true);
-    }
-    if (r.status === 204 || r.status === 202) return null;
-    const txt = await r.text();
-    let j = null;
-    try {
-      j = txt ? JSON.parse(txt) : null;
-    } catch (e) {
-    }
-    if (!r.ok) throw { status: r.status, reason: j && j.error && (j.error.reason || j.error.message) || txt || "" };
-    return j;
+  api(method, path, body, retry) {
+    return __async(this, null, function* () {
+      const t = yield this.token();
+      const r = yield fetch("https://api.spotify.com/v1" + path, { method, headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : void 0 });
+      if (r.status === 401 && !retry) {
+        this.tok.exp = 0;
+        return this.api(method, path, body, true);
+      }
+      if (r.status === 204 || r.status === 202) return null;
+      const txt = yield r.text();
+      let j = null;
+      try {
+        j = txt ? JSON.parse(txt) : null;
+      } catch (e) {
+      }
+      if (!r.ok) throw { status: r.status, reason: j && j.error && (j.error.reason || j.error.message) || txt || "" };
+      return j;
+    });
   },
   msg(e) {
     const s = e && e.status, why = String(e && e.reason || "");
@@ -133,57 +161,65 @@ const SP = {
     if (s === 429) return "Spotify çok sık istek aldı; biraz bekle.";
     return "Spotify şu an cevap vermedi.";
   },
-  async refresh() {
-    if (!this.on) return;
-    try {
-      const [now, dev] = await Promise.all([this.api("GET", "/me/player?additional_types=episode"), this.api("GET", "/me/player/devices")]);
-      this.now = now;
-      this.devices = dev && dev.devices || [];
-      this.err = "";
-      if (!this.me) this.me = await this.api("GET", "/me");
-    } catch (e) {
-      this.err = this.msg(e);
-      if (e && e.status === 401) {
-        this.tok = null;
-        this.save();
+  refresh() {
+    return __async(this, null, function* () {
+      if (!this.on) return;
+      try {
+        const [now, dev] = yield Promise.all([this.api("GET", "/me/player?additional_types=episode"), this.api("GET", "/me/player/devices")]);
+        this.now = now;
+        this.devices = dev && dev.devices || [];
+        this.err = "";
+        if (!this.me) this.me = yield this.api("GET", "/me");
+      } catch (e) {
+        this.err = this.msg(e);
+        if (e && e.status === 401) {
+          this.tok = null;
+          this.save();
+        }
       }
-    }
-    spPaint();
+      spPaint();
+    });
   },
-  async lists_() {
-    try {
-      const j = await this.api("GET", "/me/playlists?limit=50");
-      this.lists = (j && j.items || []).filter(Boolean);
-    } catch (e) {
-      this.lists = [];
-      this.err = this.msg(e);
-    }
-    if (route.page === "medya") render();
+  lists_() {
+    return __async(this, null, function* () {
+      try {
+        const j = yield this.api("GET", "/me/playlists?limit=50");
+        this.lists = (j && j.items || []).filter(Boolean);
+      } catch (e) {
+        this.lists = [];
+        this.err = this.msg(e);
+      }
+      if (route.page === "medya") render();
+    });
   },
-  async search(q) {
-    this.q = q;
-    try {
-      const j = await this.api("GET", "/search?type=track,playlist&limit=10&market=from_token&q=" + encodeURIComponent(q));
-      this.results = { tracks: (j.tracks && j.tracks.items || []).filter(Boolean), lists: (j.playlists && j.playlists.items || []).filter(Boolean) };
-    } catch (e) {
-      this.results = { tracks: [], lists: [] };
-      this.err = this.msg(e);
-    }
-    if (route.page === "medya") render();
+  search(q) {
+    return __async(this, null, function* () {
+      this.q = q;
+      try {
+        const j = yield this.api("GET", "/search?type=track,playlist&limit=10&market=from_token&q=" + encodeURIComponent(q));
+        this.results = { tracks: (j.tracks && j.tracks.items || []).filter(Boolean), lists: (j.playlists && j.playlists.items || []).filter(Boolean) };
+      } catch (e) {
+        this.results = { tracks: [], lists: [] };
+        this.err = this.msg(e);
+      }
+      if (route.page === "medya") render();
+    });
   },
   target() {
     const a = this.devices.find((d) => d.is_active);
     return a ? a.id : this.deviceId || this.devices[0] && this.devices[0].id || null;
   },
-  async cmd(fn) {
-    try {
-      await fn();
-      this.err = "";
-    } catch (e) {
-      this.err = this.msg(e);
-      toast(this.err);
-    }
-    setTimeout(() => this.refresh(), 450);
+  cmd(fn) {
+    return __async(this, null, function* () {
+      try {
+        yield fn();
+        this.err = "";
+      } catch (e) {
+        this.err = this.msg(e);
+        toast(this.err);
+      }
+      setTimeout(() => this.refresh(), 450);
+    });
   },
   play(body) {
     const d = this.target();

@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const PAGE_W = 1e3, PAGE_H = 1414;
 const INKS = ["#1F1A2E", "#2F5BEA", "#D7263D", "#1E9E5A", "#7C4DFF"];
 const MARKS = ["#FFE45C", "#FF9EC0", "#9BE7FF"];
@@ -53,49 +73,53 @@ const NT = {
     return (this.list || []).filter((n) => n.kind === "wrong" && n.status === "open" && (!n.review_at || n.review_at <= t));
   }
 };
-async function ntLoad(force) {
-  if (!Cloud.uid || NT.busy || NT.list && !force) return;
-  if (!NT.list) {
-    const c = NT.readCache();
-    if (c) {
-      NT.list = c.list;
-      NT.full = c.full || {};
+function ntLoad(force) {
+  return __async(this, null, function* () {
+    if (!Cloud.uid || NT.busy || NT.list && !force) return;
+    if (!NT.list) {
+      const c = NT.readCache();
+      if (c) {
+        NT.list = c.list;
+        NT.full = c.full || {};
+      }
     }
-  }
-  NT.busy = true;
-  NT.err = "";
-  try {
-    await ntFlush();
-    const { data, error } = await Cloud.sb.from("notes").select(NOTE_COLS).order("updated_at", { ascending: false }).limit(500);
-    if (error) throw error;
-    const q = NT.queue();
-    NT.list = (data || []).map((n) => q[n.id] ? Object.assign({}, n, q[n.id]) : n);
-    Object.values(q).forEach((n) => {
-      if (!NT.list.some((x) => x.id === n.id)) NT.list.unshift(n);
-    });
-    NT.writeCache();
-  } catch (e) {
-    if (!NT.list) NT.err = "Notlar alınamadı. İnternet bağlantını kontrol et.";
-  }
-  NT.busy = false;
-  if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
+    NT.busy = true;
+    NT.err = "";
+    try {
+      yield ntFlush();
+      const { data, error } = yield Cloud.sb.from("notes").select(NOTE_COLS).order("updated_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      const q = NT.queue();
+      NT.list = (data || []).map((n) => q[n.id] ? Object.assign({}, n, q[n.id]) : n);
+      Object.values(q).forEach((n) => {
+        if (!NT.list.some((x) => x.id === n.id)) NT.list.unshift(n);
+      });
+      NT.writeCache();
+    } catch (e) {
+      if (!NT.list) NT.err = "Notlar alınamadı. İnternet bağlantını kontrol et.";
+    }
+    NT.busy = false;
+    if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
+  });
 }
-async function ntFlush() {
-  const q = NT.queue(), ids = Object.keys(q);
-  for (const id of ids) {
-    const row = Object.assign({}, q[id]);
-    delete row.created_at;
-    delete row.updated_at;
-    delete row._del;
-    const res = q[id]._del ? await Cloud.sb.from("notes").delete().eq("id", id) : await Cloud.sb.from("notes").upsert(Object.assign(row, { user_id: Cloud.uid }));
-    if (res.error) {
-      if (/sınır/.test(res.error.message || "")) toast(res.error.message);
-      else throw res.error;
+function ntFlush() {
+  return __async(this, null, function* () {
+    const q = NT.queue(), ids = Object.keys(q);
+    for (const id of ids) {
+      const row = Object.assign({}, q[id]);
+      delete row.created_at;
+      delete row.updated_at;
+      delete row._del;
+      const res = q[id]._del ? yield Cloud.sb.from("notes").delete().eq("id", id) : yield Cloud.sb.from("notes").upsert(Object.assign(row, { user_id: Cloud.uid }));
+      if (res.error) {
+        if (/sınır/.test(res.error.message || "")) toast(res.error.message);
+        else throw res.error;
+      }
+      const cur = NT.queue();
+      delete cur[id];
+      NT.setQueue(cur);
     }
-    const cur = NT.queue();
-    delete cur[id];
-    NT.setQueue(cur);
-  }
+  });
 }
 function ntSave(n, now) {
   n.updated_at = (/* @__PURE__ */ new Date()).toISOString();
@@ -118,15 +142,15 @@ function ntSave(n, now) {
   NT.state = "Kaydediliyor…";
   ntPaintState();
   clearTimeout(NT.saveT);
-  NT.saveT = setTimeout(async () => {
+  NT.saveT = setTimeout(() => __async(this, null, function* () {
     try {
-      await ntFlush();
+      yield ntFlush();
       NT.state = "Kaydedildi";
     } catch (e) {
       NT.state = "İnternet yok; bağlanınca kaydedilecek";
     }
     ntPaintState();
-  }, now ? 0 : 1200);
+  }), now ? 0 : 1200);
 }
 function ntPaintState() {
   const el = $("#nt-state");
@@ -139,41 +163,45 @@ window.addEventListener("online", () => {
   }).catch(() => {
   });
 });
-async function ntImageUrl(path) {
-  if (!path) return "";
-  const c = NT.urls[path];
-  if (c && c.exp > Date.now()) return c.url;
-  try {
-    const { data } = await Cloud.sb.storage.from("notes").createSignedUrl(path, 3600);
-    if (data && data.signedUrl) {
-      NT.urls[path] = { url: data.signedUrl, exp: Date.now() + 35e5 };
-      return data.signedUrl;
+function ntImageUrl(path) {
+  return __async(this, null, function* () {
+    if (!path) return "";
+    const c = NT.urls[path];
+    if (c && c.exp > Date.now()) return c.url;
+    try {
+      const { data } = yield Cloud.sb.storage.from("notes").createSignedUrl(path, 3600);
+      if (data && data.signedUrl) {
+        NT.urls[path] = { url: data.signedUrl, exp: Date.now() + 35e5 };
+        return data.signedUrl;
+      }
+    } catch (e) {
     }
-  } catch (e) {
-  }
-  return "";
+    return "";
+  });
 }
-async function compressImage(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = rej;
-      i.src = url;
-    });
-    const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.naturalWidth * k);
-    c.height = Math.round(img.naturalHeight * k);
-    const g = c.getContext("2d");
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.82));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+function compressImage(file) {
+  return __async(this, null, function* () {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = yield new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return yield new Promise((res) => c.toBlob(res, "image/jpeg", 0.82));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
 }
 function newNote(kind, extra) {
   const id = crypto.randomUUID && crypto.randomUUID() || "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
@@ -223,12 +251,12 @@ function wrongsView() {
   return "".concat(defterHead(), "\n  ").concat(defterSeg("yanlis"), '\n  <section class="wrong-hero"><div><p class="wh-n">').concat(due.length, '</p><p class="wh-l">').concat(due.length ? "soru bugün tekrar bekliyor" : "bugün tekrar edilecek soru yok", '</p></div>\n    <div class="row">').concat(due.length ? '<a class="btn primary" href="#/tekrar">Tekrara başla</a>' : "", '<button class="btn').concat(due.length ? "" : " primary", '" data-act="wr-new">Yanlış ekle</button></div></section>\n  ').concat(byReason.length ? '<p class="hint">En çok: '.concat(byReason.sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => esc(x[0]) + " (" + x[1] + ")").join(", "), "</p>") : "", '\n  <div class="chips">').concat(["due", "open", "learned"].map((s) => '<button class="fchip'.concat(f.status === s ? " on" : "", '" data-act="wr-f" data-k="status" data-v="').concat(s, '">').concat({ due: "Tekrar bekleyen", open: "Hepsi", learned: "Öğrendiklerim" }[s], "</button>")).join(""), "</div>\n  ").concat(subjects.length > 1 ? '<div class="chips">'.concat(["", ...subjects].map((s) => '<button class="fchip'.concat(f.subj === s ? " on" : "", '" data-act="wr-f" data-k="subj" data-v="').concat(esc(s), '">').concat(s ? esc(s) : "Tüm dersler", "</button>")).join(""), "</div>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div>' : list.length ? '<ul class="wrong-grid">'.concat(list.map((n) => '<li><a class="wrong-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="wc-img" data-img="').concat(esc(n.image_path || ""), '">').concat(n.image_path ? "" : I.pen, '</span>\n        <span class="wc-b">').concat(n.subject ? chip(n.subject) : "", "<strong>").concat(esc(n.topic || n.title || "Soru"), '</strong><span class="hint">').concat(esc(n.reason || "")).concat(n.status === "learned" ? " · öğrenildi" : n.review_at ? " · tekrar " + (n.review_at <= dayKey() ? "bugün" : fmtDay(fromKey(n.review_at))) : "", "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>'.concat(all.length ? "Bu filtrede soru yok" : "Yanlış defterin boş", "</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Mürek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>"));
 }
 wrongsView.after = () => {
-  $$(".wc-img[data-img]").forEach(async (el) => {
+  $$(".wc-img[data-img]").forEach((el) => __async(this, null, function* () {
     const p = el.dataset.img;
     if (!p) return;
-    const u = await ntImageUrl(p);
+    const u = yield ntImageUrl(p);
     if (u) el.style.backgroundImage = 'url("'.concat(u, '")');
-  });
+  }));
 };
 const PAD = { tool: "pen", ink: 0, mark: 0, size: 1, finger: null, penSeen: false, undo: [], redo: [], tab: null };
 function noteView() {
@@ -251,75 +279,79 @@ noteView.after = () => {
   const b = $("#nt-body");
   if (b) autoGrow(b);
 };
-async function ntOpen(id) {
-  if (NT.opening === id) return;
-  NT.opening = id;
-  await new Promise((r) => setTimeout(r, 0));
-  if (id === "yeni" || id === "yeni-yanlis") {
-    const n2 = newNote(id === "yeni" ? "note" : "wrong", ui.noteSeed || {});
-    ui.noteSeed = null;
-    NT.cur = n2;
+function ntOpen(id) {
+  return __async(this, null, function* () {
+    if (NT.opening === id) return;
+    NT.opening = id;
+    yield new Promise((r) => setTimeout(r, 0));
+    if (id === "yeni" || id === "yeni-yanlis") {
+      const n2 = newNote(id === "yeni" ? "note" : "wrong", ui.noteSeed || {});
+      ui.noteSeed = null;
+      NT.cur = n2;
+      NT.state = "";
+      PAD.undo = [];
+      PAD.redo = [];
+      PAD.tab = null;
+      history.replaceState(null, "", "#/not/" + n2.id);
+      route.arg = n2.id;
+      NT.opening = null;
+      if (n2.kind === "wrong" && ui.notePhoto) {
+        const f = ui.notePhoto;
+        ui.notePhoto = null;
+        render();
+        yield ntAttachPhoto(f);
+        return;
+      }
+      render();
+      return;
+    }
+    let n = NT.full && NT.full[id];
+    try {
+      const { data, error } = yield Cloud.sb.from("notes").select("*").eq("id", id).maybeSingle();
+      if (error) throw error;
+      const q = NT.queue();
+      if (q[id]) n = q[id];
+      else if (data) n = data;
+    } catch (e) {
+    }
+    NT.opening = null;
+    if (!n) {
+      toast("Not bulunamadı.");
+      go("#/defter");
+      return;
+    }
+    NT.cur = n;
     NT.state = "";
     PAD.undo = [];
     PAD.redo = [];
     PAD.tab = null;
-    history.replaceState(null, "", "#/not/" + n2.id);
-    route.arg = n2.id;
-    NT.opening = null;
-    if (n2.kind === "wrong" && ui.notePhoto) {
-      const f = ui.notePhoto;
-      ui.notePhoto = null;
-      render();
-      await ntAttachPhoto(f);
-      return;
-    }
-    render();
-    return;
-  }
-  let n = NT.full && NT.full[id];
-  try {
-    const { data, error } = await Cloud.sb.from("notes").select("*").eq("id", id).maybeSingle();
-    if (error) throw error;
-    const q = NT.queue();
-    if (q[id]) n = q[id];
-    else if (data) n = data;
-  } catch (e) {
-  }
-  NT.opening = null;
-  if (!n) {
-    toast("Not bulunamadı.");
-    go("#/defter");
-    return;
-  }
-  NT.cur = n;
-  NT.state = "";
-  PAD.undo = [];
-  PAD.redo = [];
-  PAD.tab = null;
-  if (route.page === "not") render();
+    if (route.page === "not") render();
+  });
 }
-async function ntAttachPhoto(file) {
-  const n = NT.cur;
-  if (!n) return;
-  NT.state = "Fotoğraf yükleniyor…";
-  ntPaintState();
-  try {
-    const blob = await compressImage(file);
-    const path = Cloud.uid + "/" + n.id + "-" + Date.now().toString(36) + ".jpg";
-    const { error } = await Cloud.sb.storage.from("notes").upload(path, blob, { contentType: "image/jpeg", upsert: true });
-    if (error) throw error;
-    const old = n.image_path;
-    n.image_path = path;
-    if (old) Cloud.sb.storage.from("notes").remove([old]).catch(() => {
-    });
-    NT.urls[path] = { url: URL.createObjectURL(blob), exp: Date.now() + 35e5 };
-    ntSave(n, true);
-    render();
-  } catch (e) {
-    NT.state = "";
+function ntAttachPhoto(file) {
+  return __async(this, null, function* () {
+    const n = NT.cur;
+    if (!n) return;
+    NT.state = "Fotoğraf yükleniyor…";
     ntPaintState();
-    toast("Fotoğraf yüklenemedi. İnternet bağlantını kontrol et.");
-  }
+    try {
+      const blob = yield compressImage(file);
+      const path = Cloud.uid + "/" + n.id + "-" + Date.now().toString(36) + ".jpg";
+      const { error } = yield Cloud.sb.storage.from("notes").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+      if (error) throw error;
+      const old = n.image_path;
+      n.image_path = path;
+      if (old) Cloud.sb.storage.from("notes").remove([old]).catch(() => {
+      });
+      NT.urls[path] = { url: URL.createObjectURL(blob), exp: Date.now() + 35e5 };
+      ntSave(n, true);
+      render();
+    } catch (e) {
+      NT.state = "";
+      ntPaintState();
+      toast("Fotoğraf yüklenemedi. İnternet bağlantını kontrol et.");
+    }
+  });
 }
 function wFor(pr) {
   return 0.45 + pr / 100 * 0.9;
@@ -524,17 +556,17 @@ function reviewView() {
   }
   return '<header class="page-head slim"><a class="back" href="#/yanlis">'.concat(I.back, 'Yanlışlar</a><span class="hint">').concat(RV.i + 1, "/").concat(RV.list.length, '</span></header>\n    <section class="review">\n      <p class="rv-m">').concat(n.subject ? chip(n.subject) : "", "<strong>").concat(esc(n.topic || n.title || "Soru"), "</strong>").concat(n.reason ? '<span class="hint">Geçen sefer: '.concat(esc(n.reason), "</span>") : "", "</p>\n      ").concat(n.image_path ? '<div class="rv-img" data-img="'.concat(esc(n.image_path), '"></div>') : '<p class="hint">Bu sorunun fotoğrafı yok; notuna bakarak hatırlamaya çalış.</p>', "\n      ").concat(RV.shown ? '<div class="rv-sol">'.concat(n.body ? "<p>".concat(esc(n.body), "</p>") : "", '<div class="page paper-plain rv-page" id="rv-page"><canvas></canvas></div><a class="btn sm" href="#/not/').concat(n.id, '">Düzenle</a></div>\n        <p class="f-h">Bu sefer yapabildin mi?</p>\n        <div class="row"><button class="btn primary" data-act="rv-ok">Yaptım</button><button class="btn" data-act="rv-no">Yine yapamadım</button></div>') : '<p class="hint">Önce soruyu kâğıtta yeniden çöz, sonra çözümüne bak.</p><div class="row"><button class="btn primary" data-act="rv-show">Çözümümü göster</button></div>', "\n    </section>");
 }
-reviewView.after = async () => {
-  $$(".rv-img[data-img]").forEach(async (el) => {
-    const u = await ntImageUrl(el.dataset.img);
+reviewView.after = () => __async(this, null, function* () {
+  $$(".rv-img[data-img]").forEach((el) => __async(this, null, function* () {
+    const u = yield ntImageUrl(el.dataset.img);
     if (u) el.innerHTML = '<img src="'.concat(esc(u), '" alt="Soru fotoğrafı">');
-  });
+  }));
   const pe = $("#rv-page"), meta = RV.list && RV.list[RV.i];
   if (!pe || !meta) return;
   let n = NT.full && NT.full[meta.id];
   if (!n) {
     try {
-      const { data } = await Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
+      const { data } = yield Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
       n = data;
       if (n) {
         NT.full = NT.full || {};
@@ -553,44 +585,46 @@ reviewView.after = async () => {
   paintPage(g, n, 0, null);
   if (bg) {
     bg.crossOrigin = "anonymous";
-    const u = await ntImageUrl(n.image_path);
+    const u = yield ntImageUrl(n.image_path);
     if (u) {
       bg.onload = () => paintPage(g, n, 0, bg);
       bg.src = u;
     }
   }
-};
-async function rvAnswer(ok) {
-  const meta = RV.list[RV.i];
-  if (!meta) return;
-  let n = NT.full && NT.full[meta.id];
-  if (!n) {
-    try {
-      const { data } = await Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
-      n = data;
-    } catch (e) {
+});
+function rvAnswer(ok) {
+  return __async(this, null, function* () {
+    const meta = RV.list[RV.i];
+    if (!meta) return;
+    let n = NT.full && NT.full[meta.id];
+    if (!n) {
+      try {
+        const { data } = yield Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
+        n = data;
+      } catch (e) {
+      }
     }
-  }
-  if (!n) {
-    toast("Soru açılamadı.");
-    return;
-  }
-  if (ok) {
-    RV.ok++;
-    const step = (n.review_step || 0) + 1;
-    if (step >= REVIEW_DAYS.length) {
-      n.status = "learned";
-      n.review_at = null;
-    } else n.review_at = dayKey(addDays(/* @__PURE__ */ new Date(), REVIEW_DAYS[step]));
-    n.review_step = step;
-  } else {
-    n.review_step = 0;
-    n.review_at = dayKey(addDays(/* @__PURE__ */ new Date(), 1));
-  }
-  ntSave(n, true);
-  RV.i++;
-  RV.shown = false;
-  render();
+    if (!n) {
+      toast("Soru açılamadı.");
+      return;
+    }
+    if (ok) {
+      RV.ok++;
+      const step = (n.review_step || 0) + 1;
+      if (step >= REVIEW_DAYS.length) {
+        n.status = "learned";
+        n.review_at = null;
+      } else n.review_at = dayKey(addDays(/* @__PURE__ */ new Date(), REVIEW_DAYS[step]));
+      n.review_step = step;
+    } else {
+      n.review_step = 0;
+      n.review_at = dayKey(addDays(/* @__PURE__ */ new Date(), 1));
+    }
+    ntSave(n, true);
+    RV.i++;
+    RV.shown = false;
+    render();
+  });
 }
 function photoPicker(then) {
   const box = openSheet("Yanlış ekle", '<p class="hint">Sorunun fotoğrafını çek; sonra ders, konu ve nedenini seçip çözümü üstüne yazarsın.</p>\n    <div class="opts">\n      <label class="opt"><input type="file" accept="image/*" capture="environment" hidden id="wp-cam"><span><strong>Fotoğraf çek</strong><span>Kamerayla soruyu çek</span></span></label>\n      <label class="opt"><input type="file" accept="image/*" hidden id="wp-gal"><span><strong>Galeriden seç</strong><span>Daha önce çektiğin bir fotoğraf</span></span></label>\n      <button class="opt" id="wp-none"><span><strong>Fotoğrafsız</strong><span>Soruyu kendin yazıp çiz</span></span></button>\n    </div>');
@@ -699,7 +733,7 @@ Object.assign(ACT, {
     const n = NT.cur;
     if (!n) return;
     const box = openSheet(n.kind === "wrong" ? "Soru" : "Not", '\n      <p class="f-h">Kâğıt</p><div class="chips">'.concat([["lines", "Çizgili"], ["grid", "Kareli"], ["dots", "Noktalı"], ["plain", "Düz"]].map(([k, l]) => '<button class="fchip'.concat(n.paper === k ? " on" : "", '" data-paper="').concat(k, '">').concat(l, "</button>")).join(""), '</div>\n      <ul class="menu">\n        ').concat(n.kind === "wrong" ? '<li><button data-k="photo"><span>'.concat(n.image_path ? "Fotoğrafı değiştir" : "Fotoğraf ekle", '</span></button></li>\n        <li><button data-k="learned"><span>').concat(n.status === "learned" ? "Tekrar listesine geri al" : "Öğrendim, tekrar sorma", "</span></button></li>") : '<li><button data-k="towrong"><span>Yanlış defterine taşı</span></button></li>', '\n        <li><button data-k="clear"><span>Çizimleri temizle</span></button></li>\n        <li><button data-k="del" class="danger"><span>').concat(n.kind === "wrong" ? "Soruyu sil" : "Notu sil", "</span></button></li>\n      </ul>"));
-    box.addEventListener("click", async (e) => {
+    box.addEventListener("click", (e) => __async(this, null, function* () {
       const pb = e.target.closest("[data-paper]");
       if (pb) {
         n.paper = pb.dataset.paper;
@@ -759,7 +793,7 @@ Object.assign(ACT, {
         go(back);
         toast("Silindi");
       }
-    });
+    }));
   },
   "rv-show": () => {
     RV.shown = true;

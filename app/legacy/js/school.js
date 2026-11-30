@@ -1,37 +1,59 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const SC = { data: {}, busy: {}, err: {} };
 const ROLE_NAME = { owner: "Kurucu", teacher: "Hoca", student: "Öğrenci" };
-async function scLoad(inst, force) {
-  if (SC.busy[inst] || SC.data[inst] && !force) return;
-  SC.busy[inst] = true;
-  SC.err[inst] = "";
-  const sb = Cloud.sb, staff = Cloud.isStaff(inst);
-  try {
-    const [cls, mem, codes, progs] = await Promise.all([
-      sb.from("classes").select("id, name, created_at").eq("institution_id", inst).order("name"),
-      sb.from("memberships").select("user_id, role, class_id, joined_at, p:profiles(name, goal, track, grade, kind, branch)").eq("institution_id", inst).order("joined_at"),
-      staff ? sb.from("invite_codes").select("code, class_id, role").eq("institution_id", inst) : Promise.resolve({ data: [] }),
-      staff ? sb.from("programs").select("id, class_id, student_id, week_start, title, tasks, created_at").eq("institution_id", inst).order("week_start", { ascending: false }).limit(80) : Promise.resolve({ data: [] })
-    ]);
-    [cls, mem, codes, progs].forEach((r) => {
-      if (r.error) throw r.error;
-    });
-    let progress = [];
-    if (staff && progs.data.length) {
-      const r = await sb.from("program_progress").select("program_id, user_id, done, updated_at").in("program_id", progs.data.map((p) => p.id));
-      progress = r.data || [];
-    }
-    SC.data[inst] = { classes: cls.data, members: mem.data, codes: codes.data, programs: progs.data, progress, at: Date.now() };
+function scLoad(inst, force) {
+  return __async(this, null, function* () {
+    if (SC.busy[inst] || SC.data[inst] && !force) return;
+    SC.busy[inst] = true;
+    SC.err[inst] = "";
+    const sb = Cloud.sb, staff = Cloud.isStaff(inst);
     try {
-      localStorage.setItem("dersozetim.sc." + inst, JSON.stringify(SC.data[inst]));
+      const [cls, mem, codes, progs] = yield Promise.all([
+        sb.from("classes").select("id, name, created_at").eq("institution_id", inst).order("name"),
+        sb.from("memberships").select("user_id, role, class_id, joined_at, p:profiles(name, goal, track, grade, kind, branch)").eq("institution_id", inst).order("joined_at"),
+        staff ? sb.from("invite_codes").select("code, class_id, role").eq("institution_id", inst) : Promise.resolve({ data: [] }),
+        staff ? sb.from("programs").select("id, class_id, student_id, week_start, title, tasks, created_at").eq("institution_id", inst).order("week_start", { ascending: false }).limit(80) : Promise.resolve({ data: [] })
+      ]);
+      [cls, mem, codes, progs].forEach((r) => {
+        if (r.error) throw r.error;
+      });
+      let progress = [];
+      if (staff && progs.data.length) {
+        const r = yield sb.from("program_progress").select("program_id, user_id, done, updated_at").in("program_id", progs.data.map((p) => p.id));
+        progress = r.data || [];
+      }
+      SC.data[inst] = { classes: cls.data, members: mem.data, codes: codes.data, programs: progs.data, progress, at: Date.now() };
+      try {
+        localStorage.setItem("dersozetim.sc." + inst, JSON.stringify(SC.data[inst]));
+      } catch (e) {
+      }
     } catch (e) {
+      SC.err[inst] = "Bilgiler alınamadı. İnternet bağlantını kontrol et.";
     }
-  } catch (e) {
-    SC.err[inst] = "Bilgiler alınamadı. İnternet bağlantını kontrol et.";
-  }
-  SC.busy[inst] = false;
-  if ((route.page === "dershane" || route.page === "bugun") && !sheetEl) render();
+    SC.busy[inst] = false;
+    if ((route.page === "dershane" || route.page === "bugun") && !sheetEl) render();
+  });
 }
 const codeBox = (code, label, renew) => '<div class="codebox"><div><p class="cb-l">'.concat(esc(label), '</p><p class="cb-c">').concat(esc(code), '</p></div>\n  <div class="cb-a"><button class="btn sm" data-act="sc-copy" data-code="').concat(esc(code), '">Kopyala</button>').concat(renew ? '<button class="link sm" data-act="sc-renew" data-code="'.concat(esc(code), '">Yenile</button>') : "", "</div></div>");
 function doneCount(prog, uid) {
@@ -147,17 +169,19 @@ function teacherToday() {
     return ts.length ? '<section class="block"><div class="block-head"><h2>Kendi görevlerin</h2><a href="#/program">Tüm hafta</a></div><ul class="tasks">'.concat(ts.map((t) => taskRow(wk, t)).join(""), "</ul></section>") : "";
   })(), '\n  <section class="block">\n    <div class="block-head"><h2>Derste kullan</h2></div>\n    <ul class="t-tools">\n      <li><a href="#/lab"><span class="tt-ic">').concat(I.flask, "</span><span><strong>Laboratuvar</strong><span>").concat(nSims, ' deney ve animasyon; tahtada göster</span></span></a></li>\n      <li><a href="#/kitaplik"><span class="tt-ic">').concat(I.book, "</span><span><strong>Konu özetleri</strong><span>").concat(allTopics().length, ' konu, PDF olarak da iner</span></span></a></li>\n      <li><a href="#/asistan/sor"><span class="tt-ic">').concat(I.spark, '</span><span><strong>Yapay zekâya sor</strong><span>Soru çözümü, örnek soru, anlatım fikri</span></span></a></li>\n      <li><a href="#/odak"><span class="tt-ic">').concat(I.timer, '</span><span><strong>Odak sayacı ve kronometre</strong><span>Derste süre tut, sınav provası yap</span></span></a></li>\n      <li><a href="#/odalar"><span class="tt-ic">').concat(I.rooms, "</span><span><strong>Ders odaları</strong><span>Sesli, görüntülü ya da yazışarak</span></span></a></li>\n    </ul>\n  </section>\n  ").concat(Cloud.enabled ? installBanner() : "");
 }
-async function setRole(inst, uid, role, cls, name) {
-  try {
-    await Cloud.rpc("set_member_role", { p_inst: inst, p_user: uid, p_role: role, p_class: cls });
-  } catch (e) {
-    toast(e.message || "Değiştirilemedi");
-    return false;
-  }
-  closeSheet();
-  toast((name || "Üye") + (role === "teacher" ? " artık hoca" : " artık öğrenci"));
-  await scLoad(inst, true);
-  return true;
+function setRole(inst, uid, role, cls, name) {
+  return __async(this, null, function* () {
+    try {
+      yield Cloud.rpc("set_member_role", { p_inst: inst, p_user: uid, p_role: role, p_class: cls });
+    } catch (e) {
+      toast(e.message || "Değiştirilemedi");
+      return false;
+    }
+    closeSheet();
+    toast((name || "Üye") + (role === "teacher" ? " artık hoca" : " artık öğrenci"));
+    yield scLoad(inst, true);
+    return true;
+  });
 }
 function roleSheet(uid) {
   const [inst] = route.arg.split("/"), D = SC.data[inst], x = D && D.members.find((y) => y.user_id === uid);
@@ -175,13 +199,13 @@ function roleSheet(uid) {
     setRole(inst, uid, r, r === "student" ? c.value : null, name);
   });
   const del = $("#rs-x", box);
-  del.addEventListener("click", async () => {
+  del.addEventListener("click", () => __async(this, null, function* () {
     if (del.dataset.armed !== "1") {
       del.dataset.armed = "1";
       del.textContent = "Tekrar bas";
       return;
     }
-    const { error } = await Cloud.sb.from("memberships").delete().eq("institution_id", inst).eq("user_id", uid);
+    const { error } = yield Cloud.sb.from("memberships").delete().eq("institution_id", inst).eq("user_id", uid);
     if (error) {
       toast("Çıkarılamadı: " + error.message);
       return;
@@ -189,7 +213,7 @@ function roleSheet(uid) {
     closeSheet();
     toast(name + " dershaneden çıkarıldı");
     scLoad(inst, true);
-  });
+  }));
 }
 function avatarFor(name) {
   return '<span class="avatar sm" aria-hidden="true">'.concat(esc(String(name || "?").charAt(0).toLocaleUpperCase("tr")), "</span>");
@@ -236,7 +260,7 @@ function sendProgramSheet(cid, items, preset) {
   box.querySelectorAll(".sp-to").forEach((sel) => sel.addEventListener("change", () => {
     items[Number(sel.dataset.i)].to = sel.value;
   }));
-  $("#sp-go", box).addEventListener("click", async () => {
+  $("#sp-go", box).addEventListener("click", () => __async(this, null, function* () {
     const miss = items.findIndex((x) => !x.to);
     if (miss >= 0) {
       $("#sp-e", box).textContent = '"'.concat(items[miss].title, '" kime gidecek? Seç.');
@@ -250,7 +274,7 @@ function sendProgramSheet(cid, items, preset) {
       const to = x.to === "class" ? null : x.to;
       return { institution_id: inst, class_id: to ? null : cid, student_id: to, week_start: x.wk, title: x.title.slice(0, 120), tasks: toServerTasks(x.tasks), created_by: Cloud.uid };
     });
-    const { error } = await Cloud.sb.from("programs").insert(rows);
+    const { error } = yield Cloud.sb.from("programs").insert(rows);
     if (error) {
       btn.disabled = false;
       btn.textContent = "Gönder";
@@ -260,51 +284,53 @@ function sendProgramSheet(cid, items, preset) {
     const n = rows.filter((r) => r.student_id).length;
     closeSheet();
     toast(rows.length === 1 ? n ? "Program öğrenciye gönderildi" : "Program sınıfa gönderildi" : rows.length + " program gönderildi" + (n ? " (".concat(n, " öğrenciye özel)") : ""));
-    await scLoad(inst, true);
-  });
+    yield scLoad(inst, true);
+  }));
 }
-async function scExcel(files, cid, preset) {
-  const items = [], bad = [];
-  const toItem = (p, f, sheet, many) => {
-    if (!p.label) {
-      const m = f.name.match(/(\d+)[\s_.-]*hafta/i);
-      if (m) p.label = m[1] + ". Hafta";
-    }
-    let tasks = p.tasks.map((t) => {
-      const g = guessTask(t.text);
-      return { day: t.day, text: t.text, label: sentence(t.text), type: g.type, subject: g.subject, topic: "" };
-    });
-    tasks = libraryMatch(tasks, libIndex()).tasks;
-    const base = f.name.replace(/\.xlsx$/i, "").replace(/_/g, " ");
-    const who = many ? p.student || sheet : "";
-    return {
-      title: who ? (p.label ? p.label + " · " : "") + who : p.label || base,
-      wk: p.monday || thisWeek(),
-      tasks,
-      match: [many ? "" : base, sheet, p.student].filter(Boolean).join(" "),
-      src: f.name + (sheet ? " · " + sheet : "")
-    };
-  };
-  for (const f of files) {
-    try {
-      const sheets = readXlsx(await f.arrayBuffer());
-      const found = [];
-      sheets.forEach((rows) => parsePrograms(rows).forEach((p) => found.push({ p, sheet: rows.sheetName || "" })));
-      if (!found.length) {
-        bad.push(f.name);
-        continue;
+function scExcel(files, cid, preset) {
+  return __async(this, null, function* () {
+    const items = [], bad = [];
+    const toItem = (p, f, sheet, many) => {
+      if (!p.label) {
+        const m = f.name.match(/(\d+)[\s_.-]*hafta/i);
+        if (m) p.label = m[1] + ". Hafta";
       }
-      found.forEach((x) => items.push(toItem(x.p, f, found.length > 1 ? x.sheet : "", found.length > 1)));
-    } catch (e) {
-      bad.push(f.name);
+      let tasks = p.tasks.map((t) => {
+        const g = guessTask(t.text);
+        return { day: t.day, text: t.text, label: sentence(t.text), type: g.type, subject: g.subject, topic: "" };
+      });
+      tasks = libraryMatch(tasks, libIndex()).tasks;
+      const base = f.name.replace(/\.xlsx$/i, "").replace(/_/g, " ");
+      const who = many ? p.student || sheet : "";
+      return {
+        title: who ? (p.label ? p.label + " · " : "") + who : p.label || base,
+        wk: p.monday || thisWeek(),
+        tasks,
+        match: [many ? "" : base, sheet, p.student].filter(Boolean).join(" "),
+        src: f.name + (sheet ? " · " + sheet : "")
+      };
+    };
+    for (const f of files) {
+      try {
+        const sheets = readXlsx(yield f.arrayBuffer());
+        const found = [];
+        sheets.forEach((rows) => parsePrograms(rows).forEach((p) => found.push({ p, sheet: rows.sheetName || "" })));
+        if (!found.length) {
+          bad.push(f.name);
+          continue;
+        }
+        found.forEach((x) => items.push(toItem(x.p, f, found.length > 1 ? x.sheet : "", found.length > 1)));
+      } catch (e) {
+        bad.push(f.name);
+      }
     }
-  }
-  if (!items.length) {
-    toast("Dosyada haftalık program bulamadım. Gün adları (Pazartesi, Salı…) olan bir .xlsx seç.");
-    return;
-  }
-  if (bad.length) toast("Okunamayan dosya: " + bad.join(", "));
-  sendProgramSheet(cid, items, preset);
+    if (!items.length) {
+      toast("Dosyada haftalık program bulamadım. Gün adları (Pazartesi, Salı…) olan bir .xlsx seç.");
+      return;
+    }
+    if (bad.length) toast("Okunamayan dosya: " + bad.join(", "));
+    sendProgramSheet(cid, items, preset);
+  });
 }
 function programEditor(cid, to, prefill) {
   const [inst] = route.arg.split("/"), D = SC.data[inst];
@@ -318,7 +344,7 @@ function programEditor(cid, to, prefill) {
     wk = wkKey(addDays(fromKey(wk), 7 * Number(b.dataset.pe)));
     $("#pe-w", box).textContent = weekRange(wk);
   });
-  $("#pe-go", box).addEventListener("click", async () => {
+  $("#pe-go", box).addEventListener("click", () => __async(this, null, function* () {
     let tasks = [];
     for (let d = 0; d < 7; d++) $("#pe-" + d, box).value.split("\n").map((x) => x.trim()).filter(Boolean).forEach((text) => {
       const g = guessTask(text);
@@ -333,7 +359,7 @@ function programEditor(cid, to, prefill) {
     btn.disabled = true;
     btn.textContent = "Gönderiliyor…";
     const row = { institution_id: inst, class_id: to ? null : cid, student_id: to || null, week_start: wk, title: ($("#pe-t", box).value.trim() || "Haftalık program").slice(0, 120), tasks: toServerTasks(tasks), created_by: Cloud.uid };
-    const { error } = await Cloud.sb.from("programs").insert(row);
+    const { error } = yield Cloud.sb.from("programs").insert(row);
     if (error) {
       btn.disabled = false;
       btn.textContent = "Gönder";
@@ -342,14 +368,14 @@ function programEditor(cid, to, prefill) {
     }
     closeSheet();
     toast(to ? who + " için program gönderildi" : "Program sınıfa gönderildi");
-    await scLoad(inst, true);
-  });
+    yield scLoad(inst, true);
+  }));
 }
 let scUploadClass = null, scUploadStudent = null;
 Object.assign(ACT, {
   "sc-join": () => {
     const box = openSheet("Kodla katıl", '<p class="hint">Hocandan aldığın sınıf kodunu ya da hoca kodunu yaz.</p>\n      <input id="sj-c" class="input code-in" maxlength="10" placeholder="Örn. GAF7DU" autocomplete="off" autocapitalize="characters" autofocus>\n      <p class="err" id="sj-e" role="alert"></p><div class="row"><button class="btn primary" id="sj-go">Katıl</button></div>');
-    const go2 = async () => {
+    const go2 = () => __async(this, null, function* () {
       const code = $("#sj-c", box).value.trim();
       if (code.length < 6) {
         $("#sj-e", box).textContent = "Kod en az 6 karakter.";
@@ -357,7 +383,7 @@ Object.assign(ACT, {
       }
       $("#sj-go", box).disabled = true;
       try {
-        const r = await Cloud.joinCode(code);
+        const r = yield Cloud.joinCode(code);
         closeSheet();
         toast(r.role === "student" ? "Sınıfa katıldın. Programın gelince Program sayfanda görünecek." : "Dershaneye hoca olarak katıldın.");
         go("#/dershane/" + r.institution_id);
@@ -365,7 +391,7 @@ Object.assign(ACT, {
         $("#sj-go", box).disabled = false;
         $("#sj-e", box).textContent = e.message || "Katılamadın.";
       }
-    };
+    });
     $("#sj-go", box).addEventListener("click", go2);
     $("#sj-c", box).addEventListener("keydown", (e) => {
       if (e.key === "Enter") go2();
@@ -373,7 +399,7 @@ Object.assign(ACT, {
   },
   "sc-new": () => {
     const box = openSheet("Dershane oluştur", '<label class="f-h" for="sn-n">Dershanenin adı</label>\n      <input id="sn-n" class="input" maxlength="80" placeholder="Örn. Bilgi Dershanesi Kadıköy" autocomplete="off" autofocus>\n      <label class="f-h" for="sn-c">İlk sınıf (isteğe bağlı)</label><input id="sn-c" class="input" maxlength="60" placeholder="Örn. 12-A Sayısal" autocomplete="off">\n      <p class="err" id="sn-e" role="alert"></p><div class="row"><button class="btn primary" id="sn-go">Oluştur</button></div>');
-    $("#sn-go", box).addEventListener("click", async () => {
+    $("#sn-go", box).addEventListener("click", () => __async(this, null, function* () {
       const n = $("#sn-n", box).value.trim(), c = $("#sn-c", box).value.trim();
       if (n.length < 2) {
         $("#sn-e", box).textContent = "Dershanenin adını yaz.";
@@ -381,9 +407,9 @@ Object.assign(ACT, {
       }
       $("#sn-go", box).disabled = true;
       try {
-        const id = await Cloud.rpc("create_institution", { p_name: n });
-        if (c) await Cloud.rpc("create_class", { p_inst: id, p_name: c });
-        await Cloud.loadSchool();
+        const id = yield Cloud.rpc("create_institution", { p_name: n });
+        if (c) yield Cloud.rpc("create_class", { p_inst: id, p_name: c });
+        yield Cloud.loadSchool();
         closeSheet();
         go("#/dershane/" + id);
         toast("Dershane oluşturuldu");
@@ -391,32 +417,32 @@ Object.assign(ACT, {
         $("#sn-go", box).disabled = false;
         $("#sn-e", box).textContent = e.message;
       }
-    });
+    }));
   },
   "sc-class-new": () => {
     const inst = route.arg.split("/")[0];
     const box = openSheet("Sınıf ekle", '<label class="f-h" for="cn-n">Sınıfın adı</label><input id="cn-n" class="input" maxlength="60" placeholder="Örn. 12-B Eşit Ağırlık" autocomplete="off" autofocus>\n      <p class="err" id="cn-e" role="alert"></p><div class="row"><button class="btn primary" id="cn-go">Ekle</button></div>');
-    $("#cn-go", box).addEventListener("click", async () => {
+    $("#cn-go", box).addEventListener("click", () => __async(this, null, function* () {
       const n = $("#cn-n", box).value.trim();
       if (!n) return;
       try {
-        await Cloud.rpc("create_class", { p_inst: inst, p_name: n });
+        yield Cloud.rpc("create_class", { p_inst: inst, p_name: n });
         closeSheet();
         toast("Sınıf eklendi");
-        await scLoad(inst, true);
+        yield scLoad(inst, true);
       } catch (e) {
         $("#cn-e", box).textContent = e.message;
       }
-    });
+    }));
   },
-  "sc-class-del": async (el) => {
+  "sc-class-del": (el) => __async(this, null, function* () {
     if (el.dataset.armed !== "1") {
       el.dataset.armed = "1";
       el.textContent = "Sınıf ve programları silinecek. Tekrar bas";
       return;
     }
     const inst = route.arg.split("/")[0];
-    const { error } = await Cloud.sb.from("classes").delete().eq("id", el.dataset.c);
+    const { error } = yield Cloud.sb.from("classes").delete().eq("id", el.dataset.c);
     if (error) {
       toast("Silinemedi: " + error.message);
       return;
@@ -424,36 +450,36 @@ Object.assign(ACT, {
     toast("Sınıf silindi");
     go("#/dershane/" + inst);
     scLoad(inst, true);
-  },
-  "sc-copy": async (el) => {
+  }),
+  "sc-copy": (el) => __async(this, null, function* () {
     const t = el.dataset.code;
     let ok = false;
     try {
-      await navigator.clipboard.writeText(t);
+      yield navigator.clipboard.writeText(t);
       ok = true;
     } catch (e) {
     }
     toast(ok ? "Kod kopyalandı: " + t : "Kod: " + t);
-  },
-  "sc-renew": async (el) => {
+  }),
+  "sc-renew": (el) => __async(this, null, function* () {
     if (el.dataset.armed !== "1") {
       el.dataset.armed = "1";
       el.textContent = "Eski kod çalışmayacak. Tekrar bas";
       return;
     }
     try {
-      await Cloud.rpc("renew_code", { p_code: el.dataset.code });
+      yield Cloud.rpc("renew_code", { p_code: el.dataset.code });
       toast("Yeni kod oluşturuldu");
       scLoad(route.arg.split("/")[0], true);
     } catch (e) {
       toast(e.message);
     }
-  },
+  }),
   "sc-reload": (el) => {
     const i = el.dataset.i;
     Cloud.loadSchool().then(() => scLoad(i, true));
   },
-  "sc-leave": async (el) => {
+  "sc-leave": (el) => __async(this, null, function* () {
     const inst = el.dataset.i, m = Cloud.member(inst);
     if (!m) return;
     if (el.dataset.armed !== "1") {
@@ -462,17 +488,17 @@ Object.assign(ACT, {
       return;
     }
     const q = m.role === "owner" ? Cloud.sb.from("institutions").delete().eq("id", inst) : Cloud.sb.from("memberships").delete().eq("institution_id", inst).eq("user_id", Cloud.uid);
-    const { error } = await q;
+    const { error } = yield q;
     if (error) {
       toast(error.message);
       return;
     }
     delete SC.data[inst];
-    await Cloud.loadSchool();
-    await Cloud.pullPrograms();
+    yield Cloud.loadSchool();
+    yield Cloud.pullPrograms();
     go("#/dershane");
     toast(m.role === "owner" ? "Dershane silindi" : "Dershaneden ayrıldın");
-  },
+  }),
   "sc-up": (el) => {
     scUploadClass = el.dataset.c;
     scUploadStudent = el.dataset.u || null;
@@ -513,13 +539,13 @@ Object.assign(ACT, {
       sendProgramSheet(cid, [{ title: w.label || "Haftalık program", wk: b.dataset.wk, tasks: w.tasks.filter((t) => t.src !== "dershane") }], to);
     });
   },
-  "sc-prog-del": async (el) => {
+  "sc-prog-del": (el) => __async(this, null, function* () {
     if (el.dataset.armed !== "1") {
       el.dataset.armed = "1";
       el.textContent = "Tekrar bas";
       return;
     }
-    const { error } = await Cloud.sb.from("programs").delete().eq("id", el.dataset.p);
+    const { error } = yield Cloud.sb.from("programs").delete().eq("id", el.dataset.p);
     if (error) {
       toast(error.message);
       return;
@@ -527,7 +553,7 @@ Object.assign(ACT, {
     closeSheet();
     toast("Program silindi");
     scLoad(route.arg.split("/")[0], true);
-  },
+  }),
   /* kurucu: üyeyi hoca ya da öğrenci yap */
   "sc-mem": (el) => roleSheet(el.dataset.u),
   "sc-stu": (el) => {
@@ -541,8 +567,8 @@ Object.assign(ACT, {
     }).join(""), "</ul>") : '<p class="hint">Bu öğrenciye henüz özel program gönderilmedi; sınıfa gönderilenleri alıyor.</p>', '\n      <label class="f-h" for="ss-c">Sınıfı</label>\n      <select id="ss-c">').concat(D.classes.map((c) => '<option value="'.concat(c.id, '"').concat(c.id === cid ? " selected" : "", ">").concat(esc(c.name), "</option>")).join(""), '</select>\n      <div class="row"><button class="btn primary" id="ss-go">Kaydet</button>').concat(Cloud.member(inst) && Cloud.member(inst).role === "owner" ? '<button class="btn" id="ss-t">Hoca yap</button>' : "", '<button class="btn danger" id="ss-x">Dershaneden çıkar</button></div>'));
     const st = $("#ss-t", box);
     if (st) st.addEventListener("click", () => setRole(inst, s.user_id, "teacher", null, s.p ? s.p.name : ""));
-    $("#ss-go", box).addEventListener("click", async () => {
-      const { error } = await Cloud.sb.from("memberships").update({ class_id: $("#ss-c", box).value }).eq("institution_id", inst).eq("user_id", s.user_id);
+    $("#ss-go", box).addEventListener("click", () => __async(this, null, function* () {
+      const { error } = yield Cloud.sb.from("memberships").update({ class_id: $("#ss-c", box).value }).eq("institution_id", inst).eq("user_id", s.user_id);
       if (error) {
         toast(error.message);
         return;
@@ -550,15 +576,15 @@ Object.assign(ACT, {
       closeSheet();
       toast("Sınıfı değişti");
       scLoad(inst, true);
-    });
+    }));
     const x = $("#ss-x", box);
-    x.addEventListener("click", async () => {
+    x.addEventListener("click", () => __async(this, null, function* () {
       if (x.dataset.armed !== "1") {
         x.dataset.armed = "1";
         x.textContent = "Tekrar bas";
         return;
       }
-      const { error } = await Cloud.sb.from("memberships").delete().eq("institution_id", inst).eq("user_id", s.user_id);
+      const { error } = yield Cloud.sb.from("memberships").delete().eq("institution_id", inst).eq("user_id", s.user_id);
       if (error) {
         toast(error.message);
         return;
@@ -566,7 +592,7 @@ Object.assign(ACT, {
       closeSheet();
       toast("Öğrenci çıkarıldı");
       scLoad(inst, true);
-    });
+    }));
   }
 });
 document.addEventListener("change", (e) => {

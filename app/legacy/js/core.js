@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 /*!
  * Ders Özetim — YKS / YDS çalışma arkadaşı
  * Copyright (C) 2026 Esat Taha Polat — https://github.com/tahap0l/DersOzet
@@ -11,7 +31,7 @@ const API_DIRECT = /(^|\.)dersozet\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test
 function apiUrl(p) {
   return API_DIRECT ? new URL(p, location.origin).href : "https://gwmetoexnklzdyzrvgdv.supabase.co/functions/v1/api" + p.replace(/^\/api/, "");
 }
-const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.14.2" };
+const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.14.3" };
 const ENV = window.DO_ENV || "web";
 const CAP = { sample: null, downloads: null };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -537,20 +557,22 @@ const Sync = {
   busy: false,
   again: false,
   err: false,
-  async init() {
-    if (ENV !== "artifact" || !window.claude || typeof window.claude.use !== "function") return null;
-    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
-    if (!db || !user) return null;
-    const id = await user.id();
-    if (!id) return null;
-    const col = db.collection("data/users/" + id);
-    const snap = await Promise.race([col.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 1e4))]);
-    this.col = col;
-    const docs = {};
-    snap.docs.forEach((x) => {
-      if (x.exists) docs[x.id] = x.data();
+  init() {
+    return __async(this, null, function* () {
+      if (ENV !== "artifact" || !window.claude || typeof window.claude.use !== "function") return null;
+      const [db, user] = yield Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return null;
+      const id = yield user.id();
+      if (!id) return null;
+      const col = db.collection("data/users/" + id);
+      const snap = yield Promise.race([col.get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 1e4))]);
+      this.col = col;
+      const docs = {};
+      snap.docs.forEach((x) => {
+        if (x.exists) docs[x.id] = x.data();
+      });
+      return docs;
     });
-    return docs;
   },
   split(d) {
     const out = {}, st = Object.assign({}, d);
@@ -590,37 +612,39 @@ const Sync = {
       this.flush();
     }, 700);
   },
-  async flush() {
-    if (!this.col) return;
-    if (this.busy) {
-      this.again = true;
-      return;
-    }
-    this.busy = true;
-    try {
-      const parts = this.split(DB.d);
-      const keys = new Set(Object.keys(parts).concat(Object.keys(this.last)));
-      for (const k of keys) {
-        const js = parts[k] ? JSON.stringify(parts[k]) : null;
-        if (js === this.last[k]) continue;
-        if (js) {
-          await this.col.doc(k).set(JSON.parse(js));
-          this.last[k] = js;
-        } else {
-          await this.col.doc(k).delete();
-          delete this.last[k];
+  flush() {
+    return __async(this, null, function* () {
+      if (!this.col) return;
+      if (this.busy) {
+        this.again = true;
+        return;
+      }
+      this.busy = true;
+      try {
+        const parts = this.split(DB.d);
+        const keys = new Set(Object.keys(parts).concat(Object.keys(this.last)));
+        for (const k of keys) {
+          const js = parts[k] ? JSON.stringify(parts[k]) : null;
+          if (js === this.last[k]) continue;
+          if (js) {
+            yield this.col.doc(k).set(JSON.parse(js));
+            this.last[k] = js;
+          } else {
+            yield this.col.doc(k).delete();
+            delete this.last[k];
+          }
+        }
+        this.err = false;
+      } catch (e) {
+        this.err = true;
+      } finally {
+        this.busy = false;
+        if (this.again) {
+          this.again = false;
+          this.schedule();
         }
       }
-      this.err = false;
-    } catch (e) {
-      this.err = true;
-    } finally {
-      this.busy = false;
-      if (this.again) {
-        this.again = false;
-        this.schedule();
-      }
-    }
+    });
   }
 };
 function bump(day, kind, n) {
@@ -676,50 +700,54 @@ const WX_TEXT = {
   sicak: { name: "Sıcak", lines: ["Sıcak. Su şişeni masada tut; susuz beyin formül unutuyor.", "Güneşin tepede olduğu saatlerde serin bir köşede çalış.", "Hava sıcak, molalar kısa ama sık olsun."] },
   soguk: { name: "Soğuk", lines: ["Soğuk. Çayını demle; deneme çözmenin tam havası.", "Dışarısı soğuk, masan sıcak olsun. Battaniye serbest, uyku yasak.", "Ellerin üşümesin, kalemi sıkı tut."] }
 };
-async function loadWeather(force) {
-  const c = DB.d.profile.city;
-  if (!c || WX.loading) return;
-  const cached = WX.data || (() => {
-    try {
-      return JSON.parse(localStorage.getItem("dersozetim.wx"));
-    } catch (e) {
-      return null;
+function loadWeather(force) {
+  return __async(this, null, function* () {
+    const c = DB.d.profile.city;
+    if (!c || WX.loading) return;
+    const cached = WX.data || (() => {
+      try {
+        return JSON.parse(localStorage.getItem("dersozetim.wx"));
+      } catch (e) {
+        return null;
+      }
+    })();
+    if (!force && cached && cached.lat === c.lat && cached.lon === c.lon && Date.now() - cached.at < 30 * 60 * 1e3) {
+      WX.data = cached;
+      return;
     }
-  })();
-  if (!force && cached && cached.lat === c.lat && cached.lon === c.lon && Date.now() - cached.at < 30 * 60 * 1e3) {
-    WX.data = cached;
-    return;
-  }
-  WX.loading = true;
-  try {
-    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + c.lat + "&longitude=" + c.lon + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1";
-    const r = await fetch(u);
-    if (!r.ok) throw new Error("wx");
-    const j = await r.json();
-    WX.data = {
-      lat: c.lat,
-      lon: c.lon,
-      at: Date.now(),
-      temp: Math.round(j.current.temperature_2m),
-      code: j.current.weather_code,
-      max: Math.round(j.daily.temperature_2m_max[0]),
-      min: Math.round(j.daily.temperature_2m_min[0]),
-      rain: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null
-    };
+    WX.loading = true;
     try {
-      localStorage.setItem("dersozetim.wx", JSON.stringify(WX.data));
+      const u = "https://api.open-meteo.com/v1/forecast?latitude=" + c.lat + "&longitude=" + c.lon + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1";
+      const r = yield fetch(u);
+      if (!r.ok) throw new Error("wx");
+      const j = yield r.json();
+      WX.data = {
+        lat: c.lat,
+        lon: c.lon,
+        at: Date.now(),
+        temp: Math.round(j.current.temperature_2m),
+        code: j.current.weather_code,
+        max: Math.round(j.daily.temperature_2m_max[0]),
+        min: Math.round(j.daily.temperature_2m_min[0]),
+        rain: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null
+      };
+      try {
+        localStorage.setItem("dersozetim.wx", JSON.stringify(WX.data));
+      } catch (e) {
+      }
     } catch (e) {
+      WX.data = cached || null;
+      WX.error = true;
+    } finally {
+      WX.loading = false;
     }
-  } catch (e) {
-    WX.data = cached || null;
-    WX.error = true;
-  } finally {
-    WX.loading = false;
-  }
+  });
 }
-async function searchCity(q) {
-  const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=tr&format=json&name=" + encodeURIComponent(q));
-  if (!r.ok) throw new Error("geo");
-  const j = await r.json();
-  return (j.results || []).map((x) => ({ name: x.name, region: [x.admin1, x.country].filter(Boolean).join(", "), lat: Math.round(x.latitude * 100) / 100, lon: Math.round(x.longitude * 100) / 100 }));
+function searchCity(q) {
+  return __async(this, null, function* () {
+    const r = yield fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=tr&format=json&name=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("geo");
+    const j = yield r.json();
+    return (j.results || []).map((x) => ({ name: x.name, region: [x.admin1, x.country].filter(Boolean).join(", "), lat: Math.round(x.latitude * 100) / 100, lon: Math.round(x.longitude * 100) / 100 }));
+  });
 }

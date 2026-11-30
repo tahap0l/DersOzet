@@ -1,0 +1,377 @@
+/* Ders Özetim — eski tarayıcı yedekleri. Elle düzenleme: tools/legacy-css.js üretir (kaynak css/app.css). */
+/* flex gap yok (Chrome 83 / iOS 14.0 ve öncesi): .nogap sınıfını index.html koyar */
+.nogap .row>*{margin-right:10px;margin-bottom:10px}
+.two{grid-gap:0 12px}
+.three{grid-gap:0 10px}
+.nogap .btn>*+*{margin-left:8px}
+.nogap .page-head>*{margin-right:12px;margin-bottom:12px}
+.nogap .page-title>*+*{margin-left:10px}
+.nogap .back>*+*{margin-left:4px}
+.nogap .pills>*{margin-right:8px;margin-bottom:8px}
+.nogap .pill>*+*{margin-left:6px}
+.nogap .note-top>*{margin-right:10px;margin-bottom:10px}
+.nogap .block-head>*+*{margin-left:10px}
+.nogap .task>*+*{margin-left:12px}
+.nogap .task-m>*{margin-right:10px;margin-bottom:6px}
+.nogap .focus-cta>*+*{margin-left:14px}
+.nogap .weeknav>*+*{margin-left:10px}
+.days{grid-gap:6px}
+.nogap .dchip>*+*{margin-top:1px}
+.actions{grid-gap:10px}
+.nogap .chips-row>*+*{margin-left:8px}
+.nogap .fchip>*+*{margin-left:6px}
+.nogap .lg-h>*+*{margin-left:8px}
+.nogap .trow>*+*{margin-left:12px}
+.nogap .d-course>*{margin-right:10px;margin-bottom:10px}
+.nogap .d-sec h3>*+*{margin-left:10px}
+.d-fs{grid-gap:8px}
+.d-f{grid-gap:4px 14px}
+.d-term{grid-gap:14px}
+@media (max-width:520px){.d-f{grid-gap:2px}}
+@media (max-width:520px){.d-term{grid-gap:2px}}
+.nogap .seg>*+*{margin-left:4px}
+.nogap .pm-ctl>*{margin-right:12px;margin-bottom:12px}
+.bars{grid-gap:8px}
+.nogap .bar-c>*+*{margin-top:6px}
+.nogap .prof>*+*{margin-left:16px}
+.nogap .menu button>*+*{margin-left:12px}
+.nogap .menu a>*+*{margin-left:12px}
+.nogap .menu .mi>*+*{margin-left:12px}
+.nogap .engine>*{margin-right:10px;margin-bottom:10px}
+.opts{grid-gap:10px}
+.nogap .opt>*+*{margin-left:12px}
+.nogap .progress>*+*{margin-left:10px}
+.nogap .dlist li>*+*{margin-left:8px}
+.nogap .tab>*+*{margin-left:2px}
+.nogap .sheet-head>*+*{margin-left:10px}
+.nogap .goal-line>*+*{margin-left:8px}
+.nogap .wprog>*+*{margin-left:10px}
+.badges{grid-gap:10px}
+.nogap .badge>*+*{margin-top:2px}
+.palettes{grid-gap:10px}
+.nogap .pal>*+*{margin-left:14px}
+.nogap .ov-s-top>*{margin-right:10px;margin-bottom:10px}
+.nogap .ov-topics>*{margin-right:6px;margin-bottom:6px}
+.nogap .pdf-doc .pd-tasks li>*+*{margin-left:10px}
+.nogap .pdf-cover>*+*{margin-top:12px}
+.boot{grid-gap:6px}
+.nogap .mascot-card>*+*{margin-left:12px}
+.nogap .mc-acts>*{margin-right:8px;margin-bottom:8px}
+.nogap .m-head>*+*{margin-left:12px}
+.nogap .m-t>*{margin-right:8px;margin-bottom:8px}
+.nogap .m-chat>*+*{margin-top:8px}
+.nogap .m-form>*+*{margin-left:8px}
+.nogap .or>*+*{margin-left:12px}
+.nogap .from-sc>*+*{margin-left:4px}
+.nogap .card-link>*+*{margin-left:12px}
+.nogap .codebox>*{margin-right:12px;margin-bottom:12px}
+.nogap .cb-a>*+*{margin-left:12px}
+.nogap .people li>*+*{margin-left:12px}
+.nogap .plist li>*+*{margin-left:12px}
+.nogap .room-row>*+*{margin-left:12px}
+.nogap .room-top>*+*{margin-left:10px}
+.nogap .rt>*+*{margin-left:12px}
+.nogap .rt-c>*+*{margin-left:8px}
+.nogap .room-main>*+*{margin-left:12px}
+.room-grid{grid-gap:10px}
+.nogap .t-st>*+*{margin-left:6px}
+.nogap .rc-log>*+*{margin-top:10px}
+.nogap .m-who>*+*{margin-left:8px}
+.nogap .rc-form>*+*{margin-left:8px}
+.nogap .room-ctl>*+*{margin-left:8px}
+.nogap .rc-b>*+*{margin-top:3px}
+@media (min-width:900px){.nogap .tabbar>*+*{margin-top:4px}}
+@media (min-width:900px){.nogap .rail-brand>*+*{margin-left:10px}}
+@media (min-width:900px){.nogap .tab>*+*{margin-left:12px}}
+.nogap .mp-bar>*+*{margin-left:6px}
+.nogap .media-row>*+*{margin-left:6px}
+.nogap .mr-play>*+*{margin-left:10px}
+.stat-grid{grid-gap:10px}
+.nogap .ad-acts>*+*{margin-left:12px}
+.nogap .chips>*{margin-right:8px;margin-bottom:8px}
+.note-list{grid-gap:10px}
+.nogap .note-card>*+*{margin-left:12px}
+.nogap .wrong-hero>*{margin-right:12px;margin-bottom:12px}
+.wrong-grid{grid-gap:10px}
+.nogap .wc-b>*+*{margin-top:4px}
+.nogap .nt-meta>*+*{margin-left:8px}
+.nogap .pad-tools>*{margin-right:4px;margin-bottom:4px}
+.pages{grid-gap:14px}
+.nogap .rv-m>*{margin-right:8px;margin-bottom:8px}
+.nogap .ins-banner>*+*{margin-left:10px}
+.nogap .guide summary>*+*{margin-left:10px}
+.nogap .sp-head>*+*{margin-left:12px}
+.sp-now{grid-gap:12px 14px}
+.nogap .sp-time>*+*{margin-left:8px}
+.nogap .sp-ctl>*+*{margin-left:10px}
+.nogap .sp-vol>*+*{margin-left:10px}
+.nogap .sp-list button>*+*{margin-left:12px}
+.sp-grid{grid-gap:10px}
+.nogap .sp-grid button>*+*{margin-top:6px}
+.nogap .t-info>*+*{margin-top:4px}
+.nogap .ti>*+*{margin-left:5px}
+.lab-grid{grid-gap:10px}
+.nogap .lab-card>*+*{margin-left:12px}
+.sim-read .kv{grid-gap:8px}
+.sim-ctl{grid-gap:10px 18px}
+.nogap .sim-ctl .sl-h>*+*{margin-left:10px}
+.nogap .sim-ctl .chips>*{margin-right:6px;margin-bottom:6px}
+.nogap .sim-ctl .st>*+*{margin-left:10px}
+.sim-links{grid-gap:10px}
+.nogap .ask>*+*{margin-top:10px}
+.nogap .ask-top>*+*{margin-left:10px}
+.nogap .ch-log>*+*{margin-top:14px}
+.nogap .ch-empty>*+*{margin-top:10px}
+.nogap .ch-sugs>*{margin-right:8px;margin-bottom:8px}
+.nogap .ch-msg>*+*{margin-left:8px}
+.nogap .ch-wait>*+*{margin-left:8px}
+.nogap .ch-acts>*+*{margin-left:12px}
+.nogap .ch-form>*+*{margin-top:6px}
+.nogap .ch-row>*+*{margin-left:6px}
+.nogap .ch-think>*{margin-right:8px;margin-bottom:8px}
+.nogap .pm-facts>*{margin-right:6px;margin-bottom:6px}
+.pm-subs{grid-gap:8px}
+.nogap .pm-subs li>*{margin-right:10px;margin-bottom:10px}
+.nogap .pm-s>*+*{margin-left:10px}
+.pm-range{grid-gap:10px}
+.nogap .pm-why>*+*{margin-left:10px}
+.nogap .empty-mini>*{margin-right:12px;margin-bottom:12px}
+.nogap .rmini>*+*{margin-left:8px}
+.nogap .tlink.yt>*+*{margin-left:5px}
+.nogap .d-txt>*+*{margin-top:3px}
+.nogap .d-vid>*+*{margin-left:5px}
+.nogap .pm-vid>*+*{margin-left:10px}
+.nogap .pm-teach>*{margin-right:10px;margin-bottom:10px}
+.yt-teach{grid-gap:12px}
+.nogap .yt-new>*+*{margin-left:6px}
+.kind-pick{grid-gap:10px}
+.nogap .kind>*+*{margin-top:10px}
+.nogap .t-classes>*+*{margin-top:8px}
+.t-classes a{grid-column-gap:10px}
+.t-tools{grid-gap:10px}
+.nogap .t-tools a>*+*{margin-left:12px}
+.nogap .badge-strip>*+*{margin-left:14px}
+.nogap .yt-list>*+*{margin-top:8px}
+.nogap .ytl>*+*{margin-left:12px}
+.nogap .ytl-tags>*{margin-right:6px;margin-bottom:6px}
+.nogap .ex-big>*{margin-right:8px;margin-bottom:4px}
+.ex-subj{grid-gap:4px}
+.es-r{grid-gap:10px}
+.nogap .ex-row>*+*{margin-left:12px}
+.muf-sum{grid-gap:10px}
+.muf{grid-gap:8px}
+.muf-h{grid-gap:10px}
+.nogap .muf-l li>*+*{margin-left:10px}
+.nogap .muf-t>*+*{margin-left:12px}
+.nogap .lb li>*+*{margin-left:12px}
+.nogap .switch-row>*+*{margin-left:12px}
+.nogap .push-ban>*{margin-right:12px;margin-bottom:12px}
+.nogap .pb-a>*+*{margin-left:10px}
+@media (max-width:420px){.es-r{grid-gap:8px}}
+.nogap .c-players>*{margin-right:12px;margin-bottom:12px}
+.nogap .c-players > span>*+*{margin-left:8px}
+.nogap .cmat>*+*{margin-left:8px}
+.nogap .mlist>*{margin-right:14px;margin-bottom:4px}
+.c-cards{grid-gap:10px}
+.nogap .c-card>*+*{margin-left:12px}
+.nogap .c-promo>*+*{margin-left:12px}
+.c-lessons{grid-gap:8px}
+.nogap .c-lessons a>*+*{margin-left:10px}
+.c-puz{grid-gap:8px}
+.promo{grid-gap:10px}
+.nogap .promo .btn>*+*{margin-left:10px}
+@supports not (display:grid){
+.two{display:flex;flex-wrap:wrap;flex-direction:row}
+.two>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.three{display:flex;flex-wrap:wrap;flex-direction:row}
+.three>*{width:33.3333%;flex:0 0 auto;box-sizing:border-box}
+.icon-btn{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.avatar{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.fc-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.days{display:flex;flex-wrap:wrap;flex-direction:row}
+.days>*{width:14.2857%;flex:0 0 auto;box-sizing:border-box}
+.actions{display:flex;flex-wrap:wrap;flex-direction:row}
+.actions>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.d-num{display:inline-flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.d-fs{display:flex;flex-wrap:wrap;flex-direction:column}
+.d-f{display:flex;flex-wrap:wrap;flex-direction:row}
+.d-f>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.d-term{display:flex;flex-wrap:wrap;flex-direction:row}
+.d-term>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+@media (max-width:520px){.d-f>*,.d-term>*{width:100.0000%;flex:0 0 auto;box-sizing:border-box}}
+@media (max-width:520px){.d-f,.d-term{flex-direction:row}}
+.seg-b{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.ring-c{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.bars{display:flex;flex-wrap:wrap;flex-direction:row}
+.bars>*{width:14.2857%;flex:0 0 auto;box-sizing:border-box}
+.opts{display:flex;flex-wrap:wrap;flex-direction:column}
+.w-mark{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.badges{display:flex;flex-wrap:wrap;flex-direction:row}
+.badges>*{flex:1 1 220px}
+.bd-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.palettes{display:flex;flex-wrap:wrap;flex-direction:column}
+.boot{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.cl-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.room-grid{display:flex;flex-wrap:wrap;flex-direction:row}
+.room-grid>*{width:100.0000%;flex:0 0 auto;box-sizing:border-box}
+.tile{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.t-av{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.m-opt{display:inline-flex;flex-wrap:wrap;flex-direction:column}
+@media (min-width:900px){.room[data-tab="chat"] .room-grid{display:flex;flex-wrap:wrap;flex-direction:column}}
+.pw-eye{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.stat-grid{display:flex;flex-wrap:wrap;flex-direction:row}
+.stat-grid>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+@media (min-width:640px){.stat-grid>*{width:25.0000%;flex:0 0 auto;box-sizing:border-box}}
+@media (min-width:640px){.stat-grid{flex-direction:row}}
+.seg-n{display:inline-flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.note-list{display:flex;flex-wrap:wrap;flex-direction:column}
+@media (min-width:640px){.note-list>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}}
+@media (min-width:640px){.note-list{flex-direction:row}}
+.nc-paper{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.wrong-grid{display:flex;flex-wrap:wrap;flex-direction:row}
+.wrong-grid>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+@media (min-width:700px){.wrong-grid>*{width:33.3333%;flex:0 0 auto;box-sizing:border-box}}
+@media (min-width:700px){.wrong-grid{flex-direction:row}}
+.wc-img{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.pt{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.pt-s{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.pages{display:flex;flex-wrap:wrap;flex-direction:column}
+.g-steps li::before{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.sp-now{display:flex;flex-wrap:wrap;flex-direction:row}
+.sp-now>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.sp-art{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.sp-b{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.sp-grid{display:flex;flex-wrap:wrap;flex-direction:row}
+.sp-grid>*{flex:1 1 220px}
+.lab-grid{display:flex;flex-wrap:wrap;flex-direction:row}
+.lab-grid>*{flex:1 1 220px}
+.lc-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.sim-read .kv{display:flex;flex-wrap:wrap;flex-direction:row}
+.sim-read .kv>*{flex:1 1 220px}
+.sim-ctl{display:flex;flex-wrap:wrap;flex-direction:row}
+.sim-ctl>*{flex:1 1 220px}
+.sim-links{display:flex;flex-wrap:wrap;flex-direction:column}
+.ch-send{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.pm-subs{display:flex;flex-wrap:wrap;flex-direction:column}
+.pm-box{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.pm-range{display:flex;flex-wrap:wrap;flex-direction:row}
+.pm-range>*{width:33.3333%;flex:0 0 auto;box-sizing:border-box}
+.yt-teach{display:flex;flex-wrap:wrap;flex-direction:column}
+.kind-pick{display:flex;flex-wrap:wrap;flex-direction:row}
+.kind-pick>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.t-classes a{display:flex;flex-wrap:wrap;flex-direction:row}
+.t-classes a>*{width:33.3333%;flex:0 0 auto;box-sizing:border-box}
+.t-tools{display:flex;flex-wrap:wrap;flex-direction:row}
+.t-tools>*{flex:1 1 220px}
+.t-tools .tt-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.bs-i{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.ex-subj{display:flex;flex-wrap:wrap;flex-direction:column}
+.es-r{display:flex;flex-wrap:wrap;flex-direction:row}
+.es-r>*{width:25.0000%;flex:0 0 auto;box-sizing:border-box}
+.muf-sum{display:flex;flex-wrap:wrap;flex-direction:row}
+.muf-sum>*{flex:1 1 220px}
+.muf{display:flex;flex-wrap:wrap;flex-direction:column}
+.muf-h{display:flex;flex-wrap:wrap;flex-direction:row}
+.muf-h>*{width:20.0000%;flex:0 0 auto;box-sizing:border-box}
+.muf-t .box{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.share-prev{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+@media (max-width:420px){.es-r>*{width:25.0000%;flex:0 0 auto;box-sizing:border-box}}
+@media (max-width:420px){.es-r{flex-direction:row}}
+@media (max-width:420px){.muf-h>*{width:20.0000%;flex:0 0 auto;box-sizing:border-box}}
+@media (max-width:420px){.muf-h{flex-direction:row}}
+.cb{display:flex;flex-wrap:wrap;flex-direction:row}
+.cb>*{width:12.5000%;flex:0 0 auto;box-sizing:border-box}
+.cs{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.c-cards{display:flex;flex-wrap:wrap;flex-direction:row}
+.c-cards>*{flex:1 1 220px}
+.c-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.c-lessons{display:flex;flex-wrap:wrap;flex-direction:row}
+.c-lessons>*{flex:1 1 220px}
+.cl-n{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.c-puz{display:flex;flex-wrap:wrap;flex-direction:row}
+.c-puz>*{flex:1 1 220px}
+.c-puz a{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.promo{display:flex;flex-wrap:wrap;flex-direction:row}
+.promo>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+}
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+.tabbar{background:var(--surface)}
+.room-row.live .rr-dot{box-shadow:0 0 0 4px var(--line)}
+.ok-note{background:var(--surface-2)}
+.stat.warn{background:var(--surface-2)}
+.sp-card{border:1.5px solid var(--line)}
+.tag.t{background:var(--surface-2)}
+}
+@supports not (top:env(safe-area-inset-top,0px)){
+.toast-wrap{bottom:calc(var(--tab-h) + 0px + 22px)}
+}
+@supports not (padding-block:0){
+#app{padding-top:calc(0px + 14px);padding-bottom:calc(var(--tab-h) + 0px + 28px)}
+html.in-artifact #app{padding-top:14px}
+}
+@supports (not (padding-block:0)) and (top:env(safe-area-inset-top,0px)){
+#app{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 28px)}
+}
+@supports not (width:max(1px,2px)){
+#app{padding-left:18px}
+#app{padding-right:18px}
+.greet{font-size:34px}
+.ring-wrap{width:78vw;max-width:300px}
+.pm-time{font-size:52px}
+.tabbar{padding:6px 6px calc(0px + 6px) 6px}
+.sw-time{font-size:56px}
+@media (min-width:900px){body.has-nav #app{padding-left:32px}}
+@media (min-width:900px){.tabbar{padding:calc(0px + 20px) 14px 20px 14px}}
+.mplayer{right:12px}
+.mplayer{width:calc(100vw - 24px);max-width:380px}
+.mplayer[data-size="big"]{width:calc(100vw - 24px);max-width:720px}
+.mplayer[data-size="mini"]{width:74vw;max-width:290px}
+.note-ed .page-head.slim{padding-top:8px}
+.share-prev img{width:70vw;max-width:260px}
+.cb{width:100%;max-width:560px}
+.c-players{width:100%;max-width:560px}
+}
+@supports not (inset:0){
+.check input{top:0;right:0;bottom:0;left:0}
+.check .box{top:0;right:0;bottom:0;left:0}
+.ring-c{top:0;right:0;bottom:0;left:0}
+.sheet-wrap{top:0;right:0;bottom:0;left:0}
+.pdf-cover{top:0;right:0;bottom:0;left:0}
+.tile video{top:0;right:0;bottom:0;left:0}
+.mp-frame iframe{top:0;right:0;bottom:0;left:0}
+.cs.tcap::after{top:4%;right:4%;bottom:4%;left:4%}
+}
+@supports not (place-items:center){
+.icon-btn{align-items:center;justify-items:center}
+.avatar{align-items:center;justify-items:center}
+.fc-ic{align-items:center;justify-items:center}
+.d-num{align-items:center;justify-items:center}
+.seg-b{align-items:center;justify-items:center}
+.ring-c{align-content:center;justify-content:center}
+.w-mark{align-items:center;justify-items:center}
+.bd-ic{align-items:center;justify-items:center}
+.boot{align-content:center;justify-content:center}
+.cl-ic{align-items:center;justify-items:center}
+.tile{align-items:center;justify-items:center}
+.t-av{align-items:center;justify-items:center}
+.pw-eye{align-items:center;justify-items:center}
+.seg-n{align-items:center;justify-items:center}
+.nc-paper{align-items:center;justify-items:center}
+.wc-img{align-items:center;justify-items:center}
+.pt{align-items:center;justify-items:center}
+.pt-s{align-items:center;justify-items:center}
+.g-steps li::before{align-items:center;justify-items:center}
+.sp-art{align-items:center;justify-items:center}
+.sp-b{align-items:center;justify-items:center}
+.lc-ic{align-items:center;justify-items:center}
+.ch-send{align-items:center;justify-items:center}
+.pm-box{align-items:center;justify-items:center}
+.t-tools .tt-ic{align-items:center;justify-items:center}
+.bs-i{align-items:center;justify-items:center}
+.muf-t .box{align-items:center;justify-items:center}
+.share-prev{align-items:center;justify-items:center}
+.cs{align-items:center;justify-items:center}
+.c-ic{align-items:center;justify-items:center}
+.cl-n{align-items:center;justify-items:center}
+.c-puz a{align-items:center;justify-items:center}
+}
