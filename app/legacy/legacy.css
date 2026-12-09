@@ -180,6 +180,19 @@
 .c-puz{grid-gap:8px}
 .promo{grid-gap:10px}
 .nogap .promo .btn>*+*{margin-left:10px}
+.nogap .qz-today>*{margin-right:14px;margin-bottom:14px}
+.nogap .qz-ch>*+*{margin-top:8px}
+.nogap .qz-c>*+*{margin-left:12px}
+.nogap .qz-res>*+*{margin-left:14px}
+.nogap .du-score>*+*{margin-left:10px}
+.nogap .du-p>*+*{margin-left:10px}
+.nogap .du-dots>*+*{margin-left:4px}
+@media (max-width:480px){.nogap .du-score>*+*{margin-left:6px}}
+@media (max-width:480px){.nogap .du-p>*+*{margin-left:6px}}
+.nogap .du-list summary>*+*{margin-left:10px}
+.nogap .du-m>*+*{margin-left:12px}
+.nogap .tts-bar>*+*{margin-left:4px}
+.nogap .tts-t>*+*{margin-top:5px}
 @supports not (display:grid){
 .two{display:flex;flex-wrap:wrap;flex-direction:row}
 .two>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
@@ -293,6 +306,10 @@
 .c-puz a{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
 .promo{display:flex;flex-wrap:wrap;flex-direction:row}
 .promo>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
+.qz-ic{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.qz-l{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.du-qn{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
+.tts-b,.tts-r{display:flex;flex-wrap:wrap;flex-direction:column;align-items:center;justify-content:center}
 }
 @supports not (color:color-mix(in srgb,red 50%,blue)){
 .tabbar{background:var(--surface)}
@@ -304,6 +321,7 @@
 }
 @supports not (top:env(safe-area-inset-top,0px)){
 .toast-wrap{bottom:calc(var(--tab-h) + 0px + 22px)}
+.tts-bar{bottom:calc(var(--tab-h) + 0px + 14px)}
 }
 @supports not (padding-block:0){
 #app{padding-top:calc(0px + 14px);padding-bottom:calc(var(--tab-h) + 0px + 28px)}
@@ -330,6 +348,7 @@ html.in-artifact #app{padding-top:14px}
 .share-prev img{width:70vw;max-width:260px}
 .cb{width:100%;max-width:560px}
 .c-players{width:100%;max-width:560px}
+.tts-bar{width:calc(100% - 24px);max-width:560px}
 }
 @supports not (inset:0){
 .check input{top:0;right:0;bottom:0;left:0}
@@ -374,4 +393,8 @@ html.in-artifact #app{padding-top:14px}
 .c-ic{align-items:center;justify-items:center}
 .cl-n{align-items:center;justify-items:center}
 .c-puz a{align-items:center;justify-items:center}
+.qz-ic{align-items:center;justify-items:center}
+.qz-l{align-items:center;justify-items:center}
+.du-qn{align-items:center;justify-items:center}
+.tts-b,.tts-r{align-items:center;justify-items:center}
 }

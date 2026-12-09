@@ -58,6 +58,7 @@ const TABS = [
   { id: 'bugun', label: 'Bugün', icon: I.sun },
   { id: 'program', label: 'Program', icon: I.cal },
   { id: 'odalar', label: 'Odalar', icon: I.rooms },
+  { id: 'yaris', label: 'Yarış', icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>', rail: true },
   { id: 'satranc', label: 'Satranç', icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M8 20c0-4 2-5 3.5-7.5L9 12l-2 1.5L5.5 11 9 6.5C10 5 11.5 4 13.5 4c3 0 5 2.5 5 6v10"/></svg>' },
   { id: 'odak', label: 'Odak', icon: I.timer },
   { id: 'ilerleme', label: 'İlerleme', icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 15 4-4 3 3 5-6"/></svg>' },
@@ -71,7 +72,7 @@ const TABS = [
   { id: 'profil', label: 'Profil', icon: I.user }
 ];
 /* hocanın menüsü: dershane ve sınıf işleri önde, kendi çalışma araçları yan menüde */
-const TEACHER_ORDER = ['bugun', 'dershane', 'odalar', 'satranc', 'odak', 'lab', 'kitaplik', 'asistan', 'program', 'defter', 'medya', 'admin', 'profil'];
+const TEACHER_ORDER = ['bugun', 'dershane', 'odalar', 'satranc', 'yaris', 'odak', 'lab', 'kitaplik', 'asistan', 'program', 'defter', 'medya', 'admin', 'profil'];
 const TEACHER_BAR = ['bugun', 'dershane', 'odalar', 'satranc', 'odak', 'lab', 'profil'];
 function tabsFor(){
   if (!isTeacher()) return TABS;
@@ -206,6 +207,7 @@ function todayView(){
       : emptyBlock('Haftanı birlikte kuralım', 'Koçunun gönderdiği Excel programını yükle, kendi görevlerini yaz ya da sana göre bir plan oluşturalım.',
         `<button class="btn primary" data-act="upload">Excel yükle</button><a class="btn" href="#/asistan/plan">Plan oluştur</a><button class="btn" data-act="add">Görev yaz</button>`))}
   </section>
+  ${typeof qzTodayCard === 'function' ? qzTodayCard() : ''}
   <a class="focus-cta" href="#/odak"><span class="fc-ic">${I.timer}</span><span><strong>${DB.d.timer.running ? 'Odak sürüyor: ' + pmFmt(pmLeft()) : 'Odaklanmaya hazır mısın?'}</strong><span>${DB.d.focus.focus} dakika çalış, ${DB.d.focus.brk} dakika mola.</span></span><span class="fc-go">${I.next}</span></a>`;
 }
 
@@ -311,7 +313,7 @@ function topicView(){
   const tasks = w ? w.tasks.filter(t => t.topic && topicSlug(t.subject, t.topic) === slug) : [];
   const tp = { slug, subject: sd.subject, name: sd.name, tasks };
   return `<header class="page-head slim"><button class="back" data-act="back">${I.back}Geri</button>
-    <div class="row"><button class="btn sm" data-act="topic-pdf">PDF indir</button>${mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : ''}</div></header>
+    <div class="row">${typeof ttsOk === 'function' && ttsOk() ? `<button class="btn sm" data-act="tts-start"${typeof TTS !== 'undefined' && TTS.on && TTS.slug === slug ? ' hidden' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>` : ''}<button class="btn sm" data-act="topic-pdf">PDF indir</button>${mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : ''}</div></header>
     ${typeof simLinksHTML === 'function' ? simLinksHTML(slug) : ''}
     <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="${esc(sd.name || '')}">${I.chat}Bu konuda takıldığın yeri Mürek'e sor</button></div>
     <div class="reader">${topicDocHTML(tp, Object.assign({ mine }, sd), false)}</div>`;

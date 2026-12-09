@@ -113,7 +113,7 @@
 /* Dosyalar sırayla yüklenir. Eski tarayıcıda (bkz. açılış bekçisi) app/legacy'deki çevrilmiş kopyalar kullanılır. */
 (function(){
   if (window.__DO_OLD) return;
-  var L = window.__DO_LEGACY, f = ['js/config.js', 'vendor/supabase.min.js', 'vendor/fflate.min.js', 'js/core.js', 'js/motivation.js', 'js/ai.js', 'js/pdf.js', 'js/cloud.js', 'js/app.js', 'js/mascot.js', 'js/school.js', 'js/rooms.js', 'js/spotify.js', 'js/media.js', 'js/admin.js', 'js/notes.js', 'js/install.js', 'js/chat.js', 'js/youtube.js', 'js/mufredat.js', 'js/progress.js', 'js/push.js', 'js/chess.js', 'js/plan.js', 'js/lab.js', 'js/sims-fizik.js', 'js/sims-kimya.js', 'js/sims-mat.js', 'js/main.js'];
+  var L = window.__DO_LEGACY, f = ['js/config.js', 'vendor/supabase.min.js', 'vendor/fflate.min.js', 'js/core.js', 'js/motivation.js', 'js/ai.js', 'js/pdf.js', 'js/cloud.js', 'js/app.js', 'js/mascot.js', 'js/school.js', 'js/rooms.js', 'js/spotify.js', 'js/media.js', 'js/admin.js', 'js/notes.js', 'js/install.js', 'js/chat.js', 'js/youtube.js', 'js/mufredat.js', 'js/progress.js', 'js/push.js', 'js/chess.js', 'js/quiz.js', 'js/listen.js', 'js/plan.js', 'js/lab.js', 'js/sims-fizik.js', 'js/sims-kimya.js', 'js/sims-mat.js', 'js/main.js'];
   if (L){
     // flex gap'i tanımayan tarayıcı (Chrome 83 / iOS 14.0 ve öncesi): legacy.css boşlukları kenar payıyla verir
     try { var t = document.createElement('div'); t.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';

@@ -340,11 +340,12 @@ function reviewView(){
     return `<header class="page-head slim"><a class="back" href="#/yanlis">${I.back}Yanlışlar</a></header>
       <div class="empty"><div class="m-head">${mascotSVG(total ? 'happy' : 'ok', 72)}</div><h2>${total ? 'Tekrar bitti' : 'Bugün tekrar yok'}</h2><p>${total ? `${total} sorudan ${RV.ok} tanesini bu sefer yaptın. Yapamadıklarını yarın yeniden soracağım.` : 'Yeni bir yanlış eklediğinde ertesi gün sana soracağım.'}</p><a class="btn primary" href="#/yanlis">Yanlış defterine dön</a></div>`;
   }
+  const qa = !n.image_path && n.body ? n.body.indexOf('\n\nDoğru cevap:') : -1;
   return `<header class="page-head slim"><a class="back" href="#/yanlis">${I.back}Yanlışlar</a><span class="hint">${RV.i + 1}/${RV.list.length}</span></header>
     <section class="review">
       <p class="rv-m">${n.subject ? chip(n.subject) : ''}<strong>${esc(n.topic || n.title || 'Soru')}</strong>${n.reason ? `<span class="hint">Geçen sefer: ${esc(n.reason)}</span>` : ''}</p>
-      ${n.image_path ? `<div class="rv-img" data-img="${esc(n.image_path)}"></div>` : `<p class="hint">Bu sorunun fotoğrafı yok; notuna bakarak hatırlamaya çalış.</p>`}
-      ${RV.shown ? `<div class="rv-sol">${n.body ? `<p>${esc(n.body)}</p>` : ''}<div class="page paper-plain rv-page" id="rv-page"><canvas></canvas></div><a class="btn sm" href="#/not/${n.id}">Düzenle</a></div>
+      ${n.image_path ? `<div class="rv-img" data-img="${esc(n.image_path)}"></div>` : qa > 0 ? `<p class="rv-q">${esc(n.body.slice(0, qa))}</p>` : `<p class="hint">Bu sorunun fotoğrafı yok; notuna bakarak hatırlamaya çalış.</p>`}
+      ${RV.shown ? `<div class="rv-sol">${n.body ? `<p class="rv-q">${esc(qa > 0 ? n.body.slice(qa + 2) : n.body)}</p>` : ''}<div class="page paper-plain rv-page" id="rv-page"><canvas></canvas></div><a class="btn sm" href="#/not/${n.id}">Düzenle</a></div>
         <p class="f-h">Bu sefer yapabildin mi?</p>
         <div class="row"><button class="btn primary" data-act="rv-ok">Yaptım</button><button class="btn" data-act="rv-no">Yine yapamadım</button></div>`
         : `<p class="hint">Önce soruyu kâğıtta yeniden çöz, sonra çözümüne bak.</p><div class="row"><button class="btn primary" data-act="rv-show">Çözümümü göster</button></div>`}
