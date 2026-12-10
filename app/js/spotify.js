@@ -4,7 +4,9 @@
  * Giriş PKCE ile yapılır; gizli anahtar yoktur, anahtarlar yalnızca bu cihazda saklanır.
  * Bilgisayarda müzik doğrudan uygulamanın içinde çalabilir (Web Playback SDK);
  * telefonda açık olan Spotify uygulaması uzaktan yönetilir.
- * Spotify kuralları: çalmayı yönetmek için Premium gerekir; geliştirme modunda en fazla 5 hesap bağlanabilir.
+ * Spotify kuralları: çalmayı yönetmek için Premium gerekir; Personal seviyede en fazla 5 hesap bağlanabilir.
+ * Bu yüzden bağlanma düğmesi yalnızca izin listesindeki hesaplara görünür (supabase: spotify_allow).
+ * Çalma listesi ve şarkı açmak (gömülü oynatıcı, media.js) herkes için çalışır.
  */
 'use strict';
 
@@ -14,6 +16,16 @@ const SP = {
   KEY: 'dersozetim.spotify',
   get cid(){ return (window.DO_CONFIG || {}).spotifyClientId || ''; },
   get on(){ return !!(this.tok && this.tok.refresh); },
+  // Spotify'ın Personal seviyesi en fazla 5 hesaba izin veriyor; bağlanma düğmesi yalnızca izin listesindekilere görünür
+  allowed: (() => { try { return localStorage.getItem('dersozetim.spotify.ok') === '1'; } catch(e){ return false; } })(),
+  async checkAllowed(){
+    let ok = false;
+    try { ok = !!(Cloud.uid && await Cloud.rpc('sp_allowed')); } catch(e){ return; }
+    if (ok === this.allowed) return;
+    this.allowed = ok;
+    try { if (ok) localStorage.setItem('dersozetim.spotify.ok', '1'); else localStorage.removeItem('dersozetim.spotify.ok'); } catch(e){}
+    if (route.page === 'medya') render();
+  },
   redirect(){ return location.origin + location.pathname.replace(/index\.html$/, ''); },
   load(){ try { this.tok = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch(e){ this.tok = null; } },
   save(){ try { if (this.tok) localStorage.setItem(this.KEY, JSON.stringify(this.tok)); else localStorage.removeItem(this.KEY); } catch(e){} },
@@ -159,6 +171,7 @@ function spDevsHTML(){
 }
 function spSection(){
   if (!SP.cid) return '';
+  if (!SP.on && !SP.allowed) return '';
   if (!SP.on) return `<section class="block sp-card"><div class="sp-head">${SP_ICON}<div><h2>Spotify hesabın</h2><p class="hint">Bağlan; listelerini aç, şarkı ara, çalmayı buradan yönet. Spotify Premium gerekir.</p></div></div>
       ${SP.err ? `<p class="err">${esc(SP.err)}</p>` : ''}<div class="row"><button class="btn primary" data-act="sp-connect">Spotify'a bağlan</button></div></section>`;
   if (!SP.lists) SP.lists_();

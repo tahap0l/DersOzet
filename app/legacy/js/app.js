@@ -1747,6 +1747,7 @@ function boot() {
       SP.sdk();
       SP.startPoll();
     }
+    if (typeof SP !== "undefined" && Cloud.enabled) SP.checkAllowed();
     if (ENV === "web" && "serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)) {
       const hadSW = !!navigator.serviceWorker.controller;
       let reloaded = false, fresh = false, touched = false;

@@ -42,6 +42,32 @@ const SP = {
   get on() {
     return !!(this.tok && this.tok.refresh);
   },
+  // Spotify'ın Personal seviyesi en fazla 5 hesaba izin veriyor; bağlanma düğmesi yalnızca izin listesindekilere görünür
+  allowed: (() => {
+    try {
+      return localStorage.getItem("dersozetim.spotify.ok") === "1";
+    } catch (e) {
+      return false;
+    }
+  })(),
+  checkAllowed() {
+    return __async(this, null, function* () {
+      let ok = false;
+      try {
+        ok = !!(Cloud.uid && (yield Cloud.rpc("sp_allowed")));
+      } catch (e) {
+        return;
+      }
+      if (ok === this.allowed) return;
+      this.allowed = ok;
+      try {
+        if (ok) localStorage.setItem("dersozetim.spotify.ok", "1");
+        else localStorage.removeItem("dersozetim.spotify.ok");
+      } catch (e) {
+      }
+      if (route.page === "medya") render();
+    });
+  },
   redirect() {
     return location.origin + location.pathname.replace(/index\.html$/, "");
   },
@@ -333,6 +359,7 @@ function spDevsHTML() {
 }
 function spSection() {
   if (!SP.cid) return "";
+  if (!SP.on && !SP.allowed) return "";
   if (!SP.on) return '<section class="block sp-card"><div class="sp-head">'.concat(SP_ICON, '<div><h2>Spotify hesabın</h2><p class="hint">Bağlan; listelerini aç, şarkı ara, çalmayı buradan yönet. Spotify Premium gerekir.</p></div></div>\n      ').concat(SP.err ? '<p class="err">'.concat(esc(SP.err), "</p>") : "", '<div class="row"><button class="btn primary" data-act="sp-connect">Spotify\'a bağlan</button></div></section>');
   if (!SP.lists) SP.lists_();
   const res = SP.results;

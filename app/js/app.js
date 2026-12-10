@@ -1281,6 +1281,7 @@ async function boot(){
   }
   pmLoop(); swLoop();
   if (typeof SP !== 'undefined' && SP.on){ SP.refresh(); SP.sdk(); SP.startPoll(); }
+  if (typeof SP !== 'undefined' && Cloud.enabled) SP.checkAllowed();
   if (ENV === 'web' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)){
     // Yeni sürüm yüklenince sayfayı bir kez yenile ki herkes hep son sürümü kullansın.
     // Yeni sürüm hazır olunca: açılışın ilk saniyelerindeyse ya da kullanıcı uygulamaya geri dönünce
