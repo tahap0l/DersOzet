@@ -274,10 +274,10 @@ async function shareSheet(){
 /* ---------- sayfa ---------- */
 function progressView(){
   const tab = route.arg || ui.prog || 'deneme';
-  const seg = [['deneme', 'Denemeler'], ['konular', 'Konular'], ['siralama', 'Sıralama']];
+  const seg = [['deneme', 'Denemeler'], ['puan', 'Puan'], ['konular', 'Konular'], ['siralama', 'Sıralama']];
   return `<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">${I.share}Haftanı paylaş</button></header>
   <div class="seg" role="tablist" aria-label="İlerleme">${seg.map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/ilerleme/${k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>
-  ${tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : examsTab()}`;
+  ${tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : tab === 'puan' && typeof puanTab === 'function' ? puanTab() : examsTab()}`;
 }
 VIEWS.ilerleme = progressView;
 

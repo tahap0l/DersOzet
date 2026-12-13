@@ -48,7 +48,7 @@ function qzBoardHTML(n){
   if (!b) return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Sıralama yükleniyor…</span></div>';
   const rows = n ? b.slice(0, n) : b;
   if (b.length < 2) return `<p class="hint">Sınıf ve oda arkadaşların, satranç ve düello rakiplerin burada sıralanır. Bir arkadaşını <button class="linkish" data-act="du-open">düelloya çağır</button>, ikiniz de burada görünün.</p>`;
-  return `<ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lb-n">${r.correct ? i + 1 : '–'}</span>${avatarFor(r.name)}<span class="lb-b"><strong>${esc(r.name || 'Öğrenci')}${r.me ? ' (sen)' : ''}</strong><span class="hint">${r.streak ? r.streak + ' günlük seri' : 'seri yok'}</span></span>
+  return `<ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lb-n">${r.correct ? i + 1 : '–'}</span>${avatarFor(r.name)}<span class="lb-b"><strong>${r.me ? 'Sen' : esc(r.name || 'Öğrenci')}</strong><span class="hint">${r.streak ? r.streak + ' günlük seri' : 'seri yok'}</span></span>
     <span class="lb-v">${r.answered ? (r.correct ? `<strong class="c-ok">Doğru</strong><span class="hint">${qzSecs(r.ms)}</span>` : '<strong class="c-bad">Yanlış</strong>') : '<span class="hint">Henüz çözmedi</span>'}</span></li>`).join('')}</ol>`;
 }
 
@@ -299,7 +299,8 @@ function duRow(x){
   return `<li><a class="room-row" href="#/yaris/duello/${x.id}"><span class="cl-b"><strong>${esc(opName || 'Bekleniyor')}</strong><span>${s} · ${esc(qzCat(x.cat))}</span></span>${I.next}</a></li>`;
 }
 function qzHub(){
-  if (!Cloud.uid) return `<section class="c-hero qz-hero"><span class="c-hero-k qz-k" aria-hidden="true">${QZ_BOLT}</span><h1>Yarış</h1><p>Her gün bir soru, arkadaşlarınla sıralama ve 5 soruluk düellolar.</p></section>` + qzLogin('Yarışmak');
+  const games = typeof oyCards === 'function' ? `<section class="block"><div class="block-head"><h2>Mini oyunlar</h2><a class="link sm" href="#/oyun">Hepsi</a></div>${oyCards()}</section>` : '';
+  if (!Cloud.uid) return `<section class="c-hero qz-hero"><span class="c-hero-k qz-k" aria-hidden="true">${QZ_BOLT}</span><h1>Yarış</h1><p>Her gün bir soru, arkadaşlarınla sıralama ve 5 soruluk düellolar.</p></section>` + qzLogin('Günün sorusu ve düello') + games;
   qzStatus();
   if (QZ.list == null || Date.now() - QZ.listAt > 5000) duList();
   if (!QZ.board || Date.now() - QZ.boardAt > 60000){ QZ.boardAt = Date.now(); qzBoard(); }
@@ -314,7 +315,7 @@ function qzHub(){
     ${qzBoardHTML(8)}</section>
   <section class="block"><div class="block-head"><h2>Düellolar</h2>${wins ? `<span class="hint">${wins} galibiyet</span>` : ''}</div>
     ${list.length ? `<ul class="rooms">${open.concat(done).map(duRow).join('')}</ul>` : QZ.list ? `<div class="c-cards"><button class="c-card" data-act="du-open"><span class="c-ic">${I.rooms}</span><span><strong>İlk düellonu aç</strong><span>Kodu arkadaşına gönder; aynı 5 soruyu çözün, hızlı ve doğru olan kazanır.</span></span></button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div>'}
-  </section>`;
+  </section>${games}`;
 }
 
 /* ---------- sayfa ---------- */

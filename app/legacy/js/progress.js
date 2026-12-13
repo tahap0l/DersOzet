@@ -418,8 +418,8 @@ function shareSheet() {
 }
 function progressView() {
   const tab = route.arg || ui.prog || "deneme";
-  const seg = [["deneme", "Denemeler"], ["konular", "Konular"], ["siralama", "Sıralama"]];
-  return '<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">'.concat(I.share, 'Haftanı paylaş</button></header>\n  <div class="seg" role="tablist" aria-label="İlerleme">').concat(seg.map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/ilerleme/').concat(k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>\n  ").concat(tab === "konular" ? topicsTab() : tab === "siralama" ? rankTab() : examsTab());
+  const seg = [["deneme", "Denemeler"], ["puan", "Puan"], ["konular", "Konular"], ["siralama", "Sıralama"]];
+  return '<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">'.concat(I.share, 'Haftanı paylaş</button></header>\n  <div class="seg" role="tablist" aria-label="İlerleme">').concat(seg.map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/ilerleme/').concat(k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>\n  ").concat(tab === "konular" ? topicsTab() : tab === "siralama" ? rankTab() : tab === "puan" && typeof puanTab === "function" ? puanTab() : examsTab());
 }
 VIEWS.ilerleme = progressView;
 function progressPill() {

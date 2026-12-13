@@ -21,6 +21,9 @@ Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 - **Satranç:** Taşların gidişini yıldız toplayarak öğreten 13 ders (tahta, kale, fil, vezir, şah, at, piyon, şah çekme, rok, geçerken alma, terfi, mat, pat), 14 "1 hamlede mat" bulmacası, Mürek'e karşı oyun (kolay/orta/zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı) ve arkadaşla kodla ya da bağlantıyla online oyun (sıra sende bildirimi, beraberlik teklifi, teslim, rövanş). Kurallar chess.js 0.13 (BSD-2) ile denetlenir. Alt menüde kendi sekmesi var; dersozet.pages.dev/satranc doğrudan açar.
 - **Yarış:** Her gün herkese aynı **günün sorusu** (TYT/AYT, 70 özgün soruyla başlayan banka). Soru açılınca süre sunucuda başlar, tek hak var; doğru günler art arda gidince seri büyür. Sınıf ve oda arkadaşları, satranç ve düello rakipleriyle günlük sıralama; yanlış yapılan soru tek dokunuşla yanlış defterine eklenir; ertesi gün dünün sorusu cevabıyla görünür. **Düello:** kodla ya da bağlantıyla 5 soruluk yarış (karışık, matematik, fen, sözel); her soru 20 saniye, doğru cevap 100 puan, hıza göre 50'ye kadar ek puan. İki oyuncunun aynı anda oynaması gerekmez; skor canlı güncellenir, rövanş tek dokunuş. Sorular ve doğru cevaplar sunucuda durur, cevap verilmeden tarayıcıya gelmez. Bugün sayfasında kartı, tahap0l.github.io/DersOzet/yaris kısa adresi var.
 - **Özeti sesli dinle:** Konu özetinde "Dinle" cihazın Türkçe metin okuma sesiyle özeti baştan sona okur; okunan paragraf vurgulanır, duraklat, ileri/geri ve 0,8x-1,5x hız var. Bir paragrafa dokununca oradan devam eder. İnternet ve hesap gerekmez.
+- **Puan ve sıralama tahmini:** İlerleme > Puan'da TYT ve AYT/YDT netlerini (ya da tek dokunuşla son denemeni) gir; TYT, SAY, EA, SÖZ ve DİL sınav ve yerleştirme puanını, ÖSYM'nin 2026 yerleştirme puanı dağılımına göre yaklaşık başarı sıranı gör. Hedef sıralamanı yazınca kaç puan ve hangi testlerden kaç net daha gerektiğini örnek bir planla söyler. Katsayılar 2026 sonuçlarından türetilmiştir; her şey tahmin olarak gösterilir.
+- **Ezber kartları:** Defter > Kartlar. Konu özetlerindeki formüller ve terimler kendiliğinden deste olur; tarih olayları ve yılları, YDT'de sık çıkan kelime ve bağlaçlar hazır gelir; kendi kartını da eklersin. Bildiğin kart 1, 3, 7, 21 gün arayla seyrekleşir, bilemediğin ertesi gün yine gelir; her desteden günde 10 yeni kart açılır. Bugün sayfası bekleyen kartları hatırlatır.
+- **Mini oyunlar:** Yarış > Mini oyunlar. Türkiye haritasında ili bul ya da bölgesini bil; tarih olaylarını eskiden yeniye sırala; paragraf okuma hızını ölç ve iki soruyla anladığını kontrol et. En iyi skorlar kaydedilir.
 - **Haftanı paylaş:** Haftanın odak süresi, görevleri, serisi ve son deneme neti Instagram hikâyesi boyutunda (1080×1920) görsel olur; telefonda doğrudan paylaşılır.
 - **Bildirimler:** Seçilen saatte günlük hatırlatma (kalan görevler, tekrar bekleyen yanlışlar ya da seri) ve hoca yeni program gönderince haber. iPhone'da ana ekrana eklenmiş uygulamada çalışır (iOS 16.4+).
 - **Hoca raporu:** Sınıf sayfasında öğrencilerin son TYT/AYT netleri ve haftalık odak süresi; öğrenciye dokununca haftalık rapor (program, odak, aktif gün, seri, denemeler), veliye WhatsApp'tan paylaşılabilir.
@@ -115,6 +118,12 @@ app/js/push.js             bildirim aboneliği
 app/js/chess.js            satranç: dersler, bulmacalar, Mürek'e karşı, online oyun
 app/js/chess-ai.js         Mürek'in satranç motoru (Web Worker)
 app/vendor/chess.min.js    chess.js 0.13.4 (BSD-2-Clause, Jeff Hlywa; lisansı vendor/chess-LICENSE)
+app/js/quiz.js             Yarış: günün sorusu ve düello
+app/js/listen.js           özeti sesli dinleme
+app/js/puan.js             YKS puan ve sıralama tahmini
+app/js/kart.js             ezber kartları; kart-data.js tarih olayları ve YDT kelimeleri
+app/js/oyun.js             mini oyunlar: harita, sıraya diz, hızlı oku
+app/data/turkiye.json      il sınırları, turkey-map-react'tan sadeleştirildi (MIT, Erdi Gökçe; lisansı data/turkiye.LICENSE.txt)
 app/legacy/                eski tarayıcılar için çevrilmiş kopya (tools/build-legacy.sh üretir)
 functions/api/ai.js        Cloudflare Workers AI'a giden sunucu fonksiyonu
 functions/api/yt.js        YouTube'da konu videosu arayan sunucu fonksiyonu

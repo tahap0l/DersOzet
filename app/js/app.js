@@ -208,6 +208,7 @@ function todayView(){
         `<button class="btn primary" data-act="upload">Excel yükle</button><a class="btn" href="#/asistan/plan">Plan oluştur</a><button class="btn" data-act="add">Görev yaz</button>`))}
   </section>
   ${typeof qzTodayCard === 'function' ? qzTodayCard() : ''}
+  ${typeof ktTodayCard === 'function' ? ktTodayCard() : ''}
   <a class="focus-cta" href="#/odak"><span class="fc-ic">${I.timer}</span><span><strong>${DB.d.timer.running ? 'Odak sürüyor: ' + pmFmt(pmLeft()) : 'Odaklanmaya hazır mısın?'}</strong><span>${DB.d.focus.focus} dakika çalış, ${DB.d.focus.brk} dakika mola.</span></span><span class="fc-go">${I.next}</span></a>`;
 }
 
@@ -706,7 +707,7 @@ function renderNav(show){
   document.body.classList.toggle('has-nav', !!show);
   if (!show){ nav.hidden = true; return; }
   nav.hidden = false;
-  const active = route.page === 'konu' ? 'kitaplik' : route.page === 'oda' ? 'odalar' : /^(yanlis|not|tekrar)$/.test(route.page) ? 'defter' : route.page === 'kur' ? 'profil' : route.page;
+  const active = route.page === 'konu' ? 'kitaplik' : route.page === 'oda' ? 'odalar' : /^(yanlis|not|tekrar|kartlar)$/.test(route.page) ? 'defter' : /^(oyun)$/.test(route.page) ? 'yaris' : route.page === 'kur' ? 'profil' : route.page;
   const wide = matchMedia('(min-width: 900px)').matches;
   const tabs = tabsFor().filter(t => ((t.id !== 'odalar' && t.id !== 'dershane') || Cloud.enabled) && (!t.admin || Cloud.isAdmin));
   nav.innerHTML = `<a class="rail-brand" href="#/bugun" aria-label="Ders Özetim">${mascotSVG('ok', 34)}<span>Ders Özetim</span></a>` + tabs.map(t => `<a class="tab${t.rail ? ' rail-only' : ''}${active === t.id || (!wide && (isTeacher() ? t.id === 'lab' && (active === 'kitaplik' || active === 'defter') : t.id === 'defter' && (active === 'kitaplik' || active === 'lab'))) ? ' on' : ''}" href="#/${t.id}"${active === t.id ? ' aria-current="page"' : ''}>${t.icon}<span>${t.label}</span>${t.id === 'odak' ? '<span class="tab-b" id="tab-odak-b" hidden></span>' : ''}</a>`).join('');
