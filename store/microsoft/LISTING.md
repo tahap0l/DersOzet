@@ -51,9 +51,9 @@ Eğitim
 © 2026 Esat Taha Polat
 
 ## Bağlantılar
-- Web sitesi: https://dersozet.pages.dev
+- Web sitesi: https://tahap0l.github.io/DersOzet/
 - Destek: https://github.com/tahap0l/DersOzet/issues
-- Gizlilik politikası: https://dersozet.pages.dev/gizlilik.html
+- Gizlilik politikası: https://tahap0l.github.io/DersOzet/gizlilik.html
 
 ## Yaş derecelendirmesi (IARC anketi)
 - Tür: Oyun değil, uygulama (Eğitim).

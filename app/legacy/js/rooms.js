@@ -23,15 +23,17 @@ var __async = (__this, __arguments, generator) => {
 const RL = { list: null, busy: false, err: "" };
 function roomsLoad(force) {
   return __async(this, null, function* () {
-    if (RL.busy || RL.list && !force) return;
+    if (RL.busy || !force && (RL.list || Retry.wait("odalar"))) return;
     RL.busy = true;
     RL.err = "";
     try {
       const { data, error } = yield Cloud.sb.from("rooms").select("id, name, kind, institution_id, class_id, code, created_by, last_active").eq("closed", false).order("last_active", { ascending: false }).limit(60);
       if (error) throw error;
       RL.list = data || [];
+      Retry.ok("odalar");
     } catch (e) {
       RL.err = "Odalar alınamadı. İnternet bağlantını kontrol et.";
+      Retry.fail("odalar", /^odalar$/, () => roomsLoad());
     }
     RL.busy = false;
     if (route.page === "odalar") render();
@@ -789,7 +791,7 @@ Object.assign(ACT, {
   "rm-share": () => __async(this, null, function* () {
     const r = Room.room;
     if (!r || !r.code) return;
-    const text = "Ders Özetim'de birlikte çalışalım. Oda kodu: ".concat(r.code, "\n").concat(location.origin).concat(location.pathname);
+    const text = "Ders Özetim'de birlikte çalışalım. Oda kodu: ".concat(r.code, "\n").concat(SHARE_URL);
     try {
       if (navigator.share) {
         yield navigator.share({ title: "Ders Özetim oda kodu", text });

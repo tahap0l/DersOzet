@@ -24,7 +24,7 @@ const SC = { data: {}, busy: {}, err: {} };
 const ROLE_NAME = { owner: "Kurucu", teacher: "Hoca", student: "Öğrenci" };
 function scLoad(inst, force) {
   return __async(this, null, function* () {
-    if (SC.busy[inst] || SC.data[inst] && !force) return;
+    if (SC.busy[inst] || !force && (SC.data[inst] || Retry.wait("dershane:" + inst))) return;
     SC.busy[inst] = true;
     SC.err[inst] = "";
     const sb = Cloud.sb, staff = Cloud.isStaff(inst);
@@ -48,8 +48,10 @@ function scLoad(inst, force) {
         localStorage.setItem("dersozetim.sc." + inst, JSON.stringify(SC.data[inst]));
       } catch (e) {
       }
+      Retry.ok("dershane:" + inst);
     } catch (e) {
       SC.err[inst] = "Bilgiler alınamadı. İnternet bağlantını kontrol et.";
+      if (!SC.data[inst]) Retry.fail("dershane:" + inst, /^(dershane|bugun)$/, () => scLoad(inst));
     }
     SC.busy[inst] = false;
     if ((route.page === "dershane" || route.page === "bugun") && !sheetEl) render();
@@ -150,7 +152,7 @@ function teacherToday() {
         if (c) SC.data[i] = c;
       } catch (e) {
       }
-      scLoad(i, true);
+      if (!Retry.wait("dershane:" + i)) scLoad(i, true);
     }
   });
   const instCard = (m) => {

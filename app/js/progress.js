@@ -179,10 +179,10 @@ function mufAutoMark(task){
 /* ---------- sıralama ---------- */
 const LB = { rows: null, at: 0, busy: false, err: '', scope: 'class' };
 async function lbLoad(force){
-  if (!Cloud.uid || LB.busy || (!force && LB.rows && Date.now() - LB.at < 60e3)) return;
+  if (!Cloud.uid || LB.busy || (!force && (Retry.wait('siralama') || (LB.rows && Date.now() - LB.at < 60e3)))) return;
   LB.busy = true; LB.err = '';
-  try { await pushWeekly(true); LB.rows = await Cloud.rpc('leaderboard', { p_week: thisWeek() }) || []; LB.at = Date.now(); }
-  catch(e){ LB.err = 'Sıralama alınamadı. İnternet bağlantını kontrol et.'; }
+  try { await pushWeekly(true); LB.rows = await Cloud.rpc('leaderboard', { p_week: thisWeek() }) || []; LB.at = Date.now(); Retry.ok('siralama'); }
+  catch(e){ LB.err = 'Sıralama alınamadı. İnternet bağlantını kontrol et.'; Retry.fail('siralama', /^ilerleme$/, () => { if ((route.arg || ui.prog) === 'siralama') lbLoad(); }); }
   LB.busy = false;
   if (route.page === 'ilerleme' && !sheetEl) render();
 }
@@ -256,7 +256,7 @@ async function drawShareCard(){
   const svg = mascotSVG('happy', 220).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, '$1');
   await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, W - 330, 230, 240, 248); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   g.fillStyle = '#fff'; g.font = '800 44px ' + B; g.fillText(daysLeft() + ' gün sonra YKS', 90, 1760);
-  g.font = '700 36px ' + B; g.globalAlpha = .75; g.fillText(location.host + ' · ücretsiz', 90, 1820); g.globalAlpha = 1;
+  g.font = '700 36px ' + B; g.globalAlpha = .75; g.fillText(SHARE_URL.replace(/^https?:\/\/|\/app\/.*$/g, '') + ' · ücretsiz', 90, 1820); g.globalAlpha = 1;
   void pal;
   return c;
 }

@@ -13,10 +13,10 @@ const OY = { map: null, mapErr: '', g: null };
 function oyBest(){ const g = DB.d.games = DB.d.games || {}; return g; }
 function oySetBest(k, v, higher){ const b = oyBest(); if (b[k] == null || (higher ? v > b[k] : v < b[k])){ b[k] = v; DB.save(); return true; } return false; }
 const oyShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-async function oyLoadMap(){
-  if (OY.map || OY.loading) return; OY.loading = true;
-  try { const r = await fetch(ENV === 'artifact' ? 'turkiye.json' : 'data/turkiye.json'); OY.map = await r.json(); OY.mapErr = ''; }
-  catch(e){ OY.mapErr = 'Harita yüklenemedi. İnternetini kontrol edip tekrar dene.'; }
+async function oyLoadMap(force){
+  if (OY.map || OY.loading || (!force && Retry.wait('harita'))) return; OY.loading = true;
+  try { const r = await fetch(ENV === 'artifact' ? 'turkiye.json' : 'data/turkiye.json'); OY.map = await r.json(); OY.mapErr = ''; Retry.ok('harita'); }
+  catch(e){ OY.mapErr = 'Harita yüklenemedi. İnternetini kontrol edip tekrar dene.'; Retry.fail('harita', /^oyun$/, () => oyLoadMap()); }
   OY.loading = false; if (route.page === 'oyun') render();
 }
 
@@ -62,7 +62,7 @@ function oyMapView(){
   if (g.i >= g.ids.length){
     const rec = oySetBest(g.mode, g.score, true);
     return `<section class="qz-res big ${g.score >= 70 ? 'win' : 'tie'}">${mascotSVG(g.score >= 70 ? 'happy' : 'ok', 64)}<div><p class="qz-big">${g.score}/100</p><p>${rec ? 'Yeni rekorun!' : 'En iyi skorun: ' + oyBest()[g.mode] + '/100'} ${g.res.filter(r => r.ok).length}/10 doğru.</p></div></section>
-      <div class="row"><button class="btn primary" data-act="oy-map" data-m="${g.mode}">Bir daha</button><button class="btn" data-act="oy-map" data-m="${g.mode === 'bul' ? 'bolge' : 'bul'}">${g.mode === 'bul' ? 'Bölgesini bil' : 'İli bul'}</button><button class="btn" data-act="oy-share" data-t="${esc(`Ders Özetim'de Türkiye haritası oyununda ${g.score}/100 yaptım. Sen kaç yaparsın? ${location.origin + location.pathname}#/oyun/harita`)}">${I.share}Paylaş</button></div>
+      <div class="row"><button class="btn primary" data-act="oy-map" data-m="${g.mode}">Bir daha</button><button class="btn" data-act="oy-map" data-m="${g.mode === 'bul' ? 'bolge' : 'bul'}">${g.mode === 'bul' ? 'Bölgesini bil' : 'İli bul'}</button><button class="btn" data-act="oy-share" data-t="${esc(`Ders Özetim'de Türkiye haritası oyununda ${g.score}/100 yaptım. Sen kaç yaparsın? ${SHARE_URL}#/oyun/harita`)}">${I.share}Paylaş</button></div>
       <ul class="oy-sum">${g.res.map(r => { const c = OY.map.find(x => x.id === r.id); return `<li class="${r.ok ? 'ok' : r.near ? 'near' : 'bad'}">${r.ok ? '✓' : r.near ? '≈' : '✗'} ${esc(c.n)}${g.mode === 'bolge' ? ' · ' + OY_REG[c.r] : ''}</li>`; }).join('')}</ul>`;
   }
   const cur = OY.map.find(c => c.id === g.ids[g.i]), L = g.last;
@@ -174,7 +174,7 @@ document.addEventListener('click', e => {
   oyMapTap(p.dataset.il);
 });
 Object.assign(ACT, {
-  'oy-retry': () => { OY.mapErr = ''; render(); },
+  'oy-retry': () => { OY.mapErr = ''; oyLoadMap(true); render(); },
   'oy-map': el => { oyMapStart(el.dataset.m); render(); },
   'oy-next': () => { const g = OY.g; g.i++; g.last = null; render(); },
   'oy-reg': el => oyRegionPick(el.dataset.r),

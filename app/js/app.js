@@ -445,7 +445,7 @@ function profileView(){
     ${teach ? '' : `
     <li><button data-act="p-goal"><span>Hedefin</span><span class="mv">${g.dept ? esc((g.school ? g.school + ', ' : '') + g.dept) : 'Ekle'}</span></button></li>
     <li><button data-act="p-why"><span>Neden çalışıyorum?</span><span class="mv">${p.why ? esc(p.why) : 'Kendine bir not yaz'}</span></button></li>
-    <li><button data-act="p-date"><span>YKS tarihi</span><span class="mv">${yd.getDate()} ${MONTHS[yd.getMonth()]} ${yd.getFullYear()}${p.yks ? '' : ' (tahmini)'}</span></button></li>
+    <li><button data-act="p-date"><span>YKS tarihi</span><span class="mv">${yd.getDate()} ${MONTHS[yd.getMonth()]} ${yd.getFullYear()}</span></button></li>
     `}
     ${ENV === 'artifact' ? '' : `<li><button data-act="city"><span>Şehir</span><span class="mv">${c ? esc(c.name) : 'Seçilmedi'}</span></button></li>`}
     ${ENV === 'artifact' || teach ? '' : `<li><button data-act="yt-teach"><span>YouTube hocaların</span><span class="mv">${(() => { const n = Object.values(p.teachers || {}).flat().length; return n ? n + ' kanal' : 'Seçilmedi'; })()}</span></button></li>`}
@@ -770,9 +770,7 @@ function render(){
   profileNudge();
   checkBadges();
   pmPaint(); swPaint();
-  if (route.page === 'bugun' && DB.d.profile.city && (!WX.data || Date.now() - WX.data.at > 30 * 60 * 1000) && !WX.loading){
-    loadWeather().then(() => { if (route.page === 'bugun' && !sheetEl) render(); });
-  }
+  if (route.page === 'bugun' && DB.d.profile.city && (!WX.data || Date.now() - WX.data.at > 30 * 60 * 1000) && !WX.loading && !Retry.wait('hava')) wxRefresh();
 }
 function bindWelcome(){
   const f = $('#w-form');
@@ -1113,8 +1111,9 @@ const ACT = {
     bindInfoForm(box, 'pi');
   },
   'p-date': () => {
-    const box = openSheet('YKS tarihi', `<p class="hint">ÖSYM 2027 YKS tarihini henüz açıklamadı; 19 Haziran 2027 tahmini bir tarihtir. Açıklanınca buradan güncelle.</p>
-      <input id="pd-d" class="input" type="date" value="${yksDate()}"><div class="row"><button class="btn primary" id="pd-go">Kaydet</button>${DB.d.profile.yks ? '<button class="btn" id="pd-x">Tahmine dön</button>' : ''}</div>`);
+    const box = openSheet('YKS tarihi', `<p class="hint">ÖSYM takvimine göre 2027'de TYT 19 Haziran Cumartesi, AYT ve YDT 20 Haziran Pazar. Başvurular 4 Şubat - 2 Mart, geç başvuru 16-18 Mart, sonuçlar 21 Temmuz.</p>
+      <p class="hint">Başka bir yılın sınavına hazırlanıyorsan tarihini buradan değiştir.</p>
+      <input id="pd-d" class="input" type="date" value="${yksDate()}"><div class="row"><button class="btn primary" id="pd-go">Kaydet</button>${DB.d.profile.yks ? '<button class="btn" id="pd-x">ÖSYM tarihine dön</button>' : ''}</div>`);
     $('#pd-go', box).addEventListener('click', () => { const v = $('#pd-d', box).value; if (v){ DB.d.profile.yks = v; DB.save(); closeSheet(); render(); } });
     const x = $('#pd-x', box); if (x) x.addEventListener('click', () => { DB.d.profile.yks = ''; DB.save(); closeSheet(); render(); });
   },

@@ -23,13 +23,15 @@ var __async = (__this, __arguments, generator) => {
 const AD = { data: null, busy: false, err: "", tab: "ozet", q: "" };
 function adLoad(force) {
   return __async(this, null, function* () {
-    if (AD.busy || AD.data && !force) return;
+    if (AD.busy || !force && (AD.data || Retry.wait("yonetici"))) return;
     AD.busy = true;
     AD.err = "";
     try {
       AD.data = yield Cloud.rpc("admin_overview");
+      Retry.ok("yonetici");
     } catch (e) {
       AD.err = /Yetki/.test(e.message || "") ? "Bu sayfa yalnızca yöneticiler içindir." : "Bilgiler alınamadı.";
+      Retry.fail("yonetici", /^admin$/, () => adLoad());
     }
     AD.busy = false;
     if (route.page === "admin") render();

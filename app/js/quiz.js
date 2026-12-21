@@ -26,15 +26,15 @@ async function qzShare(text){
   if (navigator.share){ try { await navigator.share({ text }); return; } catch(e){ return; } }
   try { await navigator.clipboard.writeText(text); toast('Kopyalandı, arkadaşına yapıştır.'); } catch(e){ toast(text); }
 }
-const qzLink = h => location.origin + location.pathname + h;
+const qzLink = h => SHARE_URL + h;
 
 /* ---------- günün sorusu ---------- */
 async function qzStatus(force){
-  if (!Cloud.uid || QZ.busy) return;
+  if (!Cloud.uid || QZ.busy || (!force && Retry.wait('quiz'))) return;
   if (!force && QZ.st && Date.now() - QZ.at < 5 * 60 * 1000) return;
   QZ.busy = true;
-  try { QZ.st = await Cloud.rpc('dq_status'); QZ.at = Date.now(); QZ.err = ''; }
-  catch(e){ QZ.err = (e && e.message) || 'Günün sorusu alınamadı.'; }
+  try { QZ.st = await Cloud.rpc('dq_status'); QZ.at = Date.now(); QZ.err = ''; Retry.ok('quiz'); }
+  catch(e){ QZ.err = 'Günün sorusu alınamadı. İnternet bağlantını kontrol et.'; Retry.fail('quiz', /^(bugun|yaris)$/, () => qzStatus()); }
   QZ.busy = false;
   if (route.page === 'bugun' && !sheetEl) render(); else qzPaint();
 }
@@ -106,7 +106,7 @@ function qzWrongText(q, choices, answer, expl){
 function qzDaily(){
   if (!Cloud.uid) return qzLogin('Günün sorusunu çözmek');
   const s = QZ.st;
-  if (!s){ qzStatus(true); return QZ.err ? `<p class="err">${esc(QZ.err)}</p><div class="row"><button class="btn" data-act="qz-reload">Tekrar dene</button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Günün sorusu yükleniyor…</span></div>'; }
+  if (!s){ qzStatus(); return QZ.err ? `<p class="err">${esc(QZ.err)}</p><div class="row"><button class="btn" data-act="qz-reload">Tekrar dene</button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Günün sorusu yükleniyor…</span></div>'; }
   const meta = `<p class="qz-meta">${esc(s.exam || 'TYT')} · ${esc(s.subject)}${s.topic ? ' · ' + esc(s.topic) : ''}</p>`;
   if (s.answered && s.q){
     if (!QZ.board || Date.now() - QZ.boardAt > 60000){ QZ.boardAt = Date.now(); qzBoard(); }

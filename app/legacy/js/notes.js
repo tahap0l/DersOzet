@@ -75,7 +75,7 @@ const NT = {
 };
 function ntLoad(force) {
   return __async(this, null, function* () {
-    if (!Cloud.uid || NT.busy || NT.list && !force) return;
+    if (!Cloud.uid || NT.busy || !force && (NT.list || Retry.wait("notlar"))) return;
     if (!NT.list) {
       const c = NT.readCache();
       if (c) {
@@ -95,8 +95,12 @@ function ntLoad(force) {
         if (!NT.list.some((x) => x.id === n.id)) NT.list.unshift(n);
       });
       NT.writeCache();
+      Retry.ok("notlar");
     } catch (e) {
-      if (!NT.list) NT.err = "Notlar alınamadı. İnternet bağlantını kontrol et.";
+      if (!NT.list) {
+        NT.err = "Notlar alınamadı. İnternet bağlantını kontrol et.";
+        Retry.fail("notlar", /^(defter|yanlis)$/, () => ntLoad());
+      }
     }
     NT.busy = false;
     if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();

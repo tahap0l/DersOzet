@@ -2,7 +2,7 @@
 
 YKS ve YDS'ye hazırlanan öğrenciler ve dershaneler için ücretsiz, açık kaynaklı bir çalışma uygulaması. Haftalık program, konu özetleri, ortak ders odaları, odak sayacı ve maskot Mürek tek yerde. Telefonda ve tablette tarayıcıdan açılır, ana ekrana uygulama olarak eklenir; internetsiz de çalışır, bağlanınca eşitlenir.
 
-**Site:** https://dersozet.pages.dev · **Uygulama:** https://dersozet.pages.dev/app/
+**Site:** https://tahap0l.github.io/DersOzet/ · **Uygulama:** https://tahap0l.github.io/DersOzet/app/
 
 Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 
@@ -71,7 +71,7 @@ Derleme adımı yoktur; dosyalar olduğu gibi yayımlanır.
 2. Framework: **None**. Build command: boş bırak. Build output directory: `/`.
 3. **Save and Deploy**. Her `git push` sonrasında site kendiliğinden güncellenir.
 
-Ana adres tanıtım sitesini, `/app/` uygulamayı açar. `_headers` güvenlik ve önbellek başlıklarını, `404.html` bulunamayan sayfaları ayarlar. Yeni sürüm yayımlarken `app/sw.js` içindeki `VERSION` değerini artır ki kullanıcıların uygulaması güncellensin. ÖSYM 2027 YKS tarihini açıklayınca `site/site.js` ve `app/js/core.js` içindeki tahmini tarihi güncelle.
+Ana adres tanıtım sitesini, `/app/` uygulamayı açar. `_headers` güvenlik ve önbellek başlıklarını, `404.html` bulunamayan sayfaları ayarlar. Yeni sürüm yayımlarken `app/sw.js` içindeki `VERSION` değerini artır ki kullanıcıların uygulaması güncellensin. YKS tarihi (2027: 19-20 Haziran) `site/site.js` ve `app/js/core.js` içindedir; ÖSYM yeni yılın takvimini açıklayınca ikisini de güncelle.
 
 Türkiye'de bazı ağlarda pages.dev adresleri engelli olduğu için uygulama GitHub Pages'te de yayında: https://tahap0l.github.io/DersOzet/app/ (aynı `main` dalı; `.nojekyll` ile). Bu adreste yapay zekâ ve YouTube araması Supabase'deki `api` köprüsünden (supabase/functions/api) sitenin sunucusuna gider.
 

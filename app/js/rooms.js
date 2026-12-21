@@ -11,13 +11,13 @@
 const RL = { list: null, busy: false, err: '' };
 
 async function roomsLoad(force){
-  if (RL.busy || (RL.list && !force)) return;
+  if (RL.busy || (!force && (RL.list || Retry.wait('odalar')))) return;
   RL.busy = true; RL.err = '';
   try {
     const { data, error } = await Cloud.sb.from('rooms').select('id, name, kind, institution_id, class_id, code, created_by, last_active').eq('closed', false).order('last_active', { ascending: false }).limit(60);
     if (error) throw error;
-    RL.list = data || [];
-  } catch(e){ RL.err = 'Odalar alınamadı. İnternet bağlantını kontrol et.'; }
+    RL.list = data || []; Retry.ok('odalar');
+  } catch(e){ RL.err = 'Odalar alınamadı. İnternet bağlantını kontrol et.'; Retry.fail('odalar', /^odalar$/, () => roomsLoad()); }
   RL.busy = false;
   if (route.page === 'odalar') render();
 }
@@ -472,7 +472,7 @@ Object.assign(ACT, {
   },
   'rm-share': async () => {
     const r = Room.room; if (!r || !r.code) return;
-    const text = `Ders Özetim'de birlikte çalışalım. Oda kodu: ${r.code}\n${location.origin}${location.pathname}`;
+    const text = `Ders Özetim'de birlikte çalışalım. Oda kodu: ${r.code}\n${SHARE_URL}`;
     try { if (navigator.share){ await navigator.share({ title: 'Ders Özetim oda kodu', text }); return; } } catch(e){ return; }
     try { await navigator.clipboard.writeText(r.code); toast('Kod kopyalandı: ' + r.code); } catch(e){ toast('Oda kodu: ' + r.code); }
   },

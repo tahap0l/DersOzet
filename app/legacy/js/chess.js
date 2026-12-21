@@ -611,7 +611,7 @@ function olMain() {
   if (!OL.row || !CS.og) return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Oyun yükleniyor…</span></div>';
   const r = OL.row, g = CS.og, me = olMe();
   if (r.status === "waiting") {
-    const link = location.origin + location.pathname + "#/satranc/katil/" + r.code;
+    const link = SHARE_URL + "#/satranc/katil/" + r.code;
     return '<div class="c-wait"><p>Arkadaşına bu kodu ver:</p><p class="c-code">'.concat(esc(r.code), "</p><p class=\"hint\">Ders Özetim'de Satranç &gt; Koda katıl'a yazsın ya da bağlantıyı açsın. Sen ").concat(me === "w" ? "beyaz" : "siyah", ' oynayacaksın.</p>\n      <div class="row"><button class="btn primary" data-act="co-share" data-link="').concat(esc(link), '">Bağlantıyı paylaş</button><button class="btn" data-act="co-cancel">Vazgeç</button></div>\n      <div class="progress"><span class="spinner" aria-hidden="true"></span><span>Arkadaşın bekleniyor…</span></div></div>');
   }
   const opp = me === "w" ? OL.names.black_name : OL.names.white_name, my = me && g.turn() === me && r.status === "active";

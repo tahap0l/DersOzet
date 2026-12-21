@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  // ÖSYM 2027 YKS tarihini açıklayınca burayı güncelle.
+  // ÖSYM 2027 takvimi: TYT 19 Haziran. Yeni takvim açıklanınca app/js/core.js ile birlikte güncelle.
   var YKS = new Date(2027, 5, 19);
   var now = new Date(); now.setHours(0, 0, 0, 0);
   var left = Math.max(0, Math.round((YKS - now) / 864e5));

@@ -13,7 +13,29 @@
 const API_DIRECT = /(^|\.)dersozet\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 function apiUrl(p){ return API_DIRECT ? new URL(p, location.origin).href : 'https://gwmetoexnklzdyzrvgdv.supabase.co/functions/v1/api' + p.replace(/^\/api/, ''); }
 
-const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.16.0' };
+/* Arkadaşa gönderilen bağlantılar: pages.dev bazı ağlarda engelli olduğu için oradan açılan uygulama da
+   GitHub Pages adresini paylaşır. Diğer adreslerde uygulamanın açık olduğu adres kullanılır. */
+const SHARE_URL = /(^|\.)dersozet\.pages\.dev$/.test(location.hostname) ? 'https://tahap0l.github.io/DersOzet/app/' : location.origin + location.pathname;
+
+/* Veri alınamayınca sayfa yeniden çizilir, çizim de veriyi yeniden ister. Araya bekleme konmazsa bu döngü saniyede
+   yüzlerce istek atıp telefonu kasar. Başarısız olan yükleyici önce 3 saniye, sonra her seferinde iki katı (en çok
+   1 dakika) bekler. Öğrenci hâlâ o sayfadaysa, internet geri gelince ya da uygulamaya dönünce kendiliğinden yeniden dener. */
+const Retry = {
+  s: {},
+  wait(k){ const s = this.s[k]; return !!s && Date.now() < s.until; },
+  ok(k){ const s = this.s[k]; if (s){ clearTimeout(s.t); delete this.s[k]; } },
+  fail(k, pages, again){
+    const s = this.s[k] || (this.s[k] = { n: 0 }), ms = Math.min(60000, 3000 * Math.pow(2, s.n++));
+    clearTimeout(s.t); s.until = Date.now() + ms;
+    s.run = () => { s.until = 0; if (pages.test(route.page) && !document.hidden) again(); };
+    s.t = setTimeout(s.run, ms);
+  },
+  now(){ Object.values(this.s).forEach(s => { clearTimeout(s.t); s.n = 0; s.run(); }); }
+};
+window.addEventListener('online', () => Retry.now());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Retry.now(); });
+
+const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.16.1' };
 const ENV = window.DO_ENV || 'web'; // 'web': Cloudflare / GitHub sürümü, 'artifact': claude.ai yapıtı
 const CAP = { sample: null, downloads: null };
 
@@ -442,8 +464,9 @@ function streakInfo(){
   });
   return { cur, best, today: dayActive(dayKey()) };
 }
-const YKS_GUESS = '2027-06-19';
-const yksDate = () => DB.d.profile.yks || YKS_GUESS;
+// ÖSYM 2027 takvimi: TYT 19 Haziran, AYT ve YDT 20 Haziran. Yeni takvim açıklanınca site/site.js ile birlikte güncelle.
+const YKS_DAY = '2027-06-19';
+const yksDate = () => DB.d.profile.yks || YKS_DAY;
 function daysLeft(){ const n = new Date(); n.setHours(0, 0, 0, 0); return Math.max(0, Math.round((fromKey(yksDate()) - n) / 864e5)); }
 
 /* ---------- hava durumu (Open-Meteo, anahtar gerektirmez) ---------- */
@@ -480,9 +503,11 @@ async function loadWeather(force){
     WX.data = { lat: c.lat, lon: c.lon, at: Date.now(), temp: Math.round(j.current.temperature_2m), code: j.current.weather_code,
       max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]), rain: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null };
     try { localStorage.setItem('dersozetim.wx', JSON.stringify(WX.data)); } catch(e){}
-  } catch(e){ WX.data = cached || null; WX.error = true; }
+    Retry.ok('hava');
+  } catch(e){ WX.data = cached || null; WX.error = true; Retry.fail('hava', /^bugun$/, wxRefresh); }
   finally { WX.loading = false; }
 }
+function wxRefresh(){ return loadWeather().then(() => { if (route.page === 'bugun' && !sheetEl) render(); }); }
 async function searchCity(q){
   const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=tr&format=json&name=' + encodeURIComponent(q));
   if (!r.ok) throw new Error('geo');

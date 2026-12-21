@@ -43,16 +43,18 @@ const oyShuffle = (a) => {
   }
   return a;
 };
-function oyLoadMap() {
+function oyLoadMap(force) {
   return __async(this, null, function* () {
-    if (OY.map || OY.loading) return;
+    if (OY.map || OY.loading || !force && Retry.wait("harita")) return;
     OY.loading = true;
     try {
       const r = yield fetch(ENV === "artifact" ? "turkiye.json" : "data/turkiye.json");
       OY.map = yield r.json();
       OY.mapErr = "";
+      Retry.ok("harita");
     } catch (e) {
       OY.mapErr = "Harita yüklenemedi. İnternetini kontrol edip tekrar dene.";
+      Retry.fail("harita", /^oyun$/, () => oyLoadMap());
     }
     OY.loading = false;
     if (route.page === "oyun") render();
@@ -110,7 +112,7 @@ function oyMapView() {
   if (!g) return '<section class="qz-card qz-intro"><h2>Türkiye haritası</h2><p>10 il, her doğru 10 puan. İli bul modunda haritada dokun; komşusuna dokunursan 4 puan. Bölge modunda renkli ilin hangi coğrafi bölgede olduğunu seç.</p>\n    <div class="row"><button class="btn primary" data-act="oy-map" data-m="bul">İli bul</button><button class="btn" data-act="oy-map" data-m="bolge">Bölgesini bil</button></div>\n    '.concat(b.bul != null || b.bolge != null ? '<p class="hint">En iyi: '.concat(b.bul != null ? "İli bul " + b.bul + "/100" : "").concat(b.bul != null && b.bolge != null ? " · " : "").concat(b.bolge != null ? "Bölge " + b.bolge + "/100" : "", "</p>") : "", "</section>").concat(oyMapSVG());
   if (g.i >= g.ids.length) {
     const rec = oySetBest(g.mode, g.score, true);
-    return '<section class="qz-res big '.concat(g.score >= 70 ? "win" : "tie", '">').concat(mascotSVG(g.score >= 70 ? "happy" : "ok", 64), '<div><p class="qz-big">').concat(g.score, "/100</p><p>").concat(rec ? "Yeni rekorun!" : "En iyi skorun: " + oyBest()[g.mode] + "/100", " ").concat(g.res.filter((r) => r.ok).length, '/10 doğru.</p></div></section>\n      <div class="row"><button class="btn primary" data-act="oy-map" data-m="').concat(g.mode, '">Bir daha</button><button class="btn" data-act="oy-map" data-m="').concat(g.mode === "bul" ? "bolge" : "bul", '">').concat(g.mode === "bul" ? "Bölgesini bil" : "İli bul", '</button><button class="btn" data-act="oy-share" data-t="').concat(esc("Ders Özetim'de Türkiye haritası oyununda ".concat(g.score, "/100 yaptım. Sen kaç yaparsın? ").concat(location.origin + location.pathname, "#/oyun/harita")), '">').concat(I.share, 'Paylaş</button></div>\n      <ul class="oy-sum">').concat(g.res.map((r) => {
+    return '<section class="qz-res big '.concat(g.score >= 70 ? "win" : "tie", '">').concat(mascotSVG(g.score >= 70 ? "happy" : "ok", 64), '<div><p class="qz-big">').concat(g.score, "/100</p><p>").concat(rec ? "Yeni rekorun!" : "En iyi skorun: " + oyBest()[g.mode] + "/100", " ").concat(g.res.filter((r) => r.ok).length, '/10 doğru.</p></div></section>\n      <div class="row"><button class="btn primary" data-act="oy-map" data-m="').concat(g.mode, '">Bir daha</button><button class="btn" data-act="oy-map" data-m="').concat(g.mode === "bul" ? "bolge" : "bul", '">').concat(g.mode === "bul" ? "Bölgesini bil" : "İli bul", '</button><button class="btn" data-act="oy-share" data-t="').concat(esc("Ders Özetim'de Türkiye haritası oyununda ".concat(g.score, "/100 yaptım. Sen kaç yaparsın? ").concat(SHARE_URL, "#/oyun/harita")), '">').concat(I.share, 'Paylaş</button></div>\n      <ul class="oy-sum">').concat(g.res.map((r) => {
       const c = OY.map.find((x) => x.id === r.id);
       return '<li class="'.concat(r.ok ? "ok" : r.near ? "near" : "bad", '">').concat(r.ok ? "✓" : r.near ? "≈" : "✗", " ").concat(esc(c.n)).concat(g.mode === "bolge" ? " · " + OY_REG[c.r] : "", "</li>");
     }).join(""), "</ul>");
@@ -245,6 +247,7 @@ document.addEventListener("click", (e) => {
 Object.assign(ACT, {
   "oy-retry": () => {
     OY.mapErr = "";
+    oyLoadMap(true);
     render();
   },
   "oy-map": (el) => {

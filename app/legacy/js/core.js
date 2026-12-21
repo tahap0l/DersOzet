@@ -31,7 +31,43 @@ const API_DIRECT = /(^|\.)dersozet\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test
 function apiUrl(p) {
   return API_DIRECT ? new URL(p, location.origin).href : "https://gwmetoexnklzdyzrvgdv.supabase.co/functions/v1/api" + p.replace(/^\/api/, "");
 }
-const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.16.0" };
+const SHARE_URL = /(^|\.)dersozet\.pages\.dev$/.test(location.hostname) ? "https://tahap0l.github.io/DersOzet/app/" : location.origin + location.pathname;
+const Retry = {
+  s: {},
+  wait(k) {
+    const s = this.s[k];
+    return !!s && Date.now() < s.until;
+  },
+  ok(k) {
+    const s = this.s[k];
+    if (s) {
+      clearTimeout(s.t);
+      delete this.s[k];
+    }
+  },
+  fail(k, pages, again) {
+    const s = this.s[k] || (this.s[k] = { n: 0 }), ms = Math.min(6e4, 3e3 * Math.pow(2, s.n++));
+    clearTimeout(s.t);
+    s.until = Date.now() + ms;
+    s.run = () => {
+      s.until = 0;
+      if (pages.test(route.page) && !document.hidden) again();
+    };
+    s.t = setTimeout(s.run, ms);
+  },
+  now() {
+    Object.values(this.s).forEach((s) => {
+      clearTimeout(s.t);
+      s.n = 0;
+      s.run();
+    });
+  }
+};
+window.addEventListener("online", () => Retry.now());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) Retry.now();
+});
+const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.16.1" };
 const ENV = window.DO_ENV || "web";
 const CAP = { sample: null, downloads: null };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -672,8 +708,8 @@ function streakInfo() {
   });
   return { cur, best, today: dayActive(dayKey()) };
 }
-const YKS_GUESS = "2027-06-19";
-const yksDate = () => DB.d.profile.yks || YKS_GUESS;
+const YKS_DAY = "2027-06-19";
+const yksDate = () => DB.d.profile.yks || YKS_DAY;
 function daysLeft() {
   const n = /* @__PURE__ */ new Date();
   n.setHours(0, 0, 0, 0);
@@ -735,12 +771,19 @@ function loadWeather(force) {
         localStorage.setItem("dersozetim.wx", JSON.stringify(WX.data));
       } catch (e) {
       }
+      Retry.ok("hava");
     } catch (e) {
       WX.data = cached || null;
       WX.error = true;
+      Retry.fail("hava", /^bugun$/, wxRefresh);
     } finally {
       WX.loading = false;
     }
+  });
+}
+function wxRefresh() {
+  return loadWeather().then(() => {
+    if (route.page === "bugun" && !sheetEl) render();
   });
 }
 function searchCity(q) {

@@ -255,15 +255,19 @@ function mufAutoMark(task) {
 const LB = { rows: null, at: 0, busy: false, err: "", scope: "class" };
 function lbLoad(force) {
   return __async(this, null, function* () {
-    if (!Cloud.uid || LB.busy || !force && LB.rows && Date.now() - LB.at < 6e4) return;
+    if (!Cloud.uid || LB.busy || !force && (Retry.wait("siralama") || LB.rows && Date.now() - LB.at < 6e4)) return;
     LB.busy = true;
     LB.err = "";
     try {
       yield pushWeekly(true);
       LB.rows = (yield Cloud.rpc("leaderboard", { p_week: thisWeek() })) || [];
       LB.at = Date.now();
+      Retry.ok("siralama");
     } catch (e) {
       LB.err = "Sıralama alınamadı. İnternet bağlantını kontrol et.";
+      Retry.fail("siralama", /^ilerleme$/, () => {
+        if ((route.arg || ui.prog) === "siralama") lbLoad();
+      });
     }
     LB.busy = false;
     if (route.page === "ilerleme" && !sheetEl) render();
@@ -392,7 +396,7 @@ function drawShareCard() {
     g.fillText(daysLeft() + " gün sonra YKS", 90, 1760);
     g.font = "700 36px " + B;
     g.globalAlpha = 0.75;
-    g.fillText(location.host + " · ücretsiz", 90, 1820);
+    g.fillText(SHARE_URL.replace(/^https?:\/\/|\/app\/.*$/g, "") + " · ücretsiz", 90, 1820);
     g.globalAlpha = 1;
     return c;
   });

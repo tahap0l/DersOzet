@@ -29,7 +29,7 @@ const NT = {
 };
 
 async function ntLoad(force){
-  if (!Cloud.uid || NT.busy || (NT.list && !force)) return;
+  if (!Cloud.uid || NT.busy || (!force && (NT.list || Retry.wait('notlar')))) return;
   if (!NT.list){ const c = NT.readCache(); if (c){ NT.list = c.list; NT.full = c.full || {}; } }
   NT.busy = true; NT.err = '';
   try {
@@ -39,8 +39,8 @@ async function ntLoad(force){
     const q = NT.queue();
     NT.list = (data || []).map(n => q[n.id] ? Object.assign({}, n, q[n.id]) : n);
     Object.values(q).forEach(n => { if (!NT.list.some(x => x.id === n.id)) NT.list.unshift(n); });
-    NT.writeCache();
-  } catch(e){ if (!NT.list) NT.err = 'Notlar alınamadı. İnternet bağlantını kontrol et.'; }
+    NT.writeCache(); Retry.ok('notlar');
+  } catch(e){ if (!NT.list){ NT.err = 'Notlar alınamadı. İnternet bağlantını kontrol et.'; Retry.fail('notlar', /^(defter|yanlis)$/, () => ntLoad()); } }
   NT.busy = false;
   if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
 }

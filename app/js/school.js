@@ -10,7 +10,7 @@ const SC = { data: {}, busy: {}, err: {} };
 const ROLE_NAME = { owner: 'Kurucu', teacher: 'Hoca', student: 'Öğrenci' };
 
 async function scLoad(inst, force){
-  if (SC.busy[inst] || (SC.data[inst] && !force)) return;
+  if (SC.busy[inst] || (!force && (SC.data[inst] || Retry.wait('dershane:' + inst)))) return;
   SC.busy[inst] = true; SC.err[inst] = '';
   const sb = Cloud.sb, staff = Cloud.isStaff(inst);
   try {
@@ -28,7 +28,8 @@ async function scLoad(inst, force){
     }
     SC.data[inst] = { classes: cls.data, members: mem.data, codes: codes.data, programs: progs.data, progress, at: Date.now() };
     try { localStorage.setItem('dersozetim.sc.' + inst, JSON.stringify(SC.data[inst])); } catch(e){}
-  } catch(e){ SC.err[inst] = 'Bilgiler alınamadı. İnternet bağlantını kontrol et.'; }
+    Retry.ok('dershane:' + inst);
+  } catch(e){ SC.err[inst] = 'Bilgiler alınamadı. İnternet bağlantını kontrol et.'; if (!SC.data[inst]) Retry.fail('dershane:' + inst, /^(dershane|bugun)$/, () => scLoad(inst)); }
   SC.busy[inst] = false;
   if ((route.page === 'dershane' || route.page === 'bugun') && !sheetEl) render();
 }
@@ -145,7 +146,7 @@ function teacherToday(){
   const hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
   const staff = Cloud.school.filter(m => m.role !== 'student');
   // son bilinen hâli hemen göster, tazesi arka planda gelsin
-  staff.forEach(m => { const i = m.institution_id; if (!SC.data[i]){ try { const c = JSON.parse(localStorage.getItem('dersozetim.sc.' + i) || 'null'); if (c) SC.data[i] = c; } catch(e){} scLoad(i, true); } });
+  staff.forEach(m => { const i = m.institution_id; if (!SC.data[i]){ try { const c = JSON.parse(localStorage.getItem('dersozetim.sc.' + i) || 'null'); if (c) SC.data[i] = c; } catch(e){} if (!Retry.wait('dershane:' + i)) scLoad(i, true); } });
   const instCard = m => {
     const inst = m.institution_id, D = SC.data[inst];
     if (!D) return `<section class="block t-inst"><div class="block-head"><h2>${esc(m.inst ? m.inst.name : 'Dershane')}</h2><span class="tag">${ROLE_NAME[m.role]}</span></div><div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div></section>`;

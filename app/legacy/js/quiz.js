@@ -55,18 +55,20 @@ function qzShare(text) {
     }
   });
 }
-const qzLink = (h) => location.origin + location.pathname + h;
+const qzLink = (h) => SHARE_URL + h;
 function qzStatus(force) {
   return __async(this, null, function* () {
-    if (!Cloud.uid || QZ.busy) return;
+    if (!Cloud.uid || QZ.busy || !force && Retry.wait("quiz")) return;
     if (!force && QZ.st && Date.now() - QZ.at < 5 * 60 * 1e3) return;
     QZ.busy = true;
     try {
       QZ.st = yield Cloud.rpc("dq_status");
       QZ.at = Date.now();
       QZ.err = "";
+      Retry.ok("quiz");
     } catch (e) {
-      QZ.err = e && e.message || "Günün sorusu alınamadı.";
+      QZ.err = "Günün sorusu alınamadı. İnternet bağlantını kontrol et.";
+      Retry.fail("quiz", /^(bugun|yaris)$/, () => qzStatus());
     }
     QZ.busy = false;
     if (route.page === "bugun" && !sheetEl) render();
@@ -188,7 +190,7 @@ function qzDaily() {
   if (!Cloud.uid) return qzLogin("Günün sorusunu çözmek");
   const s = QZ.st;
   if (!s) {
-    qzStatus(true);
+    qzStatus();
     return QZ.err ? '<p class="err">'.concat(esc(QZ.err), '</p><div class="row"><button class="btn" data-act="qz-reload">Tekrar dene</button></div>') : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Günün sorusu yükleniyor…</span></div>';
   }
   const meta = '<p class="qz-meta">'.concat(esc(s.exam || "TYT"), " · ").concat(esc(s.subject)).concat(s.topic ? " · " + esc(s.topic) : "", "</p>");
