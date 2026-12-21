@@ -29,6 +29,7 @@ const NT = {
 };
 
 async function ntLoad(force){
+  if (isGuest()){ if (!NT.list || force){ const c = NT.readCache(); NT.list = c && c.list || []; NT.full = c && c.full || {}; } return; }
   if (!Cloud.uid || NT.busy || (!force && (NT.list || Retry.wait('notlar')))) return;
   if (!NT.list){ const c = NT.readCache(); if (c){ NT.list = c.list; NT.full = c.full || {}; } }
   NT.busy = true; NT.err = '';
@@ -45,7 +46,16 @@ async function ntLoad(force){
   if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
 }
 
+/* hesapsız yazılan notlar giriş yapınca hesabın gönderim sırasına geçer */
+function ntAdopt(me){
+  const P = 'dersozetim.notesq.', read = k => { try { return JSON.parse(localStorage.getItem(P + k) || '{}'); } catch(e){ return {}; } };
+  const mine = read('yerel'); NT.list = null; NT.full = null;
+  Object.keys(mine).forEach(id => { if (mine[id]._del) delete mine[id]; });
+  if (!Object.keys(mine).length) return;
+  try { localStorage.setItem(P + me, JSON.stringify(Object.assign(read(me), mine))); localStorage.removeItem(P + 'yerel'); localStorage.removeItem('dersozetim.notes.yerel'); } catch(e){}
+}
 async function ntFlush(){
+  if (!Cloud.uid) return;
   const q = NT.queue(), ids = Object.keys(q);
   for (const id of ids){
     const row = Object.assign({}, q[id]); delete row.created_at; delete row.updated_at; delete row._del;
@@ -64,6 +74,7 @@ function ntSave(n, now){
   NT.full = NT.full || {}; NT.full[n.id] = n;
   const keys = Object.keys(NT.full); if (keys.length > 30) delete NT.full[keys[0]];
   const q = NT.queue(); q[n.id] = Object.assign({}, n); NT.setQueue(q); NT.writeCache();
+  if (isGuest()){ NT.state = 'Bu cihaza kaydedildi'; ntPaintState(); return; }
   NT.state = 'Kaydediliyor…'; ntPaintState();
   clearTimeout(NT.saveT);
   NT.saveT = setTimeout(async () => {
@@ -113,7 +124,7 @@ function defterSeg(on){
 function ntWhen(s){ const d = new Date(s), t = new Date(); const days = Math.round((new Date(t.toDateString()) - new Date(d.toDateString())) / 864e5); return days === 0 ? 'bugün ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : days === 1 ? 'dün' : d.getDate() + ' ' + MONTHS[d.getMonth()]; }
 
 function notesView(){
-  if (!Cloud.uid) return emptyBlock('Giriş gerekli', 'Notların hesabına kaydedilir.', '');
+  if (!Cloud.uid && !isGuest()) return needLogin('Notların hesabına kaydedilir.');
   ntLoad();
   const list = (NT.list || []).filter(n => n.kind === 'note');
   return `${defterHead()}
@@ -128,7 +139,7 @@ function notesView(){
 }
 
 function wrongsView(){
-  if (!Cloud.uid) return emptyBlock('Giriş gerekli', 'Yanlış defterin hesabına kaydedilir.', '');
+  if (!Cloud.uid && !isGuest()) return needLogin('Yanlış defterin hesabına kaydedilir.');
   ntLoad();
   const all = (NT.list || []).filter(n => n.kind === 'wrong'), due = NT.due(), f = NT.filter;
   const subjects = Array.from(new Set(all.map(n => n.subject).filter(Boolean))).sort((a, b) => subjRank(a) - subjRank(b));
@@ -146,7 +157,7 @@ function wrongsView(){
     : list.length ? `<ul class="wrong-grid">${list.map(n => `<li><a class="wrong-card" href="#/not/${n.id}" style="--c:${subjColor(n.subject)}">
         <span class="wc-img" data-img="${esc(n.image_path || '')}">${n.image_path ? '' : I.pen}</span>
         <span class="wc-b">${n.subject ? chip(n.subject) : ''}<strong>${esc(n.topic || n.title || 'Soru')}</strong><span class="hint">${esc(n.reason || '')}${n.status === 'learned' ? ' · öğrenildi' : n.review_at ? ' · tekrar ' + (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : ''}</span></span></a></li>`).join('')}</ul>`
-    : `<div class="empty"><h2>${all.length ? 'Bu filtrede soru yok' : 'Yanlış defterin boş'}</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Mürek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>`}`;
+    : `<div class="empty"><h2>${all.length ? 'Bu filtrede soru yok' : 'Yanlış defterin boş'}</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Kebelek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>`}`;
 }
 wrongsView.after = () => {
   $$('.wc-img[data-img]').forEach(async el => { const p = el.dataset.img; if (!p) return; const u = await ntImageUrl(p); if (u) el.style.backgroundImage = `url("${u}")`; });
@@ -193,7 +204,7 @@ function noteView(){
       <div class="pages" id="pages">${Array.from({ length: n.pages }, (_, i) => `<div class="page paper-${esc(n.paper)}" data-pg="${i}"><canvas></canvas></div>`).join('')}</div>
       <div class="row center"><button class="btn sm" data-act="pt-page">Sayfa ekle</button><span class="hint">${n.pages}/20 sayfa</span></div>
     </div>
-    ${wrong ? `<div class="wr-foot"><p class="hint">${n.status === 'learned' ? 'Bu soruyu öğrendin.' : 'Mürek bu soruyu ' + (n.review_at ? (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : 'yarın') + ' yeniden soracak.'}</p></div>` : ''}
+    ${wrong ? `<div class="wr-foot"><p class="hint">${n.status === 'learned' ? 'Bu soruyu öğrendin.' : 'Kebelek bu soruyu ' + (n.review_at ? (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : 'yarın') + ' yeniden soracak.'}</p></div>` : ''}
   </div>`;
 }
 noteView.after = () => { padMount(); const b = $('#nt-body'); if (b) autoGrow(b); };
@@ -209,7 +220,8 @@ async function ntOpen(id){
     render(); return;
   }
   let n = NT.full && NT.full[id];
-  try {
+  if (isGuest()) n = NT.queue()[id] || n;
+  else try {
     const { data, error } = await Cloud.sb.from('notes').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
     const q = NT.queue();
@@ -223,6 +235,7 @@ async function ntOpen(id){
 
 async function ntAttachPhoto(file){
   const n = NT.cur; if (!n) return;
+  if (!Cloud.uid){ toast('Fotoğraf eklemek için hesap gerekiyor. Soruyu yazabilir ya da çizebilirsin.'); return; }
   NT.state = 'Fotoğraf yükleniyor…'; ntPaintState();
   try {
     const blob = await compressImage(file);
@@ -354,8 +367,8 @@ function reviewView(){
 reviewView.after = async () => {
   $$('.rv-img[data-img]').forEach(async el => { const u = await ntImageUrl(el.dataset.img); if (u) el.innerHTML = `<img src="${esc(u)}" alt="Soru fotoğrafı">`; });
   const pe = $('#rv-page'), meta = RV.list && RV.list[RV.i]; if (!pe || !meta) return;
-  let n = NT.full && NT.full[meta.id];
-  if (!n){ try { const { data } = await Cloud.sb.from('notes').select('*').eq('id', meta.id).maybeSingle(); n = data; if (n){ NT.full = NT.full || {}; NT.full[n.id] = n; } } catch(e){} }
+  let n = isGuest() ? NT.queue()[meta.id] : NT.full && NT.full[meta.id];
+  if (!n && Cloud.uid){ try { const { data } = await Cloud.sb.from('notes').select('*').eq('id', meta.id).maybeSingle(); n = data; if (n){ NT.full = NT.full || {}; NT.full[n.id] = n; } } catch(e){} }
   if (!n || !$('#rv-page')) return;
   if (!n.strokes.some(s => (s.g || 0) === 0)){ pe.remove(); return; }
   const g = sizeCanvas(pe);
@@ -365,8 +378,8 @@ reviewView.after = async () => {
 };
 async function rvAnswer(ok){
   const meta = RV.list[RV.i]; if (!meta) return;
-  let n = NT.full && NT.full[meta.id];
-  if (!n){ try { const { data } = await Cloud.sb.from('notes').select('*').eq('id', meta.id).maybeSingle(); n = data; } catch(e){} }
+  let n = isGuest() ? NT.queue()[meta.id] : NT.full && NT.full[meta.id];
+  if (!n && Cloud.uid){ try { const { data } = await Cloud.sb.from('notes').select('*').eq('id', meta.id).maybeSingle(); n = data; } catch(e){} }
   if (!n){ toast('Soru açılamadı.'); return; }
   if (ok){
     RV.ok++;
@@ -425,7 +438,7 @@ Object.assign(ACT, {
       if (k === 'towrong'){ n.kind = 'wrong'; n.review_at = dayKey(addDays(new Date(), 1)); ntSave(n, true); render(); toast('Yanlış defterine taşındı'); }
       if (k === 'clear'){ PAD.undo.push({ t: 'erase', s: n.strokes.slice() }); n.strokes = []; ntSave(n); render(); }
       if (k === 'del'){
-        const q = NT.queue(); q[n.id] = { id: n.id, _del: true }; NT.setQueue(q);
+        const q = NT.queue(); if (isGuest()) delete q[n.id]; else q[n.id] = { id: n.id, _del: true }; NT.setQueue(q);
         NT.list = (NT.list || []).filter(x => x.id !== n.id); if (NT.full) delete NT.full[n.id]; NT.writeCache();
         if (n.image_path) Cloud.sb.storage.from('notes').remove([n.image_path]).catch(() => {});
         ntFlush().catch(() => {});

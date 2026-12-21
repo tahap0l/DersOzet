@@ -1,6 +1,6 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
- * chess-ai.js: Mürek'in satranç motoru (Web Worker; ekranı dondurmaz).
+ * chess-ai.js: Kebelek'in satranç motoru (Web Worker; ekranı dondurmaz).
  * Taş değerleri + kare tabloları ile değerlendirir; alfa-beta arama, alma hamlelerinde sakin arama,
  * süre sınırlı derinleşme. Kurallar chess.js'ten gelir.
  *   {type:'best', id, moves, level}   -> {id, san, score}

@@ -17,9 +17,9 @@ const paletteOf = id => PALETTES.find(p => p.id === id) || PALETTES[0];
 /* ---------- toplamlar ---------- */
 function totals(){
   const days = DB.d.stats.days;
-  let tasks = 0, focus = 0;
-  Object.values(days).forEach(d => { tasks += d.tasks || 0; focus += d.focus || 0; });
-  return { tasks, focus, fullDays: Object.keys(DB.d.stats.full || {}).length, plans: DB.d.stats.plans || 0, imports: DB.d.stats.imports || 0, own: Object.keys(DB.d.userSums).length, best: streakInfo().best };
+  let tasks = 0, focus = 0, test = 0;
+  Object.values(days).forEach(d => { tasks += d.tasks || 0; focus += d.focus || 0; test += d.test || 0; });
+  return { tasks, focus, test, lab: Object.keys(DB.d.labSeen || {}).length, fullDays: Object.keys(DB.d.stats.full || {}).length, plans: DB.d.stats.plans || 0, imports: DB.d.stats.imports || 0, own: Object.keys(DB.d.userSums).length, best: streakInfo().best };
 }
 function weekProgress(wk){
   const w = DB.week(wk); if (!w || !w.tasks.length) return null;
@@ -71,7 +71,11 @@ const BADGES = [
   { id: 'tam-7', name: 'Yedi eksiksiz gün', how: '7 günün bütün görevlerini bitir', ok: t => t.fullDays >= 7 },
   { id: 'seri-30', name: 'Bir ay aralıksız', how: '30 günlük seri yap', ok: t => t.best >= 30 },
   { id: 'gorev-200', name: 'İki yüz görev', how: 'Toplam 200 görev bitir', ok: t => t.tasks >= 200 },
-  { id: 'odak-50', name: 'Elli saat odak', how: 'Toplam 50 saat odaklan', ok: t => t.focus >= 3000 }
+  { id: 'odak-50', name: 'Elli saat odak', how: 'Toplam 50 saat odaklan', ok: t => t.focus >= 3000 },
+  { id: 'soru-50', name: 'Elli soru', how: 'Soru çöz sayfasında 50 soru çöz', ok: t => t.test >= 50 },
+  { id: 'soru-500', name: 'Beş yüz soru', how: 'Soru çöz sayfasında 500 soru çöz', ok: t => t.test >= 500 },
+  { id: 'deney-10', name: 'Meraklı kâşif', how: '10 farklı deney aç', ok: t => t.lab >= 10 },
+  { id: 'deney-40', name: 'Laborant', how: '40 farklı deney aç', ok: t => t.lab >= 40 }
 ];
 function checkBadges(){
   if (!DB.d || !DB.d.onboarded) return;

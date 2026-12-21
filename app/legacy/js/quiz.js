@@ -26,11 +26,24 @@ const QZ_L = ["A", "B", "C", "D", "E"];
 const QZ_BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>';
 const QZ = { st: null, at: 0, busy: false, err: "", q: null, pick: null, sending: false, board: null, boardAt: 0, list: null, listAt: 0, listBusy: false, tick: null };
 const DU = { id: null, row: null, names: {}, ch: null, opp: false, q: null, end: 0, rev: null, res: null, err: "", busy: false, tick: null, joining: null };
+const trDay = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+function qzTurn() {
+  if (!QZ.day || QZ.day === trDay()) return false;
+  clearInterval(QZ.tick);
+  Object.assign(QZ, { day: "", st: null, at: 0, q: null, pick: null, board: null, boardAt: 0, err: "" });
+  return true;
+}
+setInterval(() => {
+  if (qzTurn() && /^(bugun|yaris)$/.test(route.page) && !sheetEl && !document.hidden) render();
+}, 2e4);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && qzTurn() && /^(bugun|yaris)$/.test(route.page) && !sheetEl) render();
+});
 const qzRow = (r) => Array.isArray(r) ? r[0] : r;
 const qzSecs = (ms) => ms == null ? "" : ms < 6e4 ? (Math.round(ms / 100) / 10).toLocaleString("tr") + " sn" : Math.floor(ms / 6e4) + " dk " + Math.round(ms % 6e4 / 1e3) + " sn";
 const qzPct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const qzCat = (c) => (QZ_CATS.find((x) => x[0] === c) || QZ_CATS[0])[1];
-const qzLogin = (what) => emptyBlock("Giriş gerekli", what + " için hesabına giriş yap.", '<a class="btn primary" href="#/profil">Giriş yap</a>');
+const qzLogin = (what) => needLogin(what + ' için hesabına giriş yap. "Soru çöz" sayfası hesapsız da açık.');
 function qzPaint() {
   if (route.page !== "yaris") return;
   const el = document.getElementById("qz-main");
@@ -58,11 +71,14 @@ function qzShare(text) {
 const qzLink = (h) => SHARE_URL + h;
 function qzStatus(force) {
   return __async(this, null, function* () {
+    qzTurn();
     if (!Cloud.uid || QZ.busy || !force && Retry.wait("quiz")) return;
     if (!force && QZ.st && Date.now() - QZ.at < 5 * 60 * 1e3) return;
     QZ.busy = true;
+    const day = trDay();
     try {
       QZ.st = yield Cloud.rpc("dq_status");
+      QZ.day = day;
       QZ.at = Date.now();
       QZ.err = "";
       Retry.ok("quiz");
@@ -107,6 +123,10 @@ function qzTodayCard() {
 function qzStart() {
   return __async(this, null, function* () {
     if (QZ.sending) return;
+    if (qzTurn()) {
+      qzStatus(true);
+      return;
+    }
     QZ.sending = true;
     qzPaint();
     try {
@@ -139,6 +159,11 @@ const qzClock = (ms) => {
 };
 function qzSend() {
   return __async(this, null, function* () {
+    if (qzTurn()) {
+      toast("Gece yarısını geçti, bugünün yeni sorusu geldi.");
+      qzStatus(true);
+      return;
+    }
     if (QZ.pick == null || QZ.sending) return;
     QZ.sending = true;
     qzPaint();
@@ -168,7 +193,7 @@ function qzSend() {
       qzBoard();
     } catch (e) {
       toast(e.message || "Cevap gönderilemedi.");
-      if (/zaten/.test(e.message || "")) {
+      if (/zaten|Önce soruyu/.test(e.message || "")) {
         QZ.q = null;
         qzStatus(true);
       }
@@ -180,13 +205,14 @@ function qzSend() {
 function qzChoices(choices, o) {
   return '<div class="qz-ch" role="group" aria-label="Seçenekler">'.concat(choices.map((c, i) => {
     const cls = o.answer != null ? i === o.answer ? " ok" : i === o.mine ? " bad" : " dim" : o.pick === i ? " sel" : "";
-    return '<button class="qz-c'.concat(cls, '" data-act="').concat(o.act || "", '" data-i="').concat(i, '"').concat(o.answer != null || o.lock ? " disabled" : "").concat(o.pick === i ? ' aria-pressed="true"' : "", '><span class="qz-l">').concat(QZ_L[i], '</span><span class="qz-t">').concat(esc(c), "</span></button>");
+    return '<button class="qz-c'.concat(cls, '" data-act="').concat(o.act || "", '" data-i="').concat(i, '"').concat(o.answer != null || o.lock ? " disabled" : "").concat(o.pick === i ? ' aria-pressed="true"' : "", '><span class="qz-l">').concat(QZ_L[i], '</span><span class="qz-t">').concat(esc(c)).concat(o.n && o.n[i] ? "<small>".concat(esc(o.n[i]), "</small>") : "", "</span></button>");
   }).join(""), "</div>");
 }
 function qzWrongText(q, choices, answer, expl) {
   return (q + "\n" + choices.map((c, i) => QZ_L[i] + ") " + c).join("\n") + "\n\nDoğru cevap: " + QZ_L[answer] + ") " + choices[answer] + (expl ? "\nÇözüm: " + expl : "")).slice(0, 19e3);
 }
 function qzDaily() {
+  qzTurn();
   if (!Cloud.uid) return qzLogin("Günün sorusunu çözmek");
   const s = QZ.st;
   if (!s) {
@@ -414,7 +440,7 @@ function duMain() {
 function duSheet() {
   if (!Cloud.uid) {
     toast("Düello için hesabına giriş yap.");
-    go("#/profil");
+    ACT["need-login"]();
     return;
   }
   const box = openSheet("Arkadaşınla düello", '<p class="hint">Bir düello aç, kodu arkadaşına gönder. İkiniz de aynı 5 soruyu çözersiniz; aynı anda oynamanız gerekmez.</p>\n    <h3 class="f-h">Dersler</h3><div class="chips">'.concat(QZ_CATS.map(([k, n], i) => '<label class="fchip"><input type="radio" name="du-c" value="'.concat(k, '"').concat(i === 0 ? " checked" : "", "><span>").concat(n, "</span></label>")).join(""), '</div>\n    <div class="row"><button class="btn primary" id="du-new">Düello aç</button></div>\n    <h3 class="f-h">Koda katıl</h3><div class="row"><input id="du-code" class="input" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Örn. K7PM2Q" style="max-width:180px"><button class="btn" id="du-join">Katıl</button></div>\n    <p class="err" id="du-e" role="alert"></p>'));
@@ -472,6 +498,7 @@ function duRow(x) {
   return '<li><a class="room-row" href="#/yaris/duello/'.concat(x.id, '"><span class="cl-b"><strong>').concat(esc(opName || "Bekleniyor"), "</strong><span>").concat(s, " · ").concat(esc(qzCat(x.cat)), "</span></span>").concat(I.next, "</a></li>");
 }
 function qzHub() {
+  qzTurn();
   const games = typeof oyCards === "function" ? '<section class="block"><div class="block-head"><h2>Mini oyunlar</h2><a class="link sm" href="#/oyun">Hepsi</a></div>'.concat(oyCards(), "</section>") : "";
   if (!Cloud.uid) return '<section class="c-hero qz-hero"><span class="c-hero-k qz-k" aria-hidden="true">'.concat(QZ_BOLT, "</span><h1>Yarış</h1><p>Her gün bir soru, arkadaşlarınla sıralama ve 5 soruluk düellolar.</p></section>") + qzLogin("Günün sorusu ve düello") + games;
   qzStatus();

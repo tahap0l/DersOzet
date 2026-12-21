@@ -11,9 +11,10 @@
 
 const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
 const AI_MODELS = [
-  { id: 'Qwen3-1.7B-q4f16_1-MLC', name: 'Hafif', note: 'Telefon ve tabletler için. Yaklaşık 2 GB ekran belleği ister.' },
+  { id: 'Qwen3.5-0.8B-q4f16_1-MLC', name: 'Hafif', note: 'Belleği az telefonlar için; kısa ve kolay sorularda kullan. Yaklaşık 1,6 GB ekran belleği ister.' },
   { id: 'Qwen3.5-2B-q4f16_1-MLC', name: 'Dengeli', note: 'Yeni telefonlar ve bilgisayarlar için. Yaklaşık 2,2 GB ister.' },
-  { id: 'Qwen3.5-4B-q4f16_1-MLC', name: 'Güçlü', note: 'Bilgisayarlar için; Türkçesi daha iyi. Yaklaşık 3,9 GB ister.' }
+  { id: 'gemma-4-E2B-it-q4f16_1-MLC', name: 'Gemma', note: 'Google\'ın 2026 modeli, Türkçesi akıcı. Yaklaşık 3,4 GB ister.' },
+  { id: 'Qwen3.5-4B-q4f16_1-MLC', name: 'Güçlü', note: 'Bilgisayarlar için; hesaplı sorularda en iyisi. Yaklaşık 3,9 GB ister.' }
 ];
 
 const AI = {

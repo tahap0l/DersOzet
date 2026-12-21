@@ -67,7 +67,7 @@ window.addEventListener("online", () => Retry.now());
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) Retry.now();
 });
-const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.16.1" };
+const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.17.0" };
 const ENV = window.DO_ENV || "web";
 const CAP = { sample: null, downloads: null };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -689,7 +689,7 @@ function bump(day, kind, n) {
 }
 const dayActive = (k) => {
   const d = DB.d.stats.days[k];
-  return !!d && (d.tasks > 0 || d.focus >= 10);
+  return !!d && (d.tasks > 0 || d.focus >= 10 || d.test >= 5);
 };
 function streakInfo() {
   let cur = 0;

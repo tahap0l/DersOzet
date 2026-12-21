@@ -97,7 +97,7 @@ async function daily(){
     } else if (!active(t.today) && streak > 0){
       byUser[u] = { title: `${streak} günlük serin bozulmasın`, body: '10 dakikalık bir odak turu yeter.', url: './#/odak', tag: 'daily' };
     } else if (!active(t.today)){
-      byUser[u] = { title: 'Bugün biraz çalışalım mı?', body: 'Bir odak turu başlat ya da Mürek\'e bugünün konularını sor.', url: './#/odak', tag: 'daily' };
+      byUser[u] = { title: 'Bugün biraz çalışalım mı?', body: 'Bir odak turu başlat ya da Kebelek\'e bugünün konularını sor.', url: './#/odak', tag: 'daily' };
     } else byUser[u] = null;
   }
   let sent = 0;
@@ -146,7 +146,7 @@ Deno.serve(async req => {
       if (!u || !u.user) return json({ error: 'not_signed_in' }, 401);
       const { data: subs } = await db.from('push_subs').select('*').eq('user_id', u.user.id);
       let sent = 0;
-      for (const s of (subs || []) as Sub[]) if (await send(s, { title: 'Bildirimler çalışıyor', body: 'Mürek buradan haber verecek: görevlerin, yanlışların ve hocanın programları.', url: './#/bugun', tag: 'test' })) sent++;
+      for (const s of (subs || []) as Sub[]) if (await send(s, { title: 'Bildirimler çalışıyor', body: 'Kebelek buradan haber verecek: görevlerin, yanlışların ve hocanın programları.', url: './#/bugun', tag: 'test' })) sent++;
       return json({ ok: true, sent });
     }
     return json({ error: 'mode' }, 400);

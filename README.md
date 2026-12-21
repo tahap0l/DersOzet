@@ -1,6 +1,6 @@
 # Ders Özetim
 
-YKS ve YDS'ye hazırlanan öğrenciler ve dershaneler için ücretsiz, açık kaynaklı bir çalışma uygulaması. Haftalık program, konu özetleri, ortak ders odaları, odak sayacı ve maskot Mürek tek yerde. Telefonda ve tablette tarayıcıdan açılır, ana ekrana uygulama olarak eklenir; internetsiz de çalışır, bağlanınca eşitlenir.
+YKS ve YDS'ye hazırlanan öğrenciler ve dershaneler için ücretsiz, açık kaynaklı bir çalışma uygulaması. Haftalık program, 1.800'den fazla soru, 3B deneyler, konu özetleri, ortak ders odaları, odak sayacı ve maskot Kebelek tek yerde. Telefonda ve tablette tarayıcıdan açılır, ana ekrana uygulama olarak eklenir; internetsiz de çalışır, bağlanınca eşitlenir.
 
 **Site:** https://tahap0l.github.io/DersOzet/ · **Uygulama:** https://tahap0l.github.io/DersOzet/app/
 
@@ -8,18 +8,20 @@ Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 
 ## Neler var
 
-- **Hesap:** Google ya da e-postayla giriş. Program ve işaretler her cihazda aynı.
-- **Bugün:** YKS'ye kalan gün, günlük seri, bugünkü görevler ve o günün konularını hatırlatan, konulardan soru soran maskot **Mürek**.
+- **Hesap:** E-posta ve şifreyle giriş (Google isteğe bağlı açılır). Program ve işaretler her cihazda aynı. **Hesapsız dene** ile uygulama hesap açmadan da kullanılır; veriler cihazda kalır, sonra hesap açılınca o hesaba eklenir.
+- **Bugün:** YKS'ye kalan gün ve ÖSYM takvimi (başvuru, sınav, sonuç), günlük seri, bugünkü görevler, günün 5 sorusu ve o günün konularını hatırlatan, konulardan soru soran maskot **Kebelek**.
+- **Menü ve arama:** Telefonda altta 4 sayfa ve bütün sayfaları gösteren Menü; alt çubuktaki sayfalar değiştirilebilir. Bilgisayarda gruplu yan menü. Arama (bilgisayarda Ctrl K) sayfaları, konuları, deneyleri ve ayarları bulur.
+- **Soru çöz:** TYT, AYT ve YDT'de 240'tan fazla konu. Elle yazılmış sorular, bilgi tablolarından üretilen sorular (yanlış şıkların da ne olduğu yazar) ve her seferinde sayıları değişen 167 soru türü. Günün 5 sorusu, konu testi, karışık test ve yanlışlar; yanlış yapılan soru doğru çözülene kadar geri gelir, çözülen soru hemen tekrar çıkmaz. Kebelek'e anlattırma, yanlış defterine ekleme ve arkadaşa gönderme var. İnternetsiz çalışır.
 - **Hoca ya da öğrenci:** İlk açılışta seçilir. Hocaya sınıf ve alan sorulmaz; adının yanında branşı yazar. Hocanın Bugün sayfasında dershaneleri, sınıfların bu haftaki ilerlemesi ve derste kullanacağı araçlar (laboratuvar, konu özetleri, ders odaları) bulunur. Dershane kuran ya da hoca koduyla katılan hesap kendiliğinden hoca olur; kurucu dershane sayfasından herhangi bir üyeyi hoca ya da (bir sınıfta) öğrenci yapabilir. Yanlışlıkla hoca koduyla katılan öğrenci, sınıf kodunu yazarak kendisi de düzeltebilir.
 - **Dershane:** Hoca dershaneyi ve sınıfları kurar, sınıf kodunu öğrencilere verir, Excel programını ya da kendi yazdığı haftayı sınıfa veya tek öğrenciye gönderir ve ilerlemeyi görür. Herkese ayrı program için: öğrenci adlarıyla kaydedilmiş birden çok Excel dosyası, öğrenci başına bir sayfa ya da öğrenci başına bir satır olan tek sayfa birlikte yüklenir; hangi programın kime gideceği adlardan bulunur. Öğrencinin menüsünden de gün gün "Program yaz" ya da "Son programdan başla" ile tek öğrenciye program gönderilir. Program öğrencinin uygulamasına kendiliğinden düşer.
 - **Odalar:** Dershane ya da kodla girilen arkadaş odalarında ortak odak sayacı, sohbet, isteğe bağlı ses ve görüntü (WebRTC). Şikâyet, sessize alma ve odadan çıkarma var. Odadan başka sayfaya geçince bağlantı kopmaz; üstteki şeritten mikrofonu açıp kapatabilir, odaya dönebilir ya da çıkabilirsin.
 - **Program:** Koçunun gönderdiği Excel programını yükle (birden fazla hafta aynı anda), görevlerini kendin yaz ya da düzenle. Görevler konu kitaplığıyla otomatik eşleşir.
 - **Kişiye özel program:** Derslerdeki seviyeni, hafta içi ve hafta sonu boş zamanını, dershane günlerini ve deneme sayısını seç. Yanlış defterin ve son haftalarda bitirdiğin konular da hesaba katılır; yapay zekâ programı neden böyle kurduğunu da anlatır. Yapay zekâsız Hızlı plan da aynı bilgileri kullanır.
 - **Konu videoları:** Program hazırlanınca her konuya YouTube'dan yeni ve çok izlenen bir konu anlatımı eklenir (Shorts ve çok eski videolar elenir). Profil > YouTube hocaların'dan her ders için en fazla 3 kanal seçersen önce onların videoları gelir. Görevdeki "YouTube'da izle" düğmesi videoyu doğrudan açar, "Diğer videolar" o dersin ve konunun birkaç videosunu listeler (seçilen göreve kaydedilir); dershaneden gelen izleme görevlerinde "YouTube'da aç" videoyu bulup açar. Arama API anahtarsız çalışır (`functions/api/yt.js`).
-- **Soru sor:** Asistan'da Mürek'e yazıyla ya da sorunun fotoğrafını çekerek soru sor; çözüm adım adım, yazılırken ekrana akar. Bugün sayfasındaki "Soru çöz" fotoğrafı seçtirip doğrudan çözdürür. Fotoğraflı sorunun çözümü tek dokunuşla yanlış defterine eklenir ve aralıklı tekrara girer.
+- **Soru sor:** Asistan'da Kebelek'e yazıyla ya da sorunun fotoğrafını çekerek soru sor; çözüm adım adım, yazılırken ekrana akar. "Önce ipucu ver" açıksa yalnız ilk adımı söyler, çözümü sen isteyince gösterir. Bugün sayfasındaki "Soru çöz" fotoğrafı seçtirip doğrudan çözdürür. Fotoğraflı sorunun çözümü tek dokunuşla yanlış defterine eklenir ve aralıklı tekrara girer.
 - **İlerleme:** Denemeler (TYT, AYT Sayısal/EA/Sözel, YDT netleri ders ders; gelişim grafiği, öncekine göre fark, "netin son 3 denemedir düşüyor" uyarısı), konu takibi (TYT-AYT-YDT müfredatı, alana göre; programdaki görev bitince ilgili konu kendiliğinden işaretlenir) ve haftalık sıralama (aynı sınıftaki ve aynı arkadaş odasındaki öğrencilerle odak süresi; istenirse kapatılır).
-- **Satranç:** Taşların gidişini yıldız toplayarak öğreten 13 ders (tahta, kale, fil, vezir, şah, at, piyon, şah çekme, rok, geçerken alma, terfi, mat, pat), 14 "1 hamlede mat" bulmacası, Mürek'e karşı oyun (kolay/orta/zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı) ve arkadaşla kodla ya da bağlantıyla online oyun (sıra sende bildirimi, beraberlik teklifi, teslim, rövanş). Kurallar chess.js 0.13 (BSD-2) ile denetlenir. Alt menüde kendi sekmesi var; dersozet.pages.dev/satranc doğrudan açar.
-- **Yarış:** Her gün herkese aynı **günün sorusu** (TYT/AYT, 70 özgün soruyla başlayan banka). Soru açılınca süre sunucuda başlar, tek hak var; doğru günler art arda gidince seri büyür. Sınıf ve oda arkadaşları, satranç ve düello rakipleriyle günlük sıralama; yanlış yapılan soru tek dokunuşla yanlış defterine eklenir; ertesi gün dünün sorusu cevabıyla görünür. **Düello:** kodla ya da bağlantıyla 5 soruluk yarış (karışık, matematik, fen, sözel); her soru 20 saniye, doğru cevap 100 puan, hıza göre 50'ye kadar ek puan. İki oyuncunun aynı anda oynaması gerekmez; skor canlı güncellenir, rövanş tek dokunuş. Sorular ve doğru cevaplar sunucuda durur, cevap verilmeden tarayıcıya gelmez. Bugün sayfasında kartı, tahap0l.github.io/DersOzet/yaris kısa adresi var.
+- **Satranç:** Taşların gidişini yıldız toplayarak öğreten 13 ders (tahta, kale, fil, vezir, şah, at, piyon, şah çekme, rok, geçerken alma, terfi, mat, pat), 14 "1 hamlede mat" bulmacası, Kebelek'e karşı oyun (kolay/orta/zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı) ve arkadaşla kodla ya da bağlantıyla online oyun (sıra sende bildirimi, beraberlik teklifi, teslim, rövanş). Kurallar chess.js 0.13 (BSD-2) ile denetlenir. Alt menüde kendi sekmesi var; dersozet.pages.dev/satranc doğrudan açar.
+- **Yarış:** Her gün herkese aynı **günün sorusu** (TYT/AYT). Bir soru bir daha günün sorusu olmaz, düelloda da iki oyuncunun görmediği sorular önce gelir (`0020_quiz_tekrar_yok.sql`). Soru açılınca süre sunucuda başlar, tek hak var; doğru günler art arda gidince seri büyür. Sınıf ve oda arkadaşları, satranç ve düello rakipleriyle günlük sıralama; yanlış yapılan soru tek dokunuşla yanlış defterine eklenir; ertesi gün dünün sorusu cevabıyla görünür. **Düello:** kodla ya da bağlantıyla 5 soruluk yarış (karışık, matematik, fen, sözel); her soru 20 saniye, doğru cevap 100 puan, hıza göre 50'ye kadar ek puan. İki oyuncunun aynı anda oynaması gerekmez; skor canlı güncellenir, rövanş tek dokunuş. Sorular ve doğru cevaplar sunucuda durur, cevap verilmeden tarayıcıya gelmez. Bugün sayfasında kartı, tahap0l.github.io/DersOzet/yaris kısa adresi var.
 - **Özeti sesli dinle:** Konu özetinde "Dinle" cihazın Türkçe metin okuma sesiyle özeti baştan sona okur; okunan paragraf vurgulanır, duraklat, ileri/geri ve 0,8x-1,5x hız var. Bir paragrafa dokununca oradan devam eder. İnternet ve hesap gerekmez.
 - **Puan ve sıralama tahmini:** İlerleme > Puan'da TYT ve AYT/YDT netlerini (ya da tek dokunuşla son denemeni) gir; TYT, SAY, EA, SÖZ ve DİL sınav ve yerleştirme puanını, ÖSYM'nin 2026 yerleştirme puanı dağılımına göre yaklaşık başarı sıranı gör. Hedef sıralamanı yazınca kaç puan ve hangi testlerden kaç net daha gerektiğini örnek bir planla söyler. Katsayılar 2026 sonuçlarından türetilmiştir; her şey tahmin olarak gösterilir.
 - **Ezber kartları:** Defter > Kartlar. Konu özetlerindeki formüller ve terimler kendiliğinden deste olur; tarih olayları ve yılları, YDT'de sık çıkan kelime ve bağlaçlar hazır gelir; kendi kartını da eklersin. Bildiğin kart 1, 3, 7, 21 gün arayla seyrekleşir, bilemediğin ertesi gün yine gelir; her desteden günde 10 yeni kart açılır. Bugün sayfası bekleyen kartları hatırlatır.
@@ -29,7 +31,7 @@ Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 - **Hoca raporu:** Sınıf sayfasında öğrencilerin son TYT/AYT netleri ve haftalık odak süresi; öğrenciye dokununca haftalık rapor (program, odak, aktif gün, seri, denemeler), veliye WhatsApp'tan paylaşılabilir.
 - **Kitaplık:** Hazır YKS konu özetleri (konu anlatımı, formüller, kavramlar, sık yapılan hatalar, çözümlü sorular). Türkçe karakter yazmadan arayabilirsin.
 - **Odak:** Odak ve mola sayacı (25/5 ya da kendi sürelerin), kronometre, son 7 günün odak grafiği. Sayaç ve kronometre hesapta durur; telefonda ve bilgisayarda aynı anda akar.
-- **Laboratuvar:** Konulara bağlı 20 dokunmatik deney ve animasyon. Fizik (kaldırma kuvveti, sıvı, katı ve gaz basıncı, enerjinin korunumu, ısı alışverişi, yoğunluk), kimya (maddenin halleri, iyonik ve kovalent bağ, molekül şekilleri, periyodik sistem, zayıf etkileşimler), biyoloji (enzimler), matematik (mutlak değer, EBOB-EKOK, denklem terazisi, kesirler, asal sayı kalburu) ve geometri (Pisagor ve Öklid, üçgende açılar ve açıortay). Konu özetinin başında ve Mürek'in günlük mesajında o konunun deneyi çıkar.
+- **Laboratuvar:** 48 dokunmatik deney. 11'i parmakla döndürülen **3B model**: hayvan ve bitki hücresi, DNA ve eşlenme, mitoz ve mayoz, atom ve iyonlar, molekül şekilleri, katıların iç yapısı, orbitaller, katı cisimler ve açınımları, Dünya'nın hareketleri ve mevsimler, izohipsler, akımın manyetik alanı. Öbürleri: elektrik devresi, mercekler ve aynalar, kırılma, eğik atış, dalgalar, yay ve sarkaç, basınç, kaldırma kuvveti, enerji, ısı, titrasyon, tepkime hızı, kimyasal bağlar, periyodik sistem, osmoz, çaprazlama, fotosentez, enzimler, parabol, birim çember, türev ve integral, olasılık, doğrunun denklemi, çemberde açılar, Pisagor, EBOB-EKOK… "Tam ekran" düğmesi akıllı tahta içindir: model solda büyük, kaydırıcılar sağda. Konu özetinin başında ve Kebelek'in günlük mesajında o konunun deneyi çıkar.
 - **Defter:** Not defteri (yazı ve kalemle çizim; çizgili, kareli, noktalı kâğıt; kalem basıncı, fosforlu kalem, silgi, geri al) ve yanlış defteri (sorunun fotoğrafı, ders/konu, yanlış nedeni, üstüne çözüm, 1-3-7-14-30 gün aralıklı tekrar). Hepsi hesapta; internet yokken yazılanlar bağlanınca gönderilir.
 - **Ana ekrana ekle:** iPhone, iPad, Android ve bilgisayar için cihazı tanıyan adım adım rehber; destekleyen tarayıcıda tek dokunuşla yükleme.
 - **Müzik ve video:** YouTube'daki ders videosunu ya da Spotify listesini uygulamanın içinde aç; oynatıcı sayfa değişince de çalmaya devam eder. Spotify hesabını bağlayınca listelerin, arama, çalan şarkı, başlat/durdur/sonraki, ses ve cihaz seçimi uygulamadan yönetilir; bilgisayarda müzik doğrudan uygulamanın içinde çalabilir (Spotify Premium gerekir). Spotify'ın Personal seviyesi kişisel kullanım içindir ve en fazla 5 hesaba izin verir; bu yüzden hesap bağlama düğmesi yalnızca `spotify_allow` tablosundaki hesaplara görünür, liste ve şarkı açmak herkes için çalışır. Kendi kopyanda `app/js/config.js` içindeki `spotifyClientId`'yi kendi Spotify uygulamanla değiştir.
@@ -39,11 +41,11 @@ Geliştiren: **Esat Taha Polat** ([@tahap0l](https://github.com/tahap0l))
 
 ## Yapay zekâ (API anahtarı yok)
 
-Varsayılan olarak **Ders Özetim yapay zekâsı** kullanılır: model sitenin kendi sunucusunda, Cloudflare Workers AI üzerinde çalışır (Google Gemma 4). Öğrenci hiçbir şey indirmez, kurmaz, anahtar girmez; hesabıyla giriş yapması yeter. Fotoğraflı soru çözer. Her öğrencinin günlük 60 kullanım hakkı vardır (fotoğraflı ve adım adım çözümler 2-3 hak sayılır). Kod: `functions/api/ai.js`, kota: `supabase/migrations/0006_ai_usage.sql`, bağlantı: `wrangler.toml`.
+Varsayılan olarak **Ders Özetim yapay zekâsı** kullanılır: model sitenin kendi sunucusunda, Cloudflare Workers AI üzerinde çalışır (Google Gemma 4 26B; o meşgulse yedek modeller). Öğrenci hiçbir şey indirmez, kurmaz, anahtar girmez; hesabıyla giriş yapması yeter. Fotoğraflı soru çözer. Her öğrencinin günlük 60 kullanım hakkı vardır (fotoğraflı ve adım adım çözümler 2-3 hak sayılır). Kod: `functions/api/ai.js`, kota: `supabase/migrations/0006_ai_usage.sql`, bağlantı: `wrangler.toml`.
 
 Ayarlar > Gelişmiş seçeneklerde şunlar da var:
 
-1. **Tarayıcının içinde (WebLLM):** Model cihazın ekran kartında çalışır; ilk seferde birkaç GB indirilir. Güçlü bilgisayarlar içindir, çoğu telefonda çalışmaz.
+1. **Tarayıcının içinde (WebLLM):** Model (Qwen 3.5 ya da Gemma 4) cihazın ekran kartında çalışır; ilk seferde birkaç GB indirilir. Güçlü bilgisayarlar içindir, çoğu telefonda çalışmaz.
 2. **Ollama:** Bilgisayarına ücretsiz [Ollama](https://ollama.com) kurduysan onun modellerini kullanır. Siteye izin vermek için Ollama'yı `OLLAMA_ORIGINS="https://senin-adresin" ollama serve` ile başlat.
 3. **Başka bir yapay zekâ:** Uygulama hazır bir metin verir; ChatGPT, Gemini, Copilot ya da Claude'un ücretsiz sürümüne yapıştırıp yanıtı geri yapıştırırsın.
 
@@ -99,13 +101,21 @@ app/js/core.js             Excel okuma, konu eşleştirme, veri deposu, seri, h�
 app/js/cloud.js            giriş, buluta eşitleme, dershane üyelikleri, hocanın programları
 app/js/school.js           dershane paneli
 app/js/rooms.js            ders odaları: ortak sayaç, sohbet, ses ve görüntü
-app/js/mascot.js           maskot Mürek
+app/js/menu.js             alt çubuk, menü, yan menü ve arama
+app/js/mascot.js           maskot Kebelek
 app/js/media.js            YouTube ve Spotify oynatıcı
 app/js/spotify.js          Spotify hesabı bağlama ve çalma kumandası
 app/js/notes.js            not defteri, yanlış defteri, kalemle çizim, aralıklı tekrar
 app/js/install.js          ana ekrana ekleme rehberi
 app/js/lab.js              laboratuvar: deney çerçevesi (tuval, kaydırıcılar, dokunma)
-app/js/sims-*.js           fizik, kimya-biyoloji, matematik-geometri deneyleri
+app/js/lab3d.js            3B deneylerin çerçevesi (three.js; döndürme, yaklaştırma, etiketler)
+app/js/sims-*.js           deneyler: sims-3b-* üç boyutlu olanlar, sims-ek-* açılınca inenler
+app/img/                   deney görselleri ve Dünya dokusu
+tools/three-secim.js       three.js'in kullanılan parçalarından vendor/three.min.js'i üretir
+app/js/soru.js             Soru çöz: test seçimi, ilerleme, yanlışlar
+app/js/soru-uret.js        sayıları değişen soru türleri
+app/js/soru-bilgi.js       bilgi tablolarından üretilen sorular
+app/data/sorular.json      elle yazılmış sorular
 app/js/admin.js            yönetici paneli
 app/js/motivation.js       renk temaları, rozetler, günün sözü, hedefler
 app/js/app.js              arayüz ve sayfalar
@@ -115,8 +125,8 @@ app/js/plan.js             kişiye özel haftalık program
 app/js/progress.js         İlerleme: denemeler, konu takibi, sıralama, paylaşım kartı, hoca raporu
 app/js/mufredat.js         TYT-AYT-YDT konu listesi
 app/js/push.js             bildirim aboneliği
-app/js/chess.js            satranç: dersler, bulmacalar, Mürek'e karşı, online oyun
-app/js/chess-ai.js         Mürek'in satranç motoru (Web Worker)
+app/js/chess.js            satranç: dersler, bulmacalar, Kebelek'e karşı, online oyun
+app/js/chess-ai.js         Kebelek'in satranç motoru (Web Worker)
 app/vendor/chess.min.js    chess.js 0.13.4 (BSD-2-Clause, Jeff Hlywa; lisansı vendor/chess-LICENSE)
 app/js/quiz.js             Yarış: günün sorusu ve düello
 app/js/listen.js           özeti sesli dinleme
@@ -132,7 +142,7 @@ app/js/llm-worker.js       modeli arka planda çalıştıran işçi
 app/js/pdf.js              PDF oluşturma
 app/data/library.json      konu özetleri kitaplığı
 app/fonts/                 Bricolage Grotesque ve Nunito (SIL OFL 1.1)
-app/vendor/                supabase-js, fflate, html2canvas, jsPDF
+app/vendor/                supabase-js, fflate, html2canvas, jsPDF, three.js
 supabase/                  veritabanı şeması, güvenlik kuralları, TURN ve bildirim (push) fonksiyonları
 app/sw.js, app/manifest.webmanifest, app/icons/   çevrimdışı çalışma ve uygulama olarak yükleme
 ```
@@ -141,10 +151,12 @@ app/sw.js, app/manifest.webmanifest, app/icons/   çevrimdışı çalışma ve u
 
 Yeni bir konu özeti eklemek için `app/data/library.json` içinde `summaries` ve `topics` alanlarına `ders--konu` anahtarıyla bir kayıt ekle (mevcut kayıtları örnek al) ve bir pull request aç.
 
+Yeni soru eklemek için: `app/js/soru-bilgi.js` içindeki tablolara satır, `app/js/soru-uret.js` içine yeni bir tür ya da `app/data/sorular.json` içine mevcut kayıtlar gibi hazır soru ekle; ilk ikisinin biçimi dosyanın başında yazar.
+
 ## Lisans
 
 Copyright (C) 2026 Esat Taha Polat
 
 Bu proje [GNU Affero General Public License v3.0](LICENSE) ile lisanslanmıştır. Kodu kullanabilir, değiştirebilir ve paylaşabilirsin; ancak değiştirdiğin sürümü yayımlarsan ya da bir web sitesinde sunarsan kaynak kodunu aynı lisansla açman ve bu telif bildirimini koruman gerekir.
 
-Yazı tipleri: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) ve [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1). Kullanılan açık kaynak kütüphaneler: [supabase-js](https://github.com/supabase/supabase-js) (MIT), [fflate](https://github.com/101arrowz/fflate) (MIT), [html2canvas](https://github.com/niklasvh/html2canvas) (MIT), [jsPDF](https://github.com/parallax/jsPDF) (MIT), [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0, yalnızca yapay zekâ açıldığında yüklenir).
+Yazı tipleri: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) ve [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1). Kullanılan açık kaynak kütüphaneler: [supabase-js](https://github.com/supabase/supabase-js) (MIT), [fflate](https://github.com/101arrowz/fflate) (MIT), [html2canvas](https://github.com/niklasvh/html2canvas) (MIT), [jsPDF](https://github.com/parallax/jsPDF) (MIT), [three.js](https://github.com/mrdoob/three.js) (MIT, lisansı vendor/three-LICENSE), [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0, yalnızca yapay zekâ açıldığında yüklenir). Mevsimler deneyindeki Dünya haritası [Natural Earth](https://www.naturalearthdata.com) verisinden çizildi (kamu malı).

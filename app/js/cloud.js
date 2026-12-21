@@ -83,6 +83,7 @@ const Cloud = {
   async signUp(email, password){
     const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) throw error;
+    // sunucu var olan e-postayı hata yerine boş kimlikle bildirebilir
     if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('already registered');
     return data;
   },
@@ -90,6 +91,10 @@ const Cloud = {
     const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
     if (error) throw error;
     return data;
+  },
+  async resendConfirm(email){
+    const { error } = await this.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw error;
   },
   async resetPassword(email){
     const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
@@ -122,6 +127,7 @@ const Cloud = {
     clearTimeout(this.pushT); await this.push();
     try { await this.sb.auth.signOut(); } catch(e){}
     this.user = null; this.school = []; this.profile = null; this.isAdmin = false;
+    if (DB.d.guest) return; // hesapsız yapılanlar hesaba eklenemeden çıkıldıysa bu cihazda kalsın
     if (this.stateCh){ try { this.sb.removeChannel(this.stateCh); } catch(e){} this.stateCh = null; }
     const keep = { ai: DB.d.ai, theme: DB.d.profile.theme };
     DB.d = DB.normalize(DB.blank()); DB.d.ai = keep.ai; DB.d.profile.theme = keep.theme; DB.persist();
@@ -181,19 +187,28 @@ const Cloud = {
   },
 
   /* ---------- kişisel verinin eşitlenmesi ---------- */
-  outgoing(){ const d = Object.assign({}, DB.d); delete d.ai; delete d.owner; return d; },
+  outgoing(){ const d = Object.assign({}, DB.d); delete d.ai; delete d.owner; delete d.guest; return d; },
+  /* Hesapsız kullanım başlarken cihazda başka hesabın verisi varsa kenara konur; o hesap girince geri gelir. */
+  parkKey: DB.KEY + '.hesap',
+  park(){ if (DB.d.owner && DB.d.onboarded){ try { localStorage.setItem(this.parkKey, JSON.stringify(DB.d)); } catch(e){} } },
+  unpark(me){ let d = null; try { d = JSON.parse(localStorage.getItem(this.parkKey) || 'null'); } catch(e){} if (!d || d.owner !== me) return null; try { localStorage.removeItem(this.parkKey); } catch(e){} return DB.normalize(d); },
   async pullState(){
     const me = this.uid; if (!me) return;
     const { data, error } = await this.sb.from('user_state').select('data, updated_at').eq('user_id', me).maybeSingle();
     if (error) throw error;
-    const local = DB.d, keep = { ai: local.ai };
+    const keep = { ai: DB.d.ai }, remote = data && data.data;
+    // hesapsız kullanımdan geliyorsa hesabın verisi esas alınır, bu cihazda yapılanlar üstüne eklenir
+    const guest = DB.d.guest ? DB.d : null, local = guest ? this.unpark(me) || DB.normalize(DB.blank()) : DB.d;
     let push = false;
-    if (local.owner && local.owner !== me){
-      DB.d = DB.normalize(data ? data.data : DB.blank());
-    } else if (data && (data.data.mtime || 0) > (local.mtime || 0)){
-      DB.d = DB.normalize(data.data);
-    } else if (local.onboarded){ push = true; }
+    if (local.owner && local.owner !== me) DB.d = DB.normalize(remote || DB.blank());
+    else if (remote && (remote.mtime || 0) > (local.mtime || 0)) DB.d = DB.normalize(remote);
+    else { DB.d = local; push = !!local.onboarded; }
+    if (guest){
+      if (DB.d.onboarded) mergeGuest(DB.d, guest); else DB.d = guest;
+      delete DB.d.guest; DB.d.mtime = Date.now(); push = true;
+    }
     Object.assign(DB.d, keep); DB.d.owner = me; DB.persist();
+    if (guest && typeof ntAdopt === 'function') ntAdopt(me);
     if (push) await this.push();
   },
   schedulePush(ms){
@@ -203,6 +218,11 @@ const Cloud = {
   },
   async push(){
     if (!this.uid) return;
+    // hesabın verisi bu cihaza hiç inmediyse önce onu al; yoksa boş veri hesabın üstüne yazılırdı
+    if (DB.d.owner !== this.uid){
+      this.pending = true; if (this.pulling) return;
+      this.pulling = true; try { await this.pullState(); this.pending = false; this.onRemote(); } catch(e){} this.pulling = false; return;
+    }
     if (this.pushing){ this.pushAgain = true; return; }
     this.pushing = true; clearTimeout(this.pushT); this.pushT = null;
     try {
@@ -333,3 +353,19 @@ const Cloud = {
   }
 };
 Cloud.init();
+
+/* hesapsız kullanım: veriler yalnız bu cihazda */
+const isGuest = () => Cloud.enabled && !Cloud.uid && !!DB.d.guest;
+function mergeGuest(d, g){
+  Object.keys(g.weeks || {}).forEach(wk => {
+    const a = d.weeks[wk], b = g.weeks[wk]; if (!b || !(b.tasks || []).length) return;
+    if (!a || !a.tasks.length){ d.weeks[wk] = b; return; }
+    b.tasks.forEach(t => { if (!a.tasks.some(x => x.id === t.id || (x.day === t.day && normName(x.text) === normName(t.text)))) a.tasks.push(t); });
+  });
+  ['userSums', 'topicsDone', 'labSeen'].forEach(k => { d[k] = Object.assign({}, g[k], d[k]); });
+  (g.exams || []).forEach(x => { if (!d.exams.some(y => y.id === x.id)) d.exams.push(x); });
+  const gd = (g.stats || {}).days || {};
+  Object.keys(gd).forEach(k => { const a = d.stats.days[k] = d.stats.days[k] || {}; Object.keys(gd[k]).forEach(f => { if (typeof gd[k][f] === 'number') a[f] = (a[f] || 0) + gd[k][f]; }); });
+  if (d.test && g.test && typeof tsMerge === 'function') tsMerge(d.test, g.test);
+  Object.keys(g).forEach(k => { if (!(k in d) && k !== 'guest') d[k] = g[k]; }); // kartlar, oyunlar, satranç
+}

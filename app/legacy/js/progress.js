@@ -274,7 +274,7 @@ function lbLoad(force) {
   });
 }
 function rankTab() {
-  if (!Cloud.uid) return emptyBlock("Giriş gerekli", "Sıralama için hesabına giriş yap.", "");
+  if (!Cloud.uid) return needLogin("Sıralamada arkadaşlarını görmek için hesabına giriş yap.");
   lbLoad();
   const rows = LB.rows, hidden = !!DB.d.profile.rankHidden;
   if (!rows) return LB.err ? '<p class="err">'.concat(esc(LB.err), '</p><div class="row"><button class="btn" data-act="lb-reload">Tekrar dene</button></div>') : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Sıralama yükleniyor…</span></div>';

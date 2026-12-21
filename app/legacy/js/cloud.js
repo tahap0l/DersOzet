@@ -200,6 +200,12 @@ const Cloud = {
       return data;
     });
   },
+  resendConfirm(email) {
+    return __async(this, null, function* () {
+      const { error } = yield this.sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+    });
+  },
   resetPassword(email) {
     return __async(this, null, function* () {
       const { error } = yield this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
@@ -253,6 +259,7 @@ const Cloud = {
       this.school = [];
       this.profile = null;
       this.isAdmin = false;
+      if (DB.d.guest) return;
       if (this.stateCh) {
         try {
           this.sb.removeChannel(this.stateCh);
@@ -348,7 +355,31 @@ const Cloud = {
     const d = Object.assign({}, DB.d);
     delete d.ai;
     delete d.owner;
+    delete d.guest;
     return d;
+  },
+  /* Hesapsız kullanım başlarken cihazda başka hesabın verisi varsa kenara konur; o hesap girince geri gelir. */
+  parkKey: DB.KEY + ".hesap",
+  park() {
+    if (DB.d.owner && DB.d.onboarded) {
+      try {
+        localStorage.setItem(this.parkKey, JSON.stringify(DB.d));
+      } catch (e) {
+      }
+    }
+  },
+  unpark(me) {
+    let d = null;
+    try {
+      d = JSON.parse(localStorage.getItem(this.parkKey) || "null");
+    } catch (e) {
+    }
+    if (!d || d.owner !== me) return null;
+    try {
+      localStorage.removeItem(this.parkKey);
+    } catch (e) {
+    }
+    return DB.normalize(d);
   },
   pullState() {
     return __async(this, null, function* () {
@@ -356,18 +387,26 @@ const Cloud = {
       if (!me) return;
       const { data, error } = yield this.sb.from("user_state").select("data, updated_at").eq("user_id", me).maybeSingle();
       if (error) throw error;
-      const local = DB.d, keep = { ai: local.ai };
+      const keep = { ai: DB.d.ai }, remote = data && data.data;
+      const guest = DB.d.guest ? DB.d : null, local = guest ? this.unpark(me) || DB.normalize(DB.blank()) : DB.d;
       let push = false;
-      if (local.owner && local.owner !== me) {
-        DB.d = DB.normalize(data ? data.data : DB.blank());
-      } else if (data && (data.data.mtime || 0) > (local.mtime || 0)) {
-        DB.d = DB.normalize(data.data);
-      } else if (local.onboarded) {
+      if (local.owner && local.owner !== me) DB.d = DB.normalize(remote || DB.blank());
+      else if (remote && (remote.mtime || 0) > (local.mtime || 0)) DB.d = DB.normalize(remote);
+      else {
+        DB.d = local;
+        push = !!local.onboarded;
+      }
+      if (guest) {
+        if (DB.d.onboarded) mergeGuest(DB.d, guest);
+        else DB.d = guest;
+        delete DB.d.guest;
+        DB.d.mtime = Date.now();
         push = true;
       }
       Object.assign(DB.d, keep);
       DB.d.owner = me;
       DB.persist();
+      if (guest && typeof ntAdopt === "function") ntAdopt(me);
       if (push) yield this.push();
     });
   },
@@ -380,6 +419,19 @@ const Cloud = {
   push() {
     return __async(this, null, function* () {
       if (!this.uid) return;
+      if (DB.d.owner !== this.uid) {
+        this.pending = true;
+        if (this.pulling) return;
+        this.pulling = true;
+        try {
+          yield this.pullState();
+          this.pending = false;
+          this.onRemote();
+        } catch (e) {
+        }
+        this.pulling = false;
+        return;
+      }
       if (this.pushing) {
         this.pushAgain = true;
         return;
@@ -612,3 +664,34 @@ const Cloud = {
   }
 };
 Cloud.init();
+const isGuest = () => Cloud.enabled && !Cloud.uid && !!DB.d.guest;
+function mergeGuest(d, g) {
+  Object.keys(g.weeks || {}).forEach((wk) => {
+    const a = d.weeks[wk], b = g.weeks[wk];
+    if (!b || !(b.tasks || []).length) return;
+    if (!a || !a.tasks.length) {
+      d.weeks[wk] = b;
+      return;
+    }
+    b.tasks.forEach((t) => {
+      if (!a.tasks.some((x) => x.id === t.id || x.day === t.day && normName(x.text) === normName(t.text))) a.tasks.push(t);
+    });
+  });
+  ["userSums", "topicsDone", "labSeen"].forEach((k) => {
+    d[k] = Object.assign({}, g[k], d[k]);
+  });
+  (g.exams || []).forEach((x) => {
+    if (!d.exams.some((y) => y.id === x.id)) d.exams.push(x);
+  });
+  const gd = (g.stats || {}).days || {};
+  Object.keys(gd).forEach((k) => {
+    const a = d.stats.days[k] = d.stats.days[k] || {};
+    Object.keys(gd[k]).forEach((f) => {
+      if (typeof gd[k][f] === "number") a[f] = (a[f] || 0) + gd[k][f];
+    });
+  });
+  if (d.test && g.test && typeof tsMerge === "function") tsMerge(d.test, g.test);
+  Object.keys(g).forEach((k) => {
+    if (!(k in d) && k !== "guest") d[k] = g[k];
+  });
+}

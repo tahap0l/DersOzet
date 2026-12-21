@@ -75,6 +75,14 @@ const NT = {
 };
 function ntLoad(force) {
   return __async(this, null, function* () {
+    if (isGuest()) {
+      if (!NT.list || force) {
+        const c = NT.readCache();
+        NT.list = c && c.list || [];
+        NT.full = c && c.full || {};
+      }
+      return;
+    }
     if (!Cloud.uid || NT.busy || !force && (NT.list || Retry.wait("notlar"))) return;
     if (!NT.list) {
       const c = NT.readCache();
@@ -106,8 +114,31 @@ function ntLoad(force) {
     if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
   });
 }
+function ntAdopt(me) {
+  const P = "dersozetim.notesq.", read = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(P + k) || "{}");
+    } catch (e) {
+      return {};
+    }
+  };
+  const mine = read("yerel");
+  NT.list = null;
+  NT.full = null;
+  Object.keys(mine).forEach((id) => {
+    if (mine[id]._del) delete mine[id];
+  });
+  if (!Object.keys(mine).length) return;
+  try {
+    localStorage.setItem(P + me, JSON.stringify(Object.assign(read(me), mine)));
+    localStorage.removeItem(P + "yerel");
+    localStorage.removeItem("dersozetim.notes.yerel");
+  } catch (e) {
+  }
+}
 function ntFlush() {
   return __async(this, null, function* () {
+    if (!Cloud.uid) return;
     const q = NT.queue(), ids = Object.keys(q);
     for (const id of ids) {
       const row = Object.assign({}, q[id]);
@@ -143,6 +174,11 @@ function ntSave(n, now) {
   q[n.id] = Object.assign({}, n);
   NT.setQueue(q);
   NT.writeCache();
+  if (isGuest()) {
+    NT.state = "Bu cihaza kaydedildi";
+    ntPaintState();
+    return;
+  }
   NT.state = "Kaydediliyor…";
   ntPaintState();
   clearTimeout(NT.saveT);
@@ -239,20 +275,20 @@ function ntWhen(s) {
   return days === 0 ? "bugün " + pad(d.getHours()) + ":" + pad(d.getMinutes()) : days === 1 ? "dün" : d.getDate() + " " + MONTHS[d.getMonth()];
 }
 function notesView() {
-  if (!Cloud.uid) return emptyBlock("Giriş gerekli", "Notların hesabına kaydedilir.", "");
+  if (!Cloud.uid && !isGuest()) return needLogin("Notların hesabına kaydedilir.");
   ntLoad();
   const list = (NT.list || []).filter((n) => n.kind === "note");
   return "".concat(defterHead(), "\n  ").concat(defterSeg("defter"), '\n  <div class="row"><button class="btn primary" data-act="nt-new">Yeni not</button></div>\n  ').concat(NT.err ? '<p class="err">'.concat(esc(NT.err), "</p>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Notlar yükleniyor…</span></div>' : list.length ? '<ul class="note-list">'.concat(list.map((n) => '<li><a class="note-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="nc-paper ').concat(esc(n.paper || "lines"), '" aria-hidden="true">').concat(I.pen, '</span>\n        <span class="cl-b"><strong>').concat(esc(n.title || "Adsız not"), "</strong><span>").concat(n.body ? esc(n.body.slice(0, 90)) : n.subject ? esc(n.subject) + (n.topic ? ", " + esc(n.topic) : "") : "Çizim", '</span><span class="hint">').concat(ntWhen(n.updated_at), "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>Defterin boş</h2><p>Ders anlatırken not al, formülleri yaz ya da tabletinde kalemle çiz. Telefonda yazdığın bilgisayarda da açılır.</p></div>');
 }
 function wrongsView() {
-  if (!Cloud.uid) return emptyBlock("Giriş gerekli", "Yanlış defterin hesabına kaydedilir.", "");
+  if (!Cloud.uid && !isGuest()) return needLogin("Yanlış defterin hesabına kaydedilir.");
   ntLoad();
   const all = (NT.list || []).filter((n) => n.kind === "wrong"), due = NT.due(), f = NT.filter;
   const subjects = Array.from(new Set(all.map((n) => n.subject).filter(Boolean))).sort((a, b) => subjRank(a) - subjRank(b));
   let list = all.filter((n) => !f.subj || n.subject === f.subj);
   list = f.status === "due" ? list.filter((n) => due.includes(n)) : f.status === "learned" ? list.filter((n) => n.status === "learned") : list.filter((n) => n.status === "open");
   const byReason = REASONS.map((r) => [r, all.filter((n) => n.reason === r).length]).filter((x) => x[1]);
-  return "".concat(defterHead(), "\n  ").concat(defterSeg("yanlis"), '\n  <section class="wrong-hero"><div><p class="wh-n">').concat(due.length, '</p><p class="wh-l">').concat(due.length ? "soru bugün tekrar bekliyor" : "bugün tekrar edilecek soru yok", '</p></div>\n    <div class="row">').concat(due.length ? '<a class="btn primary" href="#/tekrar">Tekrara başla</a>' : "", '<button class="btn').concat(due.length ? "" : " primary", '" data-act="wr-new">Yanlış ekle</button></div></section>\n  ').concat(byReason.length ? '<p class="hint">En çok: '.concat(byReason.sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => esc(x[0]) + " (" + x[1] + ")").join(", "), "</p>") : "", '\n  <div class="chips">').concat(["due", "open", "learned"].map((s) => '<button class="fchip'.concat(f.status === s ? " on" : "", '" data-act="wr-f" data-k="status" data-v="').concat(s, '">').concat({ due: "Tekrar bekleyen", open: "Hepsi", learned: "Öğrendiklerim" }[s], "</button>")).join(""), "</div>\n  ").concat(subjects.length > 1 ? '<div class="chips">'.concat(["", ...subjects].map((s) => '<button class="fchip'.concat(f.subj === s ? " on" : "", '" data-act="wr-f" data-k="subj" data-v="').concat(esc(s), '">').concat(s ? esc(s) : "Tüm dersler", "</button>")).join(""), "</div>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div>' : list.length ? '<ul class="wrong-grid">'.concat(list.map((n) => '<li><a class="wrong-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="wc-img" data-img="').concat(esc(n.image_path || ""), '">').concat(n.image_path ? "" : I.pen, '</span>\n        <span class="wc-b">').concat(n.subject ? chip(n.subject) : "", "<strong>").concat(esc(n.topic || n.title || "Soru"), '</strong><span class="hint">').concat(esc(n.reason || "")).concat(n.status === "learned" ? " · öğrenildi" : n.review_at ? " · tekrar " + (n.review_at <= dayKey() ? "bugün" : fmtDay(fromKey(n.review_at))) : "", "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>'.concat(all.length ? "Bu filtrede soru yok" : "Yanlış defterin boş", "</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Mürek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>"));
+  return "".concat(defterHead(), "\n  ").concat(defterSeg("yanlis"), '\n  <section class="wrong-hero"><div><p class="wh-n">').concat(due.length, '</p><p class="wh-l">').concat(due.length ? "soru bugün tekrar bekliyor" : "bugün tekrar edilecek soru yok", '</p></div>\n    <div class="row">').concat(due.length ? '<a class="btn primary" href="#/tekrar">Tekrara başla</a>' : "", '<button class="btn').concat(due.length ? "" : " primary", '" data-act="wr-new">Yanlış ekle</button></div></section>\n  ').concat(byReason.length ? '<p class="hint">En çok: '.concat(byReason.sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => esc(x[0]) + " (" + x[1] + ")").join(", "), "</p>") : "", '\n  <div class="chips">').concat(["due", "open", "learned"].map((s) => '<button class="fchip'.concat(f.status === s ? " on" : "", '" data-act="wr-f" data-k="status" data-v="').concat(s, '">').concat({ due: "Tekrar bekleyen", open: "Hepsi", learned: "Öğrendiklerim" }[s], "</button>")).join(""), "</div>\n  ").concat(subjects.length > 1 ? '<div class="chips">'.concat(["", ...subjects].map((s) => '<button class="fchip'.concat(f.subj === s ? " on" : "", '" data-act="wr-f" data-k="subj" data-v="').concat(esc(s), '">').concat(s ? esc(s) : "Tüm dersler", "</button>")).join(""), "</div>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div>' : list.length ? '<ul class="wrong-grid">'.concat(list.map((n) => '<li><a class="wrong-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="wc-img" data-img="').concat(esc(n.image_path || ""), '">').concat(n.image_path ? "" : I.pen, '</span>\n        <span class="wc-b">').concat(n.subject ? chip(n.subject) : "", "<strong>").concat(esc(n.topic || n.title || "Soru"), '</strong><span class="hint">').concat(esc(n.reason || "")).concat(n.status === "learned" ? " · öğrenildi" : n.review_at ? " · tekrar " + (n.review_at <= dayKey() ? "bugün" : fmtDay(fromKey(n.review_at))) : "", "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>'.concat(all.length ? "Bu filtrede soru yok" : "Yanlış defterin boş", "</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Kebelek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>"));
 }
 wrongsView.after = () => {
   $$(".wc-img[data-img]").forEach((el) => __async(this, null, function* () {
@@ -276,7 +312,7 @@ function noteView() {
   const subs = TRACKS[DB.d.profile.track] ? TRACKS[DB.d.profile.track].subjects : SUBJ_ORDER;
   const subjOpts = ["", ...Array.from(new Set(subs.concat(n.subject ? [n.subject] : [])))].map((s) => '<option value="'.concat(esc(s), '"').concat(n.subject === s ? " selected" : "", ">").concat(s || "Ders seç", "</option>")).join("");
   const tops = n.subject ? topicsOfSubject(n.subject) : [];
-  return '<div class="note-ed'.concat(wrong ? " wrong" : "", '">\n    <header class="page-head slim"><a class="back" href="#/').concat(wrong ? "yanlis" : "defter", '">').concat(I.back).concat(wrong ? "Yanlışlar" : "Defter", '</a><span class="nt-state" id="nt-state" aria-live="polite">').concat(esc(NT.state), '</span><button class="icon-btn" data-act="nt-menu" aria-label="Not seçenekleri">').concat(I.dots, '</button></header>\n    <input class="nt-title" id="nt-title" maxlength="120" placeholder="').concat(wrong ? "Kısa bir başlık (isteğe bağlı)" : "Başlık", '" value="').concat(esc(n.title), '" autocomplete="off">\n    <div class="nt-meta">\n      <select id="nt-subj" aria-label="Ders">').concat(subjOpts, '</select>\n      <input id="nt-topic" list="nt-topics" maxlength="120" placeholder="Konu" value="').concat(esc(n.topic), '" autocomplete="off"><datalist id="nt-topics">').concat(tops.map((t) => '<option value="'.concat(esc(t), '">')).join(""), "</datalist>\n    </div>\n    ").concat(wrong ? '<div class="chips" role="group" aria-label="Neden yanlış yaptın?">'.concat(REASONS.map((r) => '<button class="fchip'.concat(n.reason === r ? " on" : "", '" data-act="nt-reason" data-r="').concat(esc(r), '">').concat(esc(r), "</button>")).join(""), "</div>") : "", '\n    <div class="seg small" role="tablist"><button class="seg-b').concat(PAD.tab === "draw" ? " on" : "", '" data-act="nt-tab" data-t="draw" role="tab">').concat(I.pen).concat(wrong ? "Soru ve çözüm" : "Çizim", '</button><button class="seg-b').concat(PAD.tab === "text" ? " on" : "", '" data-act="nt-tab" data-t="text" role="tab">').concat(I.text).concat(wrong ? "Not" : "Yazı", '</button></div>\n    <div id="nt-text" ').concat(PAD.tab === "text" ? "" : "hidden", '><textarea id="nt-body" class="nt-body" maxlength="20000" placeholder="').concat(wrong ? "Doğru çözüm, dikkat etmen gereken nokta…" : "Yazmaya başla…", '">').concat(esc(n.body), '</textarea></div>\n    <div id="nt-draw" ').concat(PAD.tab === "draw" ? "" : "hidden", '>\n      <div class="pad-tools" role="toolbar" aria-label="Kalem araçları">\n        <button class="pt').concat(PAD.tool === "pen" ? " on" : "", '" data-act="pt-tool" data-t="pen" aria-label="Kalem">').concat(I.pen, '</button>\n        <button class="pt').concat(PAD.tool === "mark" ? " on" : "", '" data-act="pt-tool" data-t="mark" aria-label="Fosforlu kalem">').concat(I.marker, '</button>\n        <button class="pt').concat(PAD.tool === "erase" ? " on" : "", '" data-act="pt-tool" data-t="erase" aria-label="Silgi">').concat(I.eraser, '</button>\n        <span class="pt-sep"></span>\n        ').concat((PAD.tool === "mark" ? MARKS : INKS).map((c, i) => '<button class="pt-c'.concat((PAD.tool === "mark" ? PAD.mark : PAD.ink) === i ? " on" : "", '" data-act="pt-color" data-i="').concat(i, '" style="--k:').concat(c, '" aria-label="Renk ').concat(i + 1, '"></button>')).join(""), '\n        <span class="pt-sep"></span>\n        ').concat([0, 1, 2].map((i) => '<button class="pt-s'.concat(PAD.size === i ? " on" : "", '" data-act="pt-size" data-i="').concat(i, '" aria-label="').concat(["İnce", "Orta", "Kalın"][i], '"><span style="--d:').concat(4 + i * 4, 'px"></span></button>')).join(""), '\n        <span class="pt-sep"></span>\n        <button class="pt" data-act="pt-undo" aria-label="Geri al">').concat(I.undo, '</button>\n        <button class="pt" data-act="pt-redo" aria-label="Yinele">').concat(I.redo, '</button>\n        <button class="pt').concat(PAD.finger ? " on" : "", '" data-act="pt-finger" aria-label="').concat(PAD.finger ? "Parmakla çizim açık" : "Parmakla kaydırma", '" title="').concat(PAD.finger ? "Parmakla çiz" : "Parmakla kaydır", '">').concat(I.hand, "</button>\n      </div>\n      ").concat(wrong && !n.image_path ? '<div class="row"><button class="btn" data-act="wr-photo">Sorunun fotoğrafını ekle</button></div>' : "", '\n      <div class="pages" id="pages">').concat(Array.from({ length: n.pages }, (_, i) => '<div class="page paper-'.concat(esc(n.paper), '" data-pg="').concat(i, '"><canvas></canvas></div>')).join(""), '</div>\n      <div class="row center"><button class="btn sm" data-act="pt-page">Sayfa ekle</button><span class="hint">').concat(n.pages, "/20 sayfa</span></div>\n    </div>\n    ").concat(wrong ? '<div class="wr-foot"><p class="hint">'.concat(n.status === "learned" ? "Bu soruyu öğrendin." : "Mürek bu soruyu " + (n.review_at ? n.review_at <= dayKey() ? "bugün" : fmtDay(fromKey(n.review_at)) : "yarın") + " yeniden soracak.", "</p></div>") : "", "\n  </div>");
+  return '<div class="note-ed'.concat(wrong ? " wrong" : "", '">\n    <header class="page-head slim"><a class="back" href="#/').concat(wrong ? "yanlis" : "defter", '">').concat(I.back).concat(wrong ? "Yanlışlar" : "Defter", '</a><span class="nt-state" id="nt-state" aria-live="polite">').concat(esc(NT.state), '</span><button class="icon-btn" data-act="nt-menu" aria-label="Not seçenekleri">').concat(I.dots, '</button></header>\n    <input class="nt-title" id="nt-title" maxlength="120" placeholder="').concat(wrong ? "Kısa bir başlık (isteğe bağlı)" : "Başlık", '" value="').concat(esc(n.title), '" autocomplete="off">\n    <div class="nt-meta">\n      <select id="nt-subj" aria-label="Ders">').concat(subjOpts, '</select>\n      <input id="nt-topic" list="nt-topics" maxlength="120" placeholder="Konu" value="').concat(esc(n.topic), '" autocomplete="off"><datalist id="nt-topics">').concat(tops.map((t) => '<option value="'.concat(esc(t), '">')).join(""), "</datalist>\n    </div>\n    ").concat(wrong ? '<div class="chips" role="group" aria-label="Neden yanlış yaptın?">'.concat(REASONS.map((r) => '<button class="fchip'.concat(n.reason === r ? " on" : "", '" data-act="nt-reason" data-r="').concat(esc(r), '">').concat(esc(r), "</button>")).join(""), "</div>") : "", '\n    <div class="seg small" role="tablist"><button class="seg-b').concat(PAD.tab === "draw" ? " on" : "", '" data-act="nt-tab" data-t="draw" role="tab">').concat(I.pen).concat(wrong ? "Soru ve çözüm" : "Çizim", '</button><button class="seg-b').concat(PAD.tab === "text" ? " on" : "", '" data-act="nt-tab" data-t="text" role="tab">').concat(I.text).concat(wrong ? "Not" : "Yazı", '</button></div>\n    <div id="nt-text" ').concat(PAD.tab === "text" ? "" : "hidden", '><textarea id="nt-body" class="nt-body" maxlength="20000" placeholder="').concat(wrong ? "Doğru çözüm, dikkat etmen gereken nokta…" : "Yazmaya başla…", '">').concat(esc(n.body), '</textarea></div>\n    <div id="nt-draw" ').concat(PAD.tab === "draw" ? "" : "hidden", '>\n      <div class="pad-tools" role="toolbar" aria-label="Kalem araçları">\n        <button class="pt').concat(PAD.tool === "pen" ? " on" : "", '" data-act="pt-tool" data-t="pen" aria-label="Kalem">').concat(I.pen, '</button>\n        <button class="pt').concat(PAD.tool === "mark" ? " on" : "", '" data-act="pt-tool" data-t="mark" aria-label="Fosforlu kalem">').concat(I.marker, '</button>\n        <button class="pt').concat(PAD.tool === "erase" ? " on" : "", '" data-act="pt-tool" data-t="erase" aria-label="Silgi">').concat(I.eraser, '</button>\n        <span class="pt-sep"></span>\n        ').concat((PAD.tool === "mark" ? MARKS : INKS).map((c, i) => '<button class="pt-c'.concat((PAD.tool === "mark" ? PAD.mark : PAD.ink) === i ? " on" : "", '" data-act="pt-color" data-i="').concat(i, '" style="--k:').concat(c, '" aria-label="Renk ').concat(i + 1, '"></button>')).join(""), '\n        <span class="pt-sep"></span>\n        ').concat([0, 1, 2].map((i) => '<button class="pt-s'.concat(PAD.size === i ? " on" : "", '" data-act="pt-size" data-i="').concat(i, '" aria-label="').concat(["İnce", "Orta", "Kalın"][i], '"><span style="--d:').concat(4 + i * 4, 'px"></span></button>')).join(""), '\n        <span class="pt-sep"></span>\n        <button class="pt" data-act="pt-undo" aria-label="Geri al">').concat(I.undo, '</button>\n        <button class="pt" data-act="pt-redo" aria-label="Yinele">').concat(I.redo, '</button>\n        <button class="pt').concat(PAD.finger ? " on" : "", '" data-act="pt-finger" aria-label="').concat(PAD.finger ? "Parmakla çizim açık" : "Parmakla kaydırma", '" title="').concat(PAD.finger ? "Parmakla çiz" : "Parmakla kaydır", '">').concat(I.hand, "</button>\n      </div>\n      ").concat(wrong && !n.image_path ? '<div class="row"><button class="btn" data-act="wr-photo">Sorunun fotoğrafını ekle</button></div>' : "", '\n      <div class="pages" id="pages">').concat(Array.from({ length: n.pages }, (_, i) => '<div class="page paper-'.concat(esc(n.paper), '" data-pg="').concat(i, '"><canvas></canvas></div>')).join(""), '</div>\n      <div class="row center"><button class="btn sm" data-act="pt-page">Sayfa ekle</button><span class="hint">').concat(n.pages, "/20 sayfa</span></div>\n    </div>\n    ").concat(wrong ? '<div class="wr-foot"><p class="hint">'.concat(n.status === "learned" ? "Bu soruyu öğrendin." : "Kebelek bu soruyu " + (n.review_at ? n.review_at <= dayKey() ? "bugün" : fmtDay(fromKey(n.review_at)) : "yarın") + " yeniden soracak.", "</p></div>") : "", "\n  </div>");
 }
 noteView.after = () => {
   padMount();
@@ -310,7 +346,8 @@ function ntOpen(id) {
       return;
     }
     let n = NT.full && NT.full[id];
-    try {
+    if (isGuest()) n = NT.queue()[id] || n;
+    else try {
       const { data, error } = yield Cloud.sb.from("notes").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
       const q = NT.queue();
@@ -336,6 +373,10 @@ function ntAttachPhoto(file) {
   return __async(this, null, function* () {
     const n = NT.cur;
     if (!n) return;
+    if (!Cloud.uid) {
+      toast("Fotoğraf eklemek için hesap gerekiyor. Soruyu yazabilir ya da çizebilirsin.");
+      return;
+    }
     NT.state = "Fotoğraf yükleniyor…";
     ntPaintState();
     try {
@@ -568,8 +609,8 @@ reviewView.after = () => __async(this, null, function* () {
   }));
   const pe = $("#rv-page"), meta = RV.list && RV.list[RV.i];
   if (!pe || !meta) return;
-  let n = NT.full && NT.full[meta.id];
-  if (!n) {
+  let n = isGuest() ? NT.queue()[meta.id] : NT.full && NT.full[meta.id];
+  if (!n && Cloud.uid) {
     try {
       const { data } = yield Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
       n = data;
@@ -601,8 +642,8 @@ function rvAnswer(ok) {
   return __async(this, null, function* () {
     const meta = RV.list[RV.i];
     if (!meta) return;
-    let n = NT.full && NT.full[meta.id];
-    if (!n) {
+    let n = isGuest() ? NT.queue()[meta.id] : NT.full && NT.full[meta.id];
+    if (!n && Cloud.uid) {
       try {
         const { data } = yield Cloud.sb.from("notes").select("*").eq("id", meta.id).maybeSingle();
         n = data;
@@ -784,7 +825,8 @@ Object.assign(ACT, {
       }
       if (k === "del") {
         const q = NT.queue();
-        q[n.id] = { id: n.id, _del: true };
+        if (isGuest()) delete q[n.id];
+        else q[n.id] = { id: n.id, _del: true };
         NT.setQueue(q);
         NT.list = (NT.list || []).filter((x) => x.id !== n.id);
         if (NT.full) delete NT.full[n.id];

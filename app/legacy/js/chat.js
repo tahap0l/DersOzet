@@ -22,6 +22,7 @@ var __async = (__this, __arguments, generator) => {
 };
 const CH_PHOTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>';
 const CH = { msgs: null, img: null, busy: false, ctrl: null, think: false, photos: /* @__PURE__ */ new Map() };
+const chHint = () => !isTeacher() && !!DB.d.ai.hint;
 function chCanSave(i) {
   const u = CH.msgs[i - 1];
   return !!(Cloud.uid && u && u.role === "user" && (u.thumb || CH.photos.has(CH.msgs[i].at)));
@@ -147,7 +148,7 @@ function chImage(file) {
 function chSystem() {
   const p = DB.d.profile, tops = typeof todayTopics === "function" ? todayTopics() : [];
   const tr = TRACKS[p.track] ? TRACKS[p.track].name : p.track;
-  return "Sen Mürek'sin: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.\nKurallar:\n- Her zaman Türkçe yaz. Sade, sıcak ve net ol; gereksiz uzatma.\n- Soru çözerken önce sorunun hangi ders ve konudan olduğunu bir cümleyle söyle, sonra çözümü numaralı adımlarla yaz, en sonda \"Cevap:\" satırında sonucu ver (şıklı soruysa şıkkı da yaz).\n- Konu anlatırken kısa paragraflar ve maddeler kullan, mutlaka bir örnek ver.\n- Formülleri düz metinle yaz (örnek: a^2 + b^2 = c^2, √x, x/y). LaTeX kullanma.\n- Fotoğraftaki yazıyı okuyamıyorsan ya da bir bilgiden emin değilsen bunu açıkça söyle; uydurma.\n- Ders dışı konulara kısa cevap ver ve nazikçe derslere dön.\n".concat(isTeacher() ? "Bu kullanıcı öğrenci değil, dershanede ".concat(p.branch ? p.branch + " hocası" : "hoca", ": ").concat(firstName(p.name) || "", " Hoca. Ona meslektaşın gibi konuş; soru çözümü, örnek soru hazırlama, konu anlatım fikri ve sınıf yönetiminde yardım et. Öğrencilere uygun soru isterse zorluk seviyesini ve cevap anahtarını da ver.") : "Öğrenci: ".concat(firstName(p.name) || "öğrenci").concat(p.grade ? ", " + gradeName(p.grade) : "", ", alan: ").concat(tr, ", YKS'ye ").concat(daysLeft(), " gün var").concat(p.goal && p.goal.dept ? ", hedefi: " + (p.goal.school ? p.goal.school + " " : "") + p.goal.dept : "", ".\n").concat(tops.length ? "Bugünkü konuları: " + tops.map((t) => t.subject + " - " + t.name).join(", ") + "." : "Bugün programında konu yok."));
+  return "Sen Kebelek'sin: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.\nKurallar:\n- Her zaman Türkçe yaz. Sade, sıcak ve net ol; gereksiz uzatma.\n- Soru çözerken önce sorunun hangi ders ve konudan olduğunu bir cümleyle söyle, sonra çözümü numaralı adımlarla yaz, en sonda \"Cevap:\" satırında sonucu ver (şıklı soruysa şıkkı da yaz).\n- Konu anlatırken kısa paragraflar ve maddeler kullan, mutlaka bir örnek ver.\n- Formülleri düz metinle yaz (örnek: a^2 + b^2 = c^2, √x, x/y). LaTeX kullanma.\n- Fotoğraftaki yazıyı okuyamıyorsan ya da bir bilgiden emin değilsen bunu açıkça söyle; uydurma.\n- Ders dışı konulara kısa cevap ver ve nazikçe derslere dön.\n".concat(chHint() ? '- ÖNEMLİ: Öğrenci çözümü hemen görmek istemiyor, kendisi bulmak istiyor. Soru sorduğunda cevabı ve tam çözümü VERME. Konuyu söyle, yalnız ilk adım için tek bir ipucu ver ve onu düşündürecek kısa bir soru sor. Cevabına göre doğruysa sıradaki adıma geç, yanlışsa nerede hata yaptığını göster. Öğrenci "çözümü göster" derse ya da iki kez takılırsa bütün çözümü yaz.\n' : "").concat(isTeacher() ? "Bu kullanıcı öğrenci değil, dershanede ".concat(p.branch ? p.branch + " hocası" : "hoca", ": ").concat(firstName(p.name) || "", " Hoca. Ona meslektaşın gibi konuş; soru çözümü, örnek soru hazırlama, konu anlatım fikri ve sınıf yönetiminde yardım et. Öğrencilere uygun soru isterse zorluk seviyesini ve cevap anahtarını da ver.") : "Öğrenci: ".concat(firstName(p.name) || "öğrenci").concat(p.grade ? ", " + gradeName(p.grade) : "", ", alan: ").concat(tr, ", YKS'ye ").concat(daysLeft(), " gün var").concat(p.goal && p.goal.dept ? ", hedefi: " + (p.goal.school ? p.goal.school + " " : "") + p.goal.dept : "", ".\n").concat(tops.length ? "Bugünkü konuları: " + tops.map((t) => t.subject + " - " + t.name).join(", ") + "." : "Bugün programında konu yok."));
 }
 function chSuggestions() {
   const tops = typeof todayTopics === "function" ? todayTopics() : [];
@@ -166,12 +167,12 @@ function chSuggestions() {
 function chMsgHTML(m, i) {
   if (m.role === "user") return '<div class="ch-msg user">'.concat(m.thumb ? '<img class="ch-thumb" src="'.concat(m.thumb, '" alt="Gönderdiğin fotoğraf">') : m.hadImg ? '<span class="hint">[fotoğraf]</span>' : "").concat(m.text ? "<p>".concat(esc(m.text), "</p>") : "", "</div>");
   const body = m.err ? '<p class="err">'.concat(esc(m.err), "</p>").concat(m.retry ? '<button class="link sm" data-act="ch-retry">Tekrar dene</button>' : "") : m.text ? mdLite(m.text) : '<p class="ch-wait"><span class="spinner" aria-hidden="true"></span>'.concat(m.thinking ? "Düşünüyor…" : "Yazıyor…", "</p>");
-  return '<div class="ch-msg bot" data-i="'.concat(i, '"><div class="ch-av" aria-hidden="true">').concat(mascotSVG(m.pending ? "think" : "ok", 30), '</div><div class="ch-b">').concat(body).concat(!m.pending && m.text ? '<div class="ch-acts"><button class="link sm" data-act="ch-copy" data-i="'.concat(i, '">Kopyala</button>').concat(chCanSave(i) ? m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : '<button class="link sm" data-act="ch-wrong" data-i="'.concat(i, '">Yanlış defterime ekle</button>') : "", "</div>") : "", "</div></div>");
+  return '<div class="ch-msg bot" data-i="'.concat(i, '"><div class="ch-av" aria-hidden="true">').concat(mascotSVG(m.pending ? "think" : "ok", 30), '</div><div class="ch-b">').concat(body).concat(!m.pending && m.text ? '<div class="ch-acts">'.concat(chHint() && i === CH.msgs.length - 1 ? '<button class="link sm" data-act="ch-full">Çözümü göster</button>' : "", '<button class="link sm" data-act="ch-copy" data-i="').concat(i, '">Kopyala</button>').concat(chCanSave(i) ? m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : '<button class="link sm" data-act="ch-wrong" data-i="'.concat(i, '">Yanlış defterime ekle</button>') : "", "</div>") : "", "</div></div>");
 }
 function askHTML() {
   chLoad();
   const empty = !CH.msgs.length;
-  return '<section class="ask">\n    <div class="ask-top"><span class="hint" id="ask-q">'.concat(esc(AI.quotaText()), "</span>").concat(empty ? "" : '<button class="link sm" data-act="ch-new">Yeni sohbet</button>', '</div>\n    <div class="ch-log" id="ch-log" aria-live="polite">').concat(empty ? '<div class="ch-empty">'.concat(mascotSVG("ok", 64), "<p><strong>Merhaba").concat(DB.d.profile.name ? " " + esc(firstName(DB.d.profile.name)) : "", '!</strong> Takıldığın soruyu yaz ya da fotoğrafını çek; adım adım çözelim. Konu anlatmamı da isteyebilirsin.</p>\n      <div class="ch-sugs">').concat(chSuggestions().map((s) => '<button class="fchip" data-act="ch-sug" data-t="'.concat(esc(s), '">').concat(esc(s), "</button>")).join(""), "</div></div>") : CH.msgs.map(chMsgHTML).join(""), '</div>\n    <form class="ch-form" id="ch-f">\n      <div class="ch-pic" id="ch-pic"').concat(CH.img ? "" : " hidden", ">").concat(CH.img ? '<img src="'.concat(CH.img.thumb, '" alt="Eklenen fotoğraf">') : "", '<button type="button" class="icon-btn sm" data-act="ch-pic-x" aria-label="Fotoğrafı kaldır">').concat(I.close, '</button></div>\n      <div class="ch-row">\n        <label class="icon-btn ch-cam" for="ch-file" title="Sorunun fotoğrafını ekle" aria-label="Sorunun fotoğrafını ekle">').concat(CH_PHOTO, '</label>\n        <input type="file" id="ch-file" accept="image/*" hidden>\n        <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu yaz ya da fotoğrafını ekle" aria-label="Sorun"></textarea>\n        <button class="btn primary ch-send" id="ch-send" aria-label="Gönder"').concat(CH.busy ? " disabled" : "", ">").concat(I.send, '</button>\n      </div>\n      <label class="ch-think" title="Daha yavaş ama matematik ve fen sorularında daha doğru"><input type="checkbox" id="ch-think"').concat(CH.think ? " checked" : "", "> Adım adım düşünerek çöz</label>\n    </form>\n  </section>");
+  return '<section class="ask">\n    <div class="ask-top"><span class="hint" id="ask-q">'.concat(esc(AI.quotaText()), "</span>").concat(empty ? "" : '<button class="link sm" data-act="ch-new">Yeni sohbet</button>', '</div>\n    <div class="ch-log" id="ch-log" aria-live="polite">').concat(empty ? '<div class="ch-empty">'.concat(mascotSVG("ok", 64), "<p><strong>Merhaba").concat(DB.d.profile.name ? " " + esc(firstName(DB.d.profile.name)) : "", '!</strong> Takıldığın soruyu yaz ya da fotoğrafını çek; adım adım çözelim. Konu anlatmamı da isteyebilirsin.</p>\n      <div class="ch-sugs">').concat(chSuggestions().map((s) => '<button class="fchip" data-act="ch-sug" data-t="'.concat(esc(s), '">').concat(esc(s), "</button>")).join(""), "</div></div>") : CH.msgs.map(chMsgHTML).join(""), '</div>\n    <form class="ch-form" id="ch-f">\n      <div class="ch-pic" id="ch-pic"').concat(CH.img ? "" : " hidden", ">").concat(CH.img ? '<img src="'.concat(CH.img.thumb, '" alt="Eklenen fotoğraf">') : "", '<button type="button" class="icon-btn sm" data-act="ch-pic-x" aria-label="Fotoğrafı kaldır">').concat(I.close, '</button></div>\n      <div class="ch-row">\n        <label class="icon-btn ch-cam" for="ch-file" title="Sorunun fotoğrafını ekle" aria-label="Sorunun fotoğrafını ekle">').concat(CH_PHOTO, '</label>\n        <input type="file" id="ch-file" accept="image/*" hidden>\n        <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu buraya yaz" aria-label="Sorun"></textarea>\n        <button class="btn primary ch-send" id="ch-send" aria-label="Gönder"').concat(CH.busy ? " disabled" : "", ">").concat(I.send, '</button>\n      </div>\n      <div class="ch-opts"><label class="ch-think" title="Daha yavaş ama matematik ve fen sorularında daha doğru"><input type="checkbox" id="ch-think"').concat(CH.think ? " checked" : "", "> Adım adım düşün</label>").concat(isTeacher() ? "" : '\n      <label class="ch-think" title="Cevabı hemen söylemez, seni sorularla çözüme götürür"><input type="checkbox" id="ch-hint"'.concat(chHint() ? " checked" : "", "> Önce ipucu ver</label>"), "</div>\n    </form>\n  </section>");
 }
 function chPaintLog(scroll) {
   const log = $("#ch-log");
@@ -181,6 +182,13 @@ function chPaintLog(scroll) {
   if (top && !$('[data-act="ch-new"]', top)) top.insertAdjacentHTML("beforeend", '<button class="link sm" data-act="ch-new">Yeni sohbet</button>');
   if (scroll !== false) chScroll();
 }
+document.addEventListener("change", (e) => {
+  if (e.target.id === "ch-hint") {
+    DB.d.ai.hint = e.target.checked;
+    DB.save();
+  }
+});
+ACT["ch-full"] = () => chSend("Çözümü göster, bütün adımlarıyla anlat.");
 function chScroll() {
   const last = $("#ch-log .ch-msg:last-child");
   if (last) last.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -200,7 +208,7 @@ function chSend(text) {
     const img = CH.img;
     if (!text && !img) return;
     if (!AI.ready()) {
-      toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
+      aiNeed();
       return;
     }
     if (img && DB.d.ai.engine !== "bulut") {
@@ -392,7 +400,7 @@ function chToWrong(i) {
       const blob = yield (yield fetch(data)).blob();
       const sol = texLite(bot.text).trim(), g = guessTask(sol.slice(0, 300) + " " + (u.text || ""));
       const m = libraryMatch([{ text: sol.split("\n")[0].slice(0, 200), subject: g.subject }], libIndex()).tasks[0] || {};
-      const n = newNote("wrong", { title: "Mürek'in çözdüğü soru", subject: m.subject || g.subject || "", topic: m.topic || "", body: ("Mürek'in çözümü:\n" + sol).slice(0, 2e4), paper: "plain" });
+      const n = newNote("wrong", { title: "Kebelek'in çözdüğü soru", subject: m.subject || g.subject || "", topic: m.topic || "", body: ("Kebelek'in çözümü:\n" + sol).slice(0, 2e4), paper: "plain" });
       const path = Cloud.uid + "/" + n.id + "-" + Date.now().toString(36) + ".jpg";
       const { error } = yield Cloud.sb.storage.from("notes").upload(path, blob, { contentType: "image/jpeg", upsert: true });
       if (error) throw error;
@@ -414,7 +422,7 @@ function chQuickSolve(file) {
   return __async(this, null, function* () {
     if (!file) return;
     if (!Cloud.uid) {
-      toast("Fotoğraflı soru için hesabına giriş yap.");
+      aiNeed();
       return;
     }
     if (DB.d.ai.engine !== "bulut") {

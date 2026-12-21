@@ -1,0 +1,191 @@
+/* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
+ *
+ * menu.js: gezinme.
+ *  - Telefonda altta 4 sayfa ve "Menü" durur; hangi 4 sayfanın duracağını kullanıcı seçer.
+ *  - Bilgisayarda solda gruplanmış liste vardır.
+ *  - Menü penceresinde bütün sayfalar ve tek arama kutusu bulunur: sayfalar, konu özetleri, deneyler,
+ *    soru konuları ve notlar aynı yerden aranır (bilgisayarda Ctrl+K).
+ */
+'use strict';
+
+Object.assign(I, {
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
+  quiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m7.5 9 1.3 1.3L11 8M13.5 9h3M7.5 15l1.3 1.3L11 14M13.5 15h3"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>',
+  knight: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M8 20c0-4 2-5 3.5-7.5L9 12l-2 1.5L5.5 11 9 6.5C10 5 11.5 4 13.5 4c3 0 5 2.5 5 6v10"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 15 4-4 3 3 5-6"/></svg>',
+  cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3.5" width="12" height="14" rx="2.5"/><path d="M4.5 8v10a2.5 2.5 0 0 0 2.5 2.5h8"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
+});
+
+/* g: öğrencinin grubu, t: hocanın grubu, k: aramada tanınan başka sözcükler */
+const NAV = [
+  { id: 'bugun', label: 'Bugün', icon: I.sun, g: 'gun', t: 'sinif', k: 'ana sayfa anasayfa bugünkü görevler seri hava' },
+  { id: 'program', label: 'Program', icon: I.cal, g: 'gun', t: 'ben', k: 'haftalık plan excel görev takvim' },
+  { id: 'odak', label: 'Odak', icon: I.timer, g: 'gun', t: 'ders', k: 'pomodoro sayaç kronometre mola süre' },
+  { id: 'ilerleme', label: 'İlerleme', icon: I.chart, g: 'gun', t: 'ben', k: 'istatistik grafik konu takibi' },
+  { id: 'test', label: 'Soru çöz', kisa: 'Soru', icon: I.quiz, g: 'calis', t: 'ders', k: 'test soru bankası günün beş sorusu' },
+  { id: 'defter', label: 'Defter', icon: I.notebook, g: 'calis', t: 'ben', k: 'not notlar çizim' },
+  { id: 'kitaplik', label: 'Kitaplık', icon: I.book, g: 'calis', t: 'ders', k: 'konu özetleri özet konu anlatımı' },
+  { id: 'lab', label: 'Laboratuvar', kisa: 'Lab', icon: I.flask, g: 'calis', t: 'ders', k: 'deney deneyler animasyon 3b model simülasyon' },
+  { id: 'asistan', label: 'Asistan', icon: I.spark, g: 'calis', t: 'ders', k: 'yapay zeka kebelek soru sor fotoğraf' },
+  { id: 'odalar', label: 'Odalar', icon: I.rooms, g: 'birlikte', t: 'sinif', k: 'çalışma odası arkadaş görüntülü sesli ders' },
+  { id: 'yaris', label: 'Yarış', icon: I.bolt, g: 'birlikte', t: 'ben', k: 'günün sorusu düello sıralama' },
+  { id: 'satranc', label: 'Satranç', icon: I.knight, g: 'birlikte', t: 'ben', k: 'oyun bulmaca' },
+  { id: 'dershane', label: 'Dershane', icon: I.school, g: 'birlikte', t: 'sinif', k: 'sınıf hoca kod okul kurs' },
+  { id: 'medya', label: 'Müzik ve video', kisa: 'Müzik', icon: I.music, g: 'diger', t: 'diger', k: 'youtube spotify şarkı' },
+  { id: 'admin', label: 'Yönetici', icon: I.shield, g: 'diger', t: 'diger', admin: true },
+  { id: 'profil', label: 'Profil', icon: I.user, g: 'diger', t: 'diger', k: 'hesap ayarlar şifre tema renk koyu bildirim yedek çıkış' }
+];
+const NAV_G = { student: [['gun', 'Her gün'], ['calis', 'Çalış'], ['birlikte', 'Birlikte'], ['diger', 'Diğer']],
+  teacher: [['sinif', 'Sınıfın'], ['ders', 'Derste kullan'], ['ben', 'Kendin için'], ['diger', 'Diğer']] };
+const NAV_BAR = { student: ['bugun', 'program', 'test', 'odalar'], teacher: ['bugun', 'dershane', 'odalar', 'lab'] };
+/* ayrı sekmesi olmayan ama aranabilen sayfalar: ad, adres, simge, açıklama, arama sözcükleri */
+const NAV_MORE = [
+  ['Yanlış defteri', '#/yanlis', I.pen, 'Defter', 'yanlışlarım tekrar hata'],
+  ['Bilgi kartları', '#/kartlar', I.cards, 'Defter', 'kart ezber flashcard tekrar'],
+  ['Günün sorusu', '#/yaris/gunun', I.bolt, 'Yarış', 'günlük soru'],
+  ['Kebelek\'e sor', '#/asistan/sor', I.spark, 'Asistan', 'yapay zeka sohbet fotoğraf çözüm chat'],
+  ['Program oluştur', '#/asistan/plan', I.cal, 'Asistan', 'plan yap çalışma planı'],
+  ['Özet çıkar', '#/asistan/ozet', I.book, 'Asistan', 'konu özeti yeni özet'],
+  ['Yapay zekâ ayarları', '#/asistan/ayar', I.gear, 'Asistan', 'model ollama internetsiz'],
+  ['Deneme netlerin', '#/ilerleme/deneme', I.chart, 'İlerleme', 'net deneme sınav gir'],
+  ['Konu takibi', '#/ilerleme/konular', I.target, 'İlerleme', 'konular tyt ayt müfredat biten'],
+  ['Puan hesaplama', '#/ilerleme/puan', I.target, 'İlerleme', 'yks puanı tahmin hesapla obp'],
+  ['Haftalık sıralama', '#/ilerleme/siralama', I.medal, 'İlerleme', 'arkadaş liderlik'],
+  ['Mini oyunlar', '#/oyun', I.play, 'Yarış', 'oyun mola'],
+  ['Harita oyunu', '#/oyun/harita', I.play, 'Mini oyunlar', 'il iller türkiye şehir'],
+  ['Hızlı okuma', '#/oyun/hiz', I.play, 'Mini oyunlar', 'paragraf okuma hızı'],
+  ['Satranç bulmacaları', '#/satranc/bulmaca', I.knight, 'Satranç', 'mat'],
+  ['Satranç dersleri', '#/satranc/ders', I.knight, 'Satranç', 'öğren kurallar'],
+  ['Ana ekrana ekle', '#/kur', I.phone, 'Profil', 'yükle uygulama indir kur telefon']
+];
+
+const navWide = () => matchMedia('(min-width: 900px)').matches;
+const navKind = () => isTeacher() ? 'teacher' : 'student';
+function navPages(){ return NAV.filter(t => ((t.id !== 'odalar' && t.id !== 'dershane') || Cloud.enabled) && (!t.admin || Cloud.isAdmin)); }
+function navBar(){
+  const all = navPages(), saved = DB.d.profile.bar, ok = id => all.some(t => t.id === id);
+  const ids = (Array.isArray(saved) && saved.length ? saved : NAV_BAR[navKind()]).filter(ok).slice(0, 4);
+  NAV_BAR[navKind()].concat(['bugun', 'program', 'odak', 'defter']).forEach(id => { if (ids.length < 4 && ok(id) && !ids.includes(id)) ids.push(id); });
+  return ids.map(id => all.find(t => t.id === id));
+}
+/* alt sayfalar hangi sekmeye ait */
+function navActive(){
+  const p = route.page;
+  return p === 'konu' ? 'kitaplik' : p === 'oda' ? 'odalar' : /^(yanlis|not|tekrar|kartlar)$/.test(p) ? 'defter' : p === 'oyun' ? 'yaris' : p === 'kur' ? 'profil' : p;
+}
+/* bekleyen iş sayısı: tekrar günü gelen yanlış ve kartlar, çözülmemiş günün sorusu */
+function navCount(id){
+  if (id === 'defter' && !isTeacher()) return (typeof NT !== 'undefined' ? NT.due().length : 0) + (typeof ktDueAll === 'function' ? ktDueAll() : 0);
+  if (id === 'yaris' && !isTeacher() && typeof QZ !== 'undefined' && QZ.st && !QZ.st.answered) return 1;
+  return 0;
+}
+const navBadge = id => { const n = navCount(id); return n ? `<b class="nav-n" aria-label="${n} bekliyor">${n > 99 ? '99+' : n}</b>` : ''; };
+const ODAK_B = '<span class="tab-b" id="tab-odak-b" hidden></span>';
+
+function renderNav(show){
+  const nav = $('#tabbar');
+  renderNav.on = !!show;
+  document.body.classList.toggle('has-nav', !!show);
+  if (!show){ nav.hidden = true; return; }
+  nav.hidden = false;
+  const on = navActive();
+  if (navWide()){
+    const p = DB.d.profile, top = nav.querySelector('.rail-list'), keep = top ? top.scrollTop : 0;
+    nav.innerHTML = `<a class="rail-brand" href="#/bugun" aria-label="Ders Özetim">${mascotSVG('ok', 34)}<span>Ders Özetim</span></a>
+      <button class="rail-find" data-act="menu-find">${I.search}<span>Ara</span><kbd>Ctrl K</kbd></button>
+      <div class="rail-list">${NAV_G[navKind()].map(([g, name]) => { const ts = navPages().filter(t => t[isTeacher() ? 't' : 'g'] === g && t.id !== 'profil'); return ts.length ? `<p class="rail-h">${name}</p>` + ts.map(t =>
+        `<a class="tab${on === t.id ? ' on' : ''}" href="#/${t.id}"${on === t.id ? ' aria-current="page"' : ''}>${t.icon}<span>${t.label}</span>${t.id === 'odak' ? ODAK_B : navBadge(t.id)}</a>`).join('') : ''; }).join('')}</div>
+      <a class="rail-me${on === 'profil' ? ' on' : ''}" href="${isGuest() ? '#/giris' : '#/profil'}"${on === 'profil' ? ' aria-current="page"' : ''}><span class="avatar">${esc((p.name || '?').charAt(0).toLocaleUpperCase('tr'))}</span><span><strong>${esc(p.name ? firstName(p.name) : 'Profil')}</strong><span>${isGuest() ? 'Giriş yap ya da hesap aç' : 'Profil ve ayarlar'}</span></span></a>`;
+    const list = nav.querySelector('.rail-list'); list.scrollTop = keep;
+    const cur = nav.querySelector('.tab.on'); if (cur && !keep && cur.offsetTop + cur.offsetHeight > list.clientHeight + list.offsetTop) list.scrollTop = cur.offsetTop - list.offsetTop - 80;
+    return;
+  }
+  const bar = navBar(), inBar = bar.some(t => t.id === on), odak = bar.some(t => t.id === 'odak');
+  const rest = navPages().filter(t => !bar.includes(t)).reduce((n, t) => n + navCount(t.id), 0);
+  nav.innerHTML = bar.map(t => `<a class="tab${on === t.id ? ' on' : ''}" href="#/${t.id}"${on === t.id ? ' aria-current="page"' : ''}>${t.icon}<span>${t.kisa || t.label}</span>${t.id === 'odak' ? ODAK_B : navBadge(t.id)}</a>`).join('')
+    + `<button class="tab${inBar ? '' : ' on'}" data-act="menu-open" aria-haspopup="dialog">${I.grid}<span>Menü</span>${odak ? '' : ODAK_B}${rest ? '<b class="nav-n dot" aria-hidden="true"></b>' : ''}</button>`;
+}
+matchMedia('(min-width: 900px)').addEventListener('change', () => { renderNav(renderNav.on); pmPaint(); swPaint(); });
+
+/* ---------- arama ---------- */
+let navIdx = null;
+function searchIndex(){
+  const out = [], add = (t, h, icon, s, k, w) => out.push({ t, h, icon, s, w, tw: stemWords(t), kw: stemWords((s || '') + ' ' + (k || '')) });
+  navPages().forEach(p => add(p.label, '#/' + p.id, p.icon, 'Sayfa', p.k, 3));
+  NAV_MORE.forEach(m => add(m[0], m[1], m[2], m[3], m[4], 3));
+  allTopics().forEach(t => add(t.name, '#/konu/' + encodeURIComponent(t.slug), I.book, (t.subject ? t.subject + ', ' : '') + 'konu özeti', '', 2));
+  if (typeof LAB !== 'undefined') LAB.sims.forEach(x => add(x.title, '#/lab/' + x.id, I.flask, x.subject + ', deney', (x.blurb || '') + (x.d3 ? ' 3b model' : ''), 2));
+  if (typeof tsTopics === 'function') tsTopics().forEach(x => add(x.topic, '#/test/' + encodeURIComponent(x.subject + '|' + x.topic), I.quiz, x.subject + ', soru çöz', '', 1));
+  if (typeof NT !== 'undefined') (NT.list || []).forEach(n => { const t = n.title || n.topic; if (t) add(t, '#/not/' + n.id, I.pen, n.kind === 'wrong' ? 'Yanlış defterin' : 'Notun', (n.subject || '') + ' ' + (n.topic || ''), 1); });
+  return out;
+}
+function searchAll(text){
+  const q = stemWords(text); if (!q.length) return [];
+  navIdx = navIdx || searchIndex();
+  const one = (x, a) => {
+    let best = 0;
+    x.tw.forEach((w, i) => { best = Math.max(best, w === a ? 10 : w.startsWith(a) ? 8 - Math.min(i, 2) : w.length >= 4 && a.startsWith(w) ? 6 : a.length >= 3 && w.includes(a) ? 3 : 0); });
+    if (best < 5) x.kw.forEach(w => { best = Math.max(best, w === a ? 5 : a.length >= 2 && w.startsWith(a) ? 4 : 0); });
+    return best;
+  };
+  return navIdx.map(x => { let s = 0; for (const a of q){ const v = one(x, a); if (!v) return null; s += v; } return { x, s: s / q.length + x.w * .6 - x.tw.length * .05 }; })
+    .filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 24).map(r => r.x);
+}
+const menuRow = x => `<li><a class="mn-r" href="${esc(x.h)}">${x.icon}<span><strong>${esc(x.t)}</strong><span>${esc(x.s || '')}</span></span></a></li>`;
+function menuResults(text){
+  const t = text.trim(), r = searchAll(t);
+  const ask = `<li><a class="mn-r" href="#/asistan/sor" data-act="menu-ask">${I.spark}<span><strong>Kebelek'e sor: ${esc(t.slice(0, 60))}</strong><span>Yapay zekâ cevaplar</span></span></a></li>
+    <li><a class="mn-r" href="#/asistan/ozet/${encodeURIComponent('|' + t)}">${I.book}<span><strong>Bu konunun özetini çıkar</strong><span>Yapay zekâ hazırlar</span></span></a></li>`;
+  return (r.length ? '' : `<p class="hint">“${esc(t)}” için hazır sonuç yok.</p>`) + `<ul class="mn-res">${r.map(menuRow).join('')}${r.length < 6 && t.length > 2 ? ask : ''}</ul>`;
+}
+function menuGroups(){
+  const on = navActive(), teach = isTeacher();
+  return NAV_G[navKind()].map(([g, name]) => { const ts = navPages().filter(t => t[teach ? 't' : 'g'] === g); return ts.length ? `<h3 class="mn-h">${name}</h3><div class="mn-grid">${ts.map(t =>
+    `<a class="mn-t${on === t.id ? ' on' : ''}" href="#/${t.id}"${on === t.id ? ' aria-current="page"' : ''}><span class="mn-i">${t.icon}${navBadge(t.id)}</span><span>${t.label}</span></a>`).join('')}</div>` : ''; }).join('')
+    + (navWide() ? '' : `<button class="link sm mn-edit" data-act="bar-edit">Alt çubuktaki sayfaları seç</button>`);
+}
+function menuSheet(find){
+  navIdx = null;
+  if (typeof tsLoad === 'function') tsLoad().then(() => { navIdx = null; }, () => {});
+  const box = openSheet(find && navWide() ? 'Ara' : 'Menü', `<div class="mn">
+    <div class="mn-q">${I.search}<input id="mn-q" class="input" type="search" placeholder="Sayfa, konu ya da deney ara" aria-label="Ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"${find ? ' autofocus' : ''}></div>
+    <div id="mn-b">${menuGroups()}</div></div>`);
+  const q = $('#mn-q', box), body = $('#mn-b', box);
+  q.addEventListener('input', () => { body.innerHTML = q.value.trim() ? menuResults(q.value) : menuGroups(); box.scrollTop = 0; });
+  box.addEventListener('keydown', e => {
+    const links = $$('.mn-r', body), i = links.indexOf(document.activeElement);
+    if (e.key === 'Enter' && e.target === q && links[0]){ e.preventDefault(); links[0].click(); }
+    else if (e.key === 'ArrowDown' && links.length){ e.preventDefault(); links[Math.min(links.length - 1, i + 1)].focus(); }
+    else if (e.key === 'ArrowUp' && i >= 0){ e.preventDefault(); if (i) links[i - 1].focus(); else q.focus(); }
+  });
+  // bulunduğun sayfaya dokununca adres değişmez, pencereyi elle kapat
+  box.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && !a.dataset.act && a.getAttribute('href') === location.hash) closeSheet(); });
+}
+function barSheet(){
+  let pick = navBar().map(t => t.id);
+  const box = openSheet('Alt çubuk', `<p class="hint">En çok kullandığın 4 sayfayı sırayla seç. Diğerleri Menü'de durur.</p><div class="mn-grid" id="be-g"></div>
+    <div class="row"><button class="btn primary" id="be-go">Kaydet</button><button class="btn" id="be-x">İlk hâline dön</button></div>`);
+  const paint = () => {
+    $('#be-g', box).innerHTML = navPages().map(t => { const n = pick.indexOf(t.id); return `<button class="mn-t${n < 0 ? '' : ' pick'}" data-b="${t.id}" aria-pressed="${n >= 0}"><span class="mn-i">${t.icon}${n < 0 ? '' : `<b class="nav-n">${n + 1}</b>`}</span><span>${t.label}</span></button>`; }).join('');
+    $('#be-go', box).disabled = pick.length !== 4;
+  };
+  $('#be-g', box).addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; const id = b.dataset.b;
+    if (pick.includes(id)) pick = pick.filter(x => x !== id); else if (pick.length < 4) pick.push(id); else { toast('4 sayfa seçili. Önce birini kaldır.'); return; }
+    paint(); const again = $(`[data-b="${id}"]`, box); if (again) again.focus({ preventScroll: true }); });
+  $('#be-go', box).addEventListener('click', () => { DB.d.profile.bar = pick; DB.save(); closeSheet(); render(); toast('Alt çubuk güncellendi'); });
+  $('#be-x', box).addEventListener('click', () => { delete DB.d.profile.bar; DB.save(); closeSheet(); render(); });
+  paint();
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && renderNav.on){ e.preventDefault(); menuSheet(true); }
+});
+Object.assign(ACT, {
+  'menu-open': () => menuSheet(false),
+  'menu-find': () => menuSheet(true),
+  'menu-ask': () => { ui.askDraft = ($('#mn-q') || {}).value || ''; go('#/asistan/sor'); closeSheet(); },
+  'bar-edit': () => barSheet()
+});

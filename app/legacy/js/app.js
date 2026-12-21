@@ -72,29 +72,6 @@ const I = {
   flask: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5.2L5.3 17.6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.7-2.9l-5.2-8.9V3.5"/><path d="M7.6 14.5h8.8"/></svg>',
   spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></svg>'
 };
-const TABS = [
-  { id: "bugun", label: "Bugün", icon: I.sun },
-  { id: "program", label: "Program", icon: I.cal },
-  { id: "odalar", label: "Odalar", icon: I.rooms },
-  { id: "yaris", label: "Yarış", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/></svg>', rail: true },
-  { id: "satranc", label: "Satranç", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M8 20c0-4 2-5 3.5-7.5L9 12l-2 1.5L5.5 11 9 6.5C10 5 11.5 4 13.5 4c3 0 5 2.5 5 6v10"/></svg>' },
-  { id: "odak", label: "Odak", icon: I.timer },
-  { id: "ilerleme", label: "İlerleme", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 15 4-4 3 3 5-6"/></svg>' },
-  { id: "defter", label: "Defter", icon: I.notebook },
-  { id: "kitaplik", label: "Kitaplık", icon: I.book, rail: true },
-  { id: "asistan", label: "Asistan", icon: I.spark, rail: true },
-  { id: "lab", label: "Laboratuvar", icon: I.flask, rail: true },
-  { id: "dershane", label: "Dershane", icon: I.school, rail: true },
-  { id: "medya", label: "Müzik ve video", icon: I.music, rail: true },
-  { id: "admin", label: "Yönetici", icon: I.shield, rail: true, admin: true },
-  { id: "profil", label: "Profil", icon: I.user }
-];
-const TEACHER_ORDER = ["bugun", "dershane", "odalar", "satranc", "yaris", "odak", "lab", "kitaplik", "asistan", "program", "defter", "medya", "admin", "profil"];
-const TEACHER_BAR = ["bugun", "dershane", "odalar", "satranc", "odak", "lab", "profil"];
-function tabsFor() {
-  if (!isTeacher()) return TABS;
-  return TEACHER_ORDER.map((id) => TABS.find((t) => t.id === id)).filter(Boolean).map((t) => Object.assign({}, t, { rail: !TEACHER_BAR.includes(t.id) }, t.id === "lab" ? { label: matchMedia("(min-width: 900px)").matches ? "Laboratuvar" : "Araçlar" } : {}));
-}
 let route = { page: "bugun", arg: "" };
 const ui = { week: thisWeek(), day: null, libQ: "", libS: "", plan: null, planDraft: null, busy: false, busyText: "" };
 function parseRoute() {
@@ -184,6 +161,7 @@ function weatherNote() {
   const doy = Math.floor((Date.now() - new Date((/* @__PURE__ */ new Date()).getFullYear(), 0, 0)) / 864e5);
   return '<aside class="note" aria-label="Günün havası">\n    <p class="note-top"><span>'.concat(esc(c.name), ", ").concat(w.temp, "° ").concat(esc(info.name.toLocaleLowerCase("tr")), '</span><span class="note-sub">').concat(w.min, "° / ").concat(w.max, "°").concat(w.rain != null ? ", yağış %" + w.rain : "", '</span></p>\n    <p class="note-line">').concat(esc(info.lines[doy % info.lines.length]), "</p></aside>");
 }
+const needLogin = (text) => emptyBlock("Bunun için hesap gerekiyor", text, '<button class="btn primary" data-act="need-login">Giriş yap ya da hesap aç</button>');
 function emptyBlock(title, text, actions) {
   return '<div class="empty"><h2>'.concat(title, "</h2><p>").concat(text, "</p>").concat(actions ? '<div class="row">'.concat(actions, "</div>") : "", "</div>");
 }
@@ -201,12 +179,32 @@ function todayView() {
   const noProg = !(w && w.tasks.length), motto = mottoFor({ allDone, streak: st.cur, left });
   const ins = Cloud.enabled ? installBanner() : "";
   const goalMin = p.dailyFocus || 120, wp = weekProgress(wk), g = p.goal || {};
-  return '\n  <header class="top"><p class="top-date">'.concat(DAYS[di], ", ").concat(fmtDay(/* @__PURE__ */ new Date()), '</p><a class="avatar" href="#/profil" aria-label="Profil">').concat(esc((p.name || "?").charAt(0).toLocaleUpperCase("tr")), '</a></header>\n  <section class="hero').concat(allDone ? " all-done" : "", '">\n    <h1 class="greet">').concat(hi).concat(p.name ? ", " + esc(firstName(p.name)) : "", '.</h1>\n    <p class="lede">YKS\'ye <strong class="count">').concat(left, " gün</strong> kaldı. ").concat(taskLine, "</p>\n    ").concat(g.dept ? '<p class="goal-line">'.concat(I.target, "<span>Hedefin: <strong>").concat(g.school ? esc(g.school) + ", " : "").concat(esc(g.dept), "</strong></span></p>") : "", '\n    <div class="pills">\n      <span class="pill').concat(st.today ? " on" : "", '">').concat(I.flame, "<span><strong>").concat(st.cur, '</strong> günlük seri</span></span>\n      <span class="pill').concat(fm >= goalMin ? " on" : "", '">').concat(I.timer, "<span><strong>").concat(fm, "</strong>/").concat(goalMin, " dk odak</span></span>\n      ").concat(wp ? '<a class="pill" href="#/program" data-act="to-overview">'.concat(I.cal, "<span>Hafta <strong>%").concat(wp.pct, "</strong></span></a>") : "", "\n      ").concat(typeof progressPill === "function" ? progressPill() : "", "\n    </div>\n    ").concat(noProg ? "" : '<p class="motto">'.concat(motto, "</p>"), "\n  </section>\n  ").concat(mascotCard(noProg ? [Object.assign(document.createElement("textarea"), { innerHTML: motto }).value] : null), "\n  ").concat(typeof pushBanner === "function" ? pushBanner() : "", "\n  ").concat(ins, "\n  ").concat(p.why ? '<aside class="why"><p class="why-h">Neden çalışıyorum?</p><p class="why-t">'.concat(esc(p.why), "</p></aside>") : "", "\n  ").concat(ins && !DB.d.profile.city ? "" : weatherNote(), '\n  <section class="block">\n    <div class="block-head"><h2>Bugünkü görevler</h2>').concat(ts.length ? '<a href="#/program">Tüm hafta</a>' : "", "</div>\n    ").concat(ts.length ? '<ul class="tasks">'.concat(ts.map((t) => taskRow(wk, t)).join(""), "</ul>") : w && w.tasks.length ? '<p class="hint">Bugün dinlenme günü olabilir. İstersen bir görev ekle.</p><div class="row"><button class="btn" data-act="add">Görev ekle</button></div>' : emptyBlock(
+  const running = DB.d.timer.running, last = g.dept ? '<p class="goal-line">'.concat(I.target, "<span>Hedefin: <strong>").concat(g.school ? esc(g.school) + ", " : "").concat(esc(g.dept), "</strong></span></p>") : "";
+  return '<div class="home2"><div class="h-main">\n  '.concat(homeTop(), '\n  <section class="hero').concat(allDone ? " all-done" : "", '">\n    <h1 class="greet">').concat(hi).concat(p.name ? ", " + esc(firstName(p.name)) : "", '.</h1>\n    <p class="lede">YKS\'ye <strong class="count">').concat(left, " gün</strong> kaldı. ").concat(taskLine, "</p>\n    ").concat(last, '\n    <div class="pills">\n      <span class="pill').concat(st.today ? " on" : "", '">').concat(I.flame, "<span><strong>").concat(st.cur, '</strong> günlük seri</span></span>\n      <span class="pill').concat(fm >= goalMin ? " on" : "", '">').concat(I.timer, "<span><strong>").concat(fm, "</strong>/").concat(goalMin, " dk odak</span></span>\n      ").concat(wp ? '<a class="pill" href="#/program" data-act="to-overview">'.concat(I.cal, "<span>Hafta <strong>%").concat(wp.pct, "</strong></span></a>") : "", "\n      ").concat(typeof progressPill === "function" ? progressPill() : "", "\n    </div>\n    ").concat(noProg ? "" : '<p class="motto">'.concat(motto, "</p>"), "\n  </section>\n  ").concat(running ? '<a class="focus-cta" href="#/odak"><span class="fc-ic">'.concat(I.timer, "</span><span><strong>Odak sürüyor: ").concat(pmFmt(pmLeft()), '</strong><span>Sayaca dönmek için dokun.</span></span><span class="fc-go">').concat(I.next, "</span></a>") : "", "\n  ").concat(quickHTML(), "\n  ").concat(mascotCard(noProg ? [Object.assign(document.createElement("textarea"), { innerHTML: motto }).value] : null), '\n  <section class="block">\n    <div class="block-head"><h2>Bugünkü görevler</h2>').concat(ts.length ? '<a href="#/program">Tüm hafta</a>' : "", "</div>\n    ").concat(ts.length ? '<ul class="tasks">'.concat(ts.map((t) => taskRow(wk, t)).join(""), "</ul>") : w && w.tasks.length ? '<p class="hint">Bugün dinlenme günü olabilir. İstersen bir görev ekle.</p><div class="row"><button class="btn" data-act="add">Görev ekle</button></div>' : emptyBlock(
     "Haftanı birlikte kuralım",
     "Koçunun gönderdiği Excel programını yükle, kendi görevlerini yaz ya da sana göre bir plan oluşturalım.",
     '<button class="btn primary" data-act="upload">Excel yükle</button><a class="btn" href="#/asistan/plan">Plan oluştur</a><button class="btn" data-act="add">Görev yaz</button>'
-  ), "\n  </section>\n  ").concat(typeof qzTodayCard === "function" ? qzTodayCard() : "", "\n  ").concat(typeof ktTodayCard === "function" ? ktTodayCard() : "", '\n  <a class="focus-cta" href="#/odak"><span class="fc-ic">').concat(I.timer, "</span><span><strong>").concat(DB.d.timer.running ? "Odak sürüyor: " + pmFmt(pmLeft()) : "Odaklanmaya hazır mısın?", "</strong><span>").concat(DB.d.focus.focus, " dakika çalış, ").concat(DB.d.focus.brk, ' dakika mola.</span></span><span class="fc-go">').concat(I.next, "</span></a>");
+  ), '\n  </section>\n  </div><div class="h-side">\n  ').concat(yksNote(), "\n  ").concat(typeof tsTodayCard === "function" ? tsTodayCard() : "", "\n  ").concat(typeof qzTodayCard === "function" ? qzTodayCard() : "", "\n  ").concat(typeof ktTodayCard === "function" ? ktTodayCard() : "", "\n  ").concat(ins && !DB.d.profile.city ? "" : weatherNote(), "\n  ").concat(p.why ? '<aside class="why"><p class="why-h">Neden çalışıyorum?</p><p class="why-t">'.concat(esc(p.why), "</p></aside>") : "", "\n  ").concat(typeof pushBanner === "function" ? pushBanner() : "", "\n  ").concat(ins, "\n  ").concat(guestCard(), "\n  </div></div>");
 }
+const homeTop = () => '<header class="top"><p class="top-date">'.concat(DAYS[todayIdx()], ", ").concat(fmtDay(/* @__PURE__ */ new Date()), '</p><span class="top-a"><button class="icon-btn" data-act="menu-find" aria-label="Ara">').concat(I.search, '</button><a class="avatar" href="#/profil" aria-label="Profil">').concat(esc((DB.d.profile.name || "?").charAt(0).toLocaleUpperCase("tr")), "</a></span></header>");
+function quickHTML() {
+  const n = typeof LAB !== "undefined" ? LAB.sims.length : 0;
+  return '<nav class="quick" aria-label="Kısayollar">'.concat([["#/test", I.quiz, "Soru çöz", "Günün 5 sorusu", "#F8E28F"], ["#/odak", I.timer, "Odaklan", DB.d.focus.focus + " dakika", "#D8CBFF"], ["#/lab", I.flask, "Deney yap", n + " deney", "#AEE5D9"], ["#/asistan/sor", I.spark, "Kebelek", "Soru sor, fotoğraf çek", "#F6C4DA"]].map(([h, ic, t, s, c]) => '<a href="'.concat(h, '" style="--c:').concat(c, '"><span class="qk-i">').concat(ic, "</span><strong>").concat(t, '</strong><span class="qk-s">').concat(s, "</span></a>")).join(""), "</nav>");
+}
+const YKS_CAL = [
+  ["2027-01-14", "2027-02-03", "YKS başvuruları 4 Şubat'ta başlıyor", "Son gün 2 Mart. Başvuru ÖSYM'nin sitesinden ya da okulundan yapılır."],
+  ["2027-02-04", "2027-03-02", "YKS başvuruları açık", "Son gün 2 Mart Salı. Başvurunu yapıp ücretini yatırmayı unutma.", 1],
+  ["2027-03-15", "2027-03-18", "YKS geç başvuru günleri", "16-18 Mart. Başvuruyu kaçırdıysan son şansın bu.", 1],
+  ["2027-06-07", "2027-06-18", "Sınav yaklaştı", "Sınava giriş belgeni ÖSYM'nin sitesinden al, sınav yerini önceden gör.", 1],
+  ["2027-07-21", "2027-07-28", "YKS sonuçları açıklanıyor", "ÖSYM takvimine göre sonuç günü 21 Temmuz.", 1]
+];
+function yksNote() {
+  if (yksDate() !== YKS_DAY) return "";
+  const t = dayKey(), x = YKS_CAL.find((c) => t >= c[0] && t <= c[1]);
+  if (!x) return "";
+  return '<aside class="yks-note">'.concat(I.cal, "<span><strong>").concat(x[2], "</strong><span>").concat(x[3], "</span></span>").concat(x[4] ? '<a class="btn sm" href="https://ais.osym.gov.tr" target="_blank" rel="noopener">ÖSYM</a>' : "", "</aside>");
+}
+const guestCard = () => isGuest() ? '<aside class="guest-card"><span><strong>Hesapsız kullanıyorsun</strong><span>Verilerin yalnız bu cihazda. Hesap açınca yaptıkların hesabına eklenir; odalar, düello ve yapay zekâ da açılır.</span></span><button class="btn sm primary" data-act="need-login">Hesap aç</button></aside>' : "";
 function programView() {
   const wk = ui.week, w = DB.week(wk), isThis = wk === thisWeek(), mon = fromKey(wk);
   if (ui.day == null) ui.day = isThis ? todayIdx() : 0;
@@ -272,7 +270,7 @@ function topicView() {
   const w = DB.week(thisWeek());
   const tasks = w ? w.tasks.filter((t) => t.topic && topicSlug(t.subject, t.topic) === slug) : [];
   const tp = { slug, subject: sd.subject, name: sd.name, tasks };
-  return '<header class="page-head slim"><button class="back" data-act="back">'.concat(I.back, 'Geri</button>\n    <div class="row">').concat(typeof ttsOk === "function" && ttsOk() ? '<button class="btn sm" data-act="tts-start"'.concat(typeof TTS !== "undefined" && TTS.on && TTS.slug === slug ? " hidden" : "", '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>') : "", '<button class="btn sm" data-act="topic-pdf">PDF indir</button>').concat(mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : "", "</div></header>\n    ").concat(typeof simLinksHTML === "function" ? simLinksHTML(slug) : "", '\n    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="').concat(esc(sd.name || ""), '">').concat(I.chat, 'Bu konuda takıldığın yeri Mürek\'e sor</button></div>\n    <div class="reader">').concat(topicDocHTML(tp, Object.assign({ mine }, sd), false), "</div>");
+  return '<header class="page-head slim"><button class="back" data-act="back">'.concat(I.back, 'Geri</button>\n    <div class="row">').concat(typeof ttsOk === "function" && ttsOk() ? '<button class="btn sm" data-act="tts-start"'.concat(typeof TTS !== "undefined" && TTS.on && TTS.slug === slug ? " hidden" : "", '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>') : "", '<button class="btn sm" data-act="topic-pdf">PDF indir</button>').concat(mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : "", "</div></header>\n    ").concat(typeof simLinksHTML === "function" ? simLinksHTML(slug) : "", "\n    ").concat(typeof tsKonuLink === "function" ? tsKonuLink(sd.subject, sd.name) : "", '\n    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="').concat(esc(sd.name || ""), '">').concat(I.chat, 'Bu konuda takıldığın yeri Kebelek\'e sor</button></div>\n    <div class="reader">').concat(topicDocHTML(tp, Object.assign({ mine }, sd), false), "</div>");
 }
 const T = () => DB.d.timer;
 const modeMins = (m) => m === "focus" ? DB.d.focus.focus : m === "brk" ? DB.d.focus.brk : DB.d.focus.long;
@@ -444,7 +442,7 @@ function profileView() {
   const yd = fromKey(yksDate()), teach = isTeacher();
   const schoolMenu = Cloud.uid ? '<h2 class="menu-h">Dershane</h2>\n  <ul class="menu">\n    '.concat(Cloud.school.map((m) => '<li><a href="#/dershane/'.concat(m.institution_id, '"><span>').concat(esc(m.inst ? m.inst.name : "Dershane"), '</span><span class="mv">').concat(ROLE_NAME[m.role]).concat(m.cls ? ", " + esc(m.cls.name) : "", "</span></a></li>")).join(""), '\n    <li><button data-act="sc-join"><span>Kodla dershaneye katıl</span></button></li>\n    ').concat(teach || Cloud.anyStaff() ? '<li><a href="#/dershane"><span>Dershane paneli</span><span class="mv">Sınıflar ve programlar</span></a></li>' : "", "\n  </ul>") : "";
   const nb = Object.keys(got).length;
-  return '\n  <header class="prof"><div class="avatar lg">'.concat(esc((p.name || "?").charAt(0).toLocaleUpperCase("tr")), "</div><div><h1>").concat(esc(p.name || "Adını ekle"), '</h1><p class="sub">').concat(teach ? [whoTag(p)].concat(Cloud.school.filter((m) => m.role !== "student").map((m) => m.inst ? m.inst.name : "")).filter(Boolean).map(esc).join(" · ") : [gradeName(p.grade), TRACKS[p.track] ? TRACKS[p.track].name : ""].filter(Boolean).map(esc).join(" · ") + (g.dept ? "<br>" + esc((g.school ? g.school + ", " : "") + g.dept) + " hedefliyor" : ""), "</p></div></header>\n  ").concat(Cloud.isAdmin ? '<a class="focus-cta admin-cta" href="#/admin"><span class="fc-ic">'.concat(I.shield, '</span><span><strong>Yönetici paneli</strong><span>Kullanıcılar, dershaneler, odalar ve şikâyetler. Sadece sen görürsün.</span></span><span class="fc-go">').concat(I.next, "</span></a>") : "", "\n  ").concat(Cloud.uid ? '<h2 class="menu-h">Hesabın</h2>\n  <ul class="menu">\n    <li><div class="mi"><span>E-posta</span><span class="mv">'.concat(esc(Cloud.user.email || ""), '</span></div></li>\n    <li><button data-act="pw-set"><span>').concat(Cloud.hasPassword() ? "Şifreni değiştir" : "Şifre belirle", '</span><span class="mv">').concat(Cloud.hasPassword() ? "••••••" : "Diğer cihazlarda e-posta ve şifreyle gir", "</span></button></li>\n  </ul>\n  ").concat(teach ? schoolMenu : "", '\n  <h2 class="menu-h">Bilgilerin</h2>') : "", '\n  <ul class="menu">\n    <li><button data-act="p-info"><span>').concat(teach ? "Ad ve branş" : "Ad, sınıf ve alan", '</span><span class="mv">').concat(esc(p.name || "-")).concat(teach ? p.branch ? ", " + esc(p.branch) : "" : (p.grade ? ", " + esc(gradeName(p.grade)) : "") + ", " + esc(TRACKS[p.track] ? TRACKS[p.track].name : ""), "</span></button></li>\n    ").concat(teach ? "" : '\n    <li><button data-act="p-goal"><span>Hedefin</span><span class="mv">'.concat(g.dept ? esc((g.school ? g.school + ", " : "") + g.dept) : "Ekle", '</span></button></li>\n    <li><button data-act="p-why"><span>Neden çalışıyorum?</span><span class="mv">').concat(p.why ? esc(p.why) : "Kendine bir not yaz", '</span></button></li>\n    <li><button data-act="p-date"><span>YKS tarihi</span><span class="mv">').concat(yd.getDate(), " ").concat(MONTHS[yd.getMonth()], " ").concat(yd.getFullYear(), "</span></button></li>\n    "), "\n    ").concat(ENV === "artifact" ? "" : '<li><button data-act="city"><span>Şehir</span><span class="mv">'.concat(c ? esc(c.name) : "Seçilmedi", "</span></button></li>"), "\n    ").concat(ENV === "artifact" || teach ? "" : '<li><button data-act="yt-teach"><span>YouTube hocaların</span><span class="mv">'.concat((() => {
+  return '\n  <header class="prof"><div class="avatar lg">'.concat(esc((p.name || "?").charAt(0).toLocaleUpperCase("tr")), "</div><div><h1>").concat(esc(p.name || "Adını ekle"), '</h1><p class="sub">').concat(teach ? [whoTag(p)].concat(Cloud.school.filter((m) => m.role !== "student").map((m) => m.inst ? m.inst.name : "")).filter(Boolean).map(esc).join(" · ") : [gradeName(p.grade), TRACKS[p.track] ? TRACKS[p.track].name : ""].filter(Boolean).map(esc).join(" · ") + (g.dept ? "<br>" + esc((g.school ? g.school + ", " : "") + g.dept) + " hedefliyor" : ""), "</p></div></header>\n  ").concat(Cloud.isAdmin ? '<a class="focus-cta admin-cta" href="#/admin"><span class="fc-ic">'.concat(I.shield, '</span><span><strong>Yönetici paneli</strong><span>Kullanıcılar, dershaneler, odalar ve şikâyetler. Sadece sen görürsün.</span></span><span class="fc-go">').concat(I.next, "</span></a>") : "", "\n  ").concat(guestCard(), "\n  ").concat(Cloud.uid ? '<h2 class="menu-h">Hesabın</h2>\n  <ul class="menu">\n    <li><div class="mi"><span>E-posta</span><span class="mv">'.concat(esc(Cloud.user.email || ""), '</span></div></li>\n    <li><button data-act="pw-set"><span>').concat(Cloud.hasPassword() ? "Şifreni değiştir" : "Şifre belirle", '</span><span class="mv">').concat(Cloud.hasPassword() ? "••••••" : "Diğer cihazlarda e-posta ve şifreyle gir", "</span></button></li>\n  </ul>\n  ").concat(teach ? schoolMenu : "", '\n  <h2 class="menu-h">Bilgilerin</h2>') : "", '\n  <ul class="menu">\n    <li><button data-act="p-info"><span>').concat(teach ? "Ad ve branş" : "Ad, sınıf ve alan", '</span><span class="mv">').concat(esc(p.name || "-")).concat(teach ? p.branch ? ", " + esc(p.branch) : "" : (p.grade ? ", " + esc(gradeName(p.grade)) : "") + ", " + esc(TRACKS[p.track] ? TRACKS[p.track].name : ""), "</span></button></li>\n    ").concat(teach ? "" : '\n    <li><button data-act="p-goal"><span>Hedefin</span><span class="mv">'.concat(g.dept ? esc((g.school ? g.school + ", " : "") + g.dept) : "Ekle", '</span></button></li>\n    <li><button data-act="p-why"><span>Neden çalışıyorum?</span><span class="mv">').concat(p.why ? esc(p.why) : "Kendine bir not yaz", '</span></button></li>\n    <li><button data-act="p-date"><span>YKS tarihi</span><span class="mv">').concat(yd.getDate(), " ").concat(MONTHS[yd.getMonth()], " ").concat(yd.getFullYear(), "</span></button></li>\n    "), "\n    ").concat(ENV === "artifact" ? "" : '<li><button data-act="city"><span>Şehir</span><span class="mv">'.concat(c ? esc(c.name) : "Seçilmedi", "</span></button></li>"), "\n    ").concat(ENV === "artifact" || teach ? "" : '<li><button data-act="yt-teach"><span>YouTube hocaların</span><span class="mv">'.concat((() => {
     const n = Object.values(p.teachers || {}).flat().length;
     return n ? n + " kanal" : "Seçilmedi";
   })(), "</span></button></li>"), '\n  </ul>\n  <h2 class="menu-h">Ayarlar</h2>\n  <ul class="menu">\n    <li><button data-act="p-palette"><span>Tema rengi</span><span class="mv"><span class="sw-mini" style="--a:').concat(paletteOf(p.palette).sw[0], '"></span>').concat(esc(paletteOf(p.palette).name), '</span></button></li>\n    <li><button data-act="p-theme"><span>Açık ya da koyu</span><span class="mv">').concat(theme, "</span></button></li>\n    ").concat(ENV === "web" && Cloud.uid ? '<li><button data-act="push-open"><span>Bildirimler</span><span class="mv">'.concat(typeof PUSH !== "undefined" && PUSH.row ? PUSH.row.remind_at ? "Her gün " + PUSH.row.remind_at : "Açık" : "Hatırlatma ve program haberi", "</span></button></li>") : "", '\n    <li><button data-act="p-sound"><span>Sayaç sesi</span><span class="mv">').concat(p.sound === false ? "Kapalı" : "Açık", '</span></button></li>\n    <li><a href="#/asistan/ayar"><span>Yapay zekâ</span><span class="mv">').concat(esc(AI.label()), '</span></a></li>\n    <li><a href="#/medya"><span>Müzik ve video</span><span class="mv">YouTube, Spotify</span></a></li>\n    <li><a href="#/kur"><span>Ana ekrana ekle</span><span class="mv">iPhone, Android, bilgisayar</span></a></li>\n  </ul>\n  ').concat(teach ? "" : schoolMenu, "\n  ").concat(teach ? "" : '<h2 class="menu-h">Rozetlerin</h2>\n  <button class="badge-strip" data-act="badges"><span class="bs-icons">'.concat(BADGES.filter((b) => got[b.id]).slice(-5).map(() => '<span class="bs-i on">'.concat(I.medal, "</span>")).join("") || '<span class="bs-i">'.concat(I.medal, "</span>"), '</span>\n    <span class="bs-t"><strong>').concat(nb, "/").concat(BADGES.length, " rozet</strong><span>").concat(nb ? "Son kazandığın: " + esc((BADGES.filter((b) => got[b.id]).sort((a, b2) => String(got[b2.id]).localeCompare(String(got[a.id])))[0] || {}).name || "") : "İlk görevini bitirince ilk rozetin gelir", "</span></span>").concat(I.next, "</button>"), '\n  <h2 class="menu-h">Verilerin</h2>\n  <ul class="menu">\n    <li><button data-act="backup"><span>Yedeği indir</span><span class="mv">JSON dosyası</span></button></li>\n    <li><button data-act="restore"><span>Yedekten geri yükle</span></button></li>\n    ').concat(Cloud.uid ? "" : '<li><button data-act="reset" class="danger"><span>Tüm verileri sil</span></button></li>', "\n  </ul>\n  ").concat(Cloud.uid ? '<h2 class="menu-h">Hesap</h2>\n  <ul class="menu">\n    <li><button data-act="sign-out"><span>Çıkış yap</span></button></li>\n    <li><button data-act="acct-del" class="danger"><span>Hesabımı sil</span></button></li>\n  </ul>\n  <p class="hint">Programın, işaretlerin ve özetlerin hesabına kaydedilir; telefonda, tablette ve bilgisayarda aynısını görürsün. İnternet yokken de çalışır, bağlanınca eşitlenir. Dershanendeki hocaların adını, hedefini, programdaki ilerlemeni, deneme netlerini ve haftalık odak süreni görür. Sınıf ve oda arkadaşların yalnızca adını ve sıralamadaki haftalık odak süreni görür; sıralamayı İlerleme\'den kapatabilirsin.</p>' : '<p class="hint">'.concat(ENV === "artifact" ? Sync.col ? "Verilerin Claude hesabında, yalnızca sana görünür şekilde saklanıyor; telefonda ve tablette aynı programı görürsün." : "Verilerin bu cihazın tarayıcısında saklanıyor. Yedeği arada bir indir." : "Programın, işaretlerin ve özetlerin yalnızca bu cihazda saklanır; hiçbir sunucuya gönderilmez. Başka bir cihaza geçerken yedeği indirip orada geri yükle.", "</p>"), '\n  <section class="about">\n    <h2>Hakkında</h2>\n    <p><strong>Ders Özetim</strong>, Esat Taha Polat tarafından geliştirilen açık kaynaklı bir çalışma uygulamasıdır.</p>\n    <p>Sürüm ').concat(APP.version, '. AGPL-3.0 lisanslı; kaynak kodu <a href="').concat(APP.repo, '" target="_blank" rel="noopener">GitHub\'da</a>. <a href="../gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası</a>.</p>\n    <p class="hint">Hava durumu verisi <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>\'dan gelir (CC BY 4.0). Konu özetleri genel YKS kapsamına göre hazırlanmıştır; önemli bilgileri ders kitabınla karşılaştır.</p>\n  </section>');
@@ -496,72 +494,218 @@ function aiSettingsHTML() {
   const c = DB.d.ai, gpu = AI.hasWebGPU();
   const radio = (v, title, text) => '<label class="opt'.concat(c.engine === v ? " on" : "", '"><input type="radio" name="eng" value="').concat(v, '"').concat(c.engine === v ? " checked" : "", ' data-act="ai-eng"><span><strong>').concat(title, "</strong><span>").concat(text, "</span></span></label>");
   if (ENV === "artifact") return '<section class="block">\n    <h2 class="f-h">Yapay zekâ</h2>\n    <div class="opts">\n      '.concat(radio("off", "Kapalı", "Hızlı plan ve hazır özetler yine çalışır."), "\n      ").concat(radio("claude", "Claude", CAP.sample ? "Kendi Claude hesabınla çalışır; ilk kullanımda izin ister. Ücretsiz planda günlük kullanım sınırı vardır." : "Bu görünümde kullanılamıyor. Sayfayı claude.ai içinde, giriş yapmışken aç."), '\n    </div>\n    <p class="hint">Tarayıcıda çalışan model ve Ollama, sitenin Cloudflare\'daki sürümünde kullanılabilir. Burada ayrıca hazır metni kopyalayıp başka bir yapay zekâya yapıştırabilirsin.</p>\n  </section>');
-  return '<section class="block">\n    <h2 class="f-h">Yapay zekâyı nerede çalıştıralım?</h2>\n    <div class="opts">\n      '.concat(radio("bulut", "Ders Özetim yapay zekâsı (önerilen)", "Sitenin kendi sunucusunda çalışır. İndirme, kurulum ve API anahtarı yok; telefonda, tablette ve bilgisayarda çalışır. Fotoğraflı soru da sorabilirsin." + (AI.quota ? " " + AI.quotaText() + "." : " Her öğrencinin günlük bir kullanım hakkı vardır.")), '\n    </div>\n    <details class="adv"').concat(c.engine === "webllm" || c.engine === "ollama" || c.engine === "off" ? " open" : "", '><summary>Gelişmiş seçenekler</summary>\n    <div class="opts">\n      ').concat(radio("off", "Kapalı", "Hızlı plan ve hazır özetler yine çalışır. Dilersen hazır metni başka bir yapay zekâya yapıştırabilirsin."), "\n      ").concat(radio("webllm", "Bu cihazda, tarayıcının içinde", gpu ? "Kurulum ve API anahtarı yok. Model ilk seferde indirilir, sonra internetsiz de çalışır." : "Bu tarayıcı WebGPU desteklemiyor. Chrome, Edge ya da iOS 26 ve sonrası Safari gerekir."), "\n      ").concat(radio("ollama", "Ollama ile bilgisayarımda", "Bilgisayarına ücretsiz Ollama kurduysan onun modellerini kullanır. Telefonda çalışmaz."), '\n    </div>\n    <p class="hint">Bu seçenekler güçlü bilgisayarlar içindir. Tarayıcıdaki model birkaç GB indirir ve çoğu telefonda çalışmaz.</p>\n    </details>\n  </section>\n  ').concat(c.engine === "webllm" ? '<section class="block">\n    <h2 class="f-h">Model</h2>\n    <div class="opts">'.concat(AI_MODELS.map((m) => '<label class="opt'.concat(c.model === m.id ? " on" : "", '"><input type="radio" name="mdl" value="').concat(m.id, '"').concat(c.model === m.id ? " checked" : "", ' data-act="ai-model"><span><strong>').concat(m.name, "</strong><span>").concat(m.note, "</span></span></label>")).join(""), '</div>\n    <div class="row"><button class="btn primary" data-act="ai-load"').concat(!gpu || ui.busy ? " disabled" : "", ">").concat(AI.loadedModel === c.model ? "Model hazır" : "Modeli indir ve hazırla", '</button></div>\n    <div class="meter" ').concat(ui.busy ? "" : "hidden", '><div class="meter-fill" id="ai-meter"></div></div><p class="hint" id="ai-prog">').concat(esc(ui.busy ? ui.busyText : ""), '</p>\n    <p class="hint">İlk indirme birkaç GB tutabilir; Wi-Fi\'de yap. Model tarayıcı önbelleğinde kalır. Küçük modeller Türkçede hata yapabilir; özetleri ders kitabınla karşılaştır.</p>\n  </section>') : "", "\n  ").concat(c.engine === "ollama" ? '<section class="block">\n    <label class="f-h" for="ol-url">Ollama adresi</label>\n    <div class="row nowrap"><input id="ol-url" class="input" value="'.concat(esc(c.ollamaUrl), '" autocomplete="off"><button class="btn" data-act="ol-test">Bağlan</button></div>\n    <div id="ol-models">').concat(c.ollamaModel ? '<p class="hint">Seçili model: <strong>'.concat(esc(c.ollamaModel), "</strong></p>") : "", '</div>\n    <h2 class="f-h">Bağlanamıyorsan</h2>\n    <p class="hint">Ollama, tarayıcıdan gelen istekleri varsayılan olarak engeller. Bu siteye izin vermek için Ollama\'yı kapatıp şu komutla başlat:</p>\n    <pre class="code" id="ol-cmd">OLLAMA_ORIGINS="').concat(esc(location.origin), '" ollama serve</pre>\n    <p class="hint">Windows\'ta: <code>setx OLLAMA_ORIGINS "').concat(esc(location.origin), "\"</code> yaz, sonra Ollama'yı yeniden aç. Türkçe için <code>ollama pull qwen3:4b</code> gibi bir model iyi bir başlangıçtır.</p>\n  </section>") : "");
+  return '<section class="block">\n    <h2 class="f-h">Yapay zekâyı nerede çalıştıralım?</h2>\n    <div class="opts">\n      '.concat(radio("bulut", "Ders Özetim yapay zekâsı (önerilen)", "Sitenin kendi sunucusunda çalışır. İndirme, kurulum ve API anahtarı yok; telefonda, tablette ve bilgisayarda çalışır. Fotoğraflı soru da sorabilirsin." + (AI.quota ? " " + AI.quotaText() + "." : " Her öğrencinin günlük bir kullanım hakkı vardır.")), '\n    </div>\n    <details class="adv"').concat(c.engine === "webllm" || c.engine === "ollama" || c.engine === "off" ? " open" : "", '><summary>Gelişmiş seçenekler</summary>\n    <div class="opts">\n      ').concat(radio("off", "Kapalı", "Hızlı plan ve hazır özetler yine çalışır. Dilersen hazır metni başka bir yapay zekâya yapıştırabilirsin."), "\n      ").concat(radio("webllm", "Bu cihazda, tarayıcının içinde", gpu ? "Kurulum ve API anahtarı yok. Model ilk seferde indirilir, sonra internetsiz de çalışır." : "Bu tarayıcı WebGPU desteklemiyor. Chrome, Edge ya da iOS 26 ve sonrası Safari gerekir."), "\n      ").concat(radio("ollama", "Ollama ile bilgisayarımda", "Bilgisayarına ücretsiz Ollama kurduysan onun modellerini kullanır. Telefonda çalışmaz."), '\n    </div>\n    <p class="hint">Bu seçenekler güçlü bilgisayarlar içindir. Tarayıcıdaki model birkaç GB indirir ve çoğu telefonda çalışmaz.</p>\n    </details>\n  </section>\n  ').concat(c.engine === "webllm" ? '<section class="block">\n    <h2 class="f-h">Model</h2>\n    <div class="opts">'.concat((AI_MODELS.some((m) => m.id === c.model) ? AI_MODELS : [{ id: c.model, name: "Önceki modelin", note: "Bu cihaza daha önce indirdiğin model; kullanmaya devam edebilirsin." }].concat(AI_MODELS)).map((m) => '<label class="opt'.concat(c.model === m.id ? " on" : "", '"><input type="radio" name="mdl" value="').concat(m.id, '"').concat(c.model === m.id ? " checked" : "", ' data-act="ai-model"><span><strong>').concat(m.name, "</strong><span>").concat(m.note, "</span></span></label>")).join(""), '</div>\n    <div class="row"><button class="btn primary" data-act="ai-load"').concat(!gpu || ui.busy ? " disabled" : "", ">").concat(AI.loadedModel === c.model ? "Model hazır" : "Modeli indir ve hazırla", '</button></div>\n    <div class="meter" ').concat(ui.busy ? "" : "hidden", '><div class="meter-fill" id="ai-meter"></div></div><p class="hint" id="ai-prog">').concat(esc(ui.busy ? ui.busyText : ""), '</p>\n    <p class="hint">İlk indirme birkaç GB tutabilir; Wi-Fi\'de yap. Model tarayıcı önbelleğinde kalır. Küçük modeller Türkçede hata yapabilir; özetleri ders kitabınla karşılaştır.</p>\n  </section>') : "", "\n  ").concat(c.engine === "ollama" ? '<section class="block">\n    <label class="f-h" for="ol-url">Ollama adresi</label>\n    <div class="row nowrap"><input id="ol-url" class="input" value="'.concat(esc(c.ollamaUrl), '" autocomplete="off"><button class="btn" data-act="ol-test">Bağlan</button></div>\n    <div id="ol-models">').concat(c.ollamaModel ? '<p class="hint">Seçili model: <strong>'.concat(esc(c.ollamaModel), "</strong></p>") : "", '</div>\n    <h2 class="f-h">Bağlanamıyorsan</h2>\n    <p class="hint">Ollama, tarayıcıdan gelen istekleri varsayılan olarak engeller. Bu siteye izin vermek için Ollama\'yı kapatıp şu komutla başlat:</p>\n    <pre class="code" id="ol-cmd">OLLAMA_ORIGINS="').concat(esc(location.origin), '" ollama serve</pre>\n    <p class="hint">Windows\'ta: <code>setx OLLAMA_ORIGINS "').concat(esc(location.origin), "\"</code> yaz, sonra Ollama'yı yeniden aç. Türkçe için <code>ollama pull gemma4:e4b</code>, belleği az bilgisayarda <code>ollama pull qwen3.5:2b</code> iyi bir başlangıçtır.</p>\n  </section>") : "");
 }
-const login = { mode: "in", email: "", err: "", info: "", busy: false };
-const AUTH_ERR = (e) => {
-  const m = e && e.message || "";
-  if (/invalid login credentials/i.test(m)) return "E-posta ya da şifre yanlış.";
-  if (/already registered|already been registered|exists/i.test(m)) return "Bu e-postayla zaten bir hesap var. Giriş yap sekmesinden gir.";
-  if (/password should be|at least/i.test(m)) return "Şifre en az 6 karakter olmalı.";
-  if (/email not confirmed/i.test(m)) return "E-posta adresin henüz onaylanmamış.";
-  if (/rate|limit|seconds/i.test(m)) return "Çok sık denendi. Bir dakika bekleyip tekrar dene.";
-  if (/provider is not enabled|unsupported provider/i.test(m)) return "Google ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle devam et.";
-  return "Olmadı. İnternet bağlantını kontrol edip tekrar dene.";
+const MAIL_KEY = "dersozetim.eposta", MAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+const login = { mode: "in", email: "", err: "", info: "", help: [], busy: false, next: "", sig: "" };
+try {
+  login.email = localStorage.getItem(MAIL_KEY) || "";
+} catch (e) {
+}
+const L_BTN = { in: "Giriş yap", up: "Hesap aç", reset: "Bağlantı gönder" };
+const L_HELP = { reset: "Şifremi unuttum", up: "Bu e-postayla hesap aç", in: "Giriş yap", resend: "Onay e-postasını yeniden gönder" };
+function loginReset() {
+  Object.assign(login, { mode: "in", email: "", err: "", info: "", help: [], busy: false, next: "", sig: "" });
+  try {
+    localStorage.removeItem(MAIL_KEY);
+  } catch (e) {
+  }
+  const f = $("#l-e");
+  if (f) f.value = "";
+}
+const mailClean = (s) => String(s || "").replace(/\s+/g, "").replace(/İ/g, "i").toLowerCase().replace(/[ıçğöşü]/g, (c) => TR_MAP[c]);
+const MAIL_DOM = ["gmail.com", "hotmail.com", "outlook.com", "icloud.com", "yahoo.com", "hotmail.com.tr", "outlook.com.tr", "yahoo.com.tr", "windowslive.com", "yandex.com"];
+const MAIL_REAL = ["mail.com", "ymail.com", "email.com", "live.com", "gmx.com", "yandex.ru", "hotmail.co.uk", "hotmail.de", "hotmail.fr", "outlook.de", "outlook.fr", "yahoo.de", "yahoo.fr"];
+function editDist(a, b) {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i];
+    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    p = c;
+  }
+  return p[b.length];
+}
+function mailFix(m) {
+  const i = m.lastIndexOf("@");
+  if (i < 1) return "";
+  const name = m.slice(0, i), d = m.slice(i + 1);
+  if (!d || MAIL_DOM.includes(d) || MAIL_REAL.includes(d)) return "";
+  if (/^g[a-z]{2,5}\.com\.tr$/.test(d)) return name + "@gmail.com";
+  const best = MAIL_DOM.map((x) => [editDist(d, x), x]).sort((a, b) => a[0] - b[0])[0];
+  return best[0] <= 2 ? name + "@" + best[1] : "";
+}
+const authKind = (e) => {
+  const m = (e && e.message || "") + " " + (e && (e.code || e.error_code) || "");
+  return /invalid login credentials|invalid_credentials/i.test(m) ? "wrong" : /already registered|already been registered|user_already_exists|email_exists/i.test(m) ? "exists" : /password should be|weak_password|at least/i.test(m) ? "weak" : /email not confirmed|email_not_confirmed/i.test(m) ? "confirm" : /not authorized|email_address_not_authorized/i.test(m) ? "nomail" : /email rate limit|over_email_send_rate_limit/i.test(m) ? "mailrate" : /rate|limit|seconds/i.test(m) ? "rate" : /provider is not enabled|unsupported provider/i.test(m) ? "google" : /unable to validate email|email_address_invalid|invalid format/i.test(m) ? "mail" : /failed to fetch|load failed|network|fetch|timeout|AbortError/i.test(m) || e && (e.name === "AuthRetryableFetchError" || e.status === 0 || e.status >= 500) ? "net" : "";
 };
+const AUTH_TXT = {
+  wrong: "E-posta ya da şifre yanlış.",
+  exists: "Bu e-postayla zaten bir hesap var. Giriş yap sekmesinden gir.",
+  weak: "Şifre en az 6 karakter olmalı.",
+  confirm: "E-posta adresin henüz onaylanmamış. Gelen kutundaki (yoksa Gereksiz klasöründeki) onay bağlantısına dokun.",
+  nomail: "Bu adrese şu an e-posta gönderemiyoruz. Başka bir cihazda girişin açıksa şifreni oradan Profil > Şifreni değiştir ile yenileyebilirsin.",
+  mailrate: "Saatlik e-posta sınırı doldu. Bir saat sonra tekrar dene.",
+  rate: "Çok sık denendi. Bir dakika bekleyip tekrar dene.",
+  google: "Google ile giriş henüz açılmadı. Şimdilik e-posta ve şifreyle devam et.",
+  mail: "Bu e-posta adresi geçerli görünmüyor. Yazımını kontrol et.",
+  net: "Sunucuya ulaşılamadı. İnternetini kontrol et; okul ya da yurt ağı engelliyorsa mobil veriyle dene."
+};
+const AUTH_ERR = (e) => AUTH_TXT[authKind(e)] || "Olmadı. İnternet bağlantını kontrol edip tekrar dene.";
+const loginMsg = () => (login.err ? '<p class="err">'.concat(esc(login.err), "</p>") : "") + (login.info ? '<p class="ok-note">'.concat(esc(login.info), "</p>") : "") + (login.help.length ? '<div class="row lg-help">'.concat(login.help.map((h) => '<button type="button" class="btn sm" data-act="'.concat(h === "resend" ? "l-resend" : "l-mode", '" data-m="').concat(h, '">').concat(L_HELP[h], "</button>")).join(""), "</div>") : "");
 function loginView() {
-  const L = login, up = L.mode === "up";
-  return '<main class="welcome login">\n    <div class="w-mascot">'.concat(mascotSVG(L.busy ? "think" : "ok", 96), '</div>\n    <h1>Ders Özetim</h1>\n    <p class="w-lede">Programın, konu özetlerin, odak sayacın ve ders arkadaşların tek yerde. Telefonda, tablette ve dershanede aynı hesap.</p>\n    <div class="w-form">\n      <div class="seg" role="tablist" aria-label="Giriş ya da hesap açma"><button class="seg-b').concat(up ? "" : " on", '" data-act="l-mode" data-m="in" role="tab" aria-selected="').concat(!up, '">Giriş yap</button><button class="seg-b').concat(up ? " on" : "", '" data-act="l-mode" data-m="up" role="tab" aria-selected="').concat(up, '">Hesap aç</button></div>\n      <form id="l-form" novalidate>\n        <label class="f-h" for="l-e">E-posta</label>\n        <input id="l-e" class="input" type="email" autocomplete="email" inputmode="email" placeholder="ornek@gmail.com" value="').concat(esc(L.email), '" required>\n        <label class="f-h" for="l-p">Şifre</label>\n        <div class="pw"><input id="l-p" class="input" type="password" autocomplete="').concat(up ? "new-password" : "current-password", '" minlength="6" placeholder="').concat(up ? "En az 6 karakter" : "Şifren", '" required><button type="button" class="pw-eye" data-act="l-eye" aria-label="Şifreyi göster">').concat(I.eye || "Göster", "</button></div>\n        ").concat(up ? '<label class="f-h" for="l-p2">Şifre tekrar</label><input id="l-p2" class="input" type="password" autocomplete="new-password" minlength="6" required>' : "", '\n        <p class="err" role="alert">').concat(esc(L.err), "</p>\n        ").concat(L.info ? '<p class="ok-note" role="status">'.concat(esc(L.info), "</p>") : "", '\n        <button class="btn primary lg" type="submit"').concat(L.busy ? " disabled" : "", ">").concat(L.busy ? "Bekle…" : up ? "Hesap aç" : "Giriş yap", "</button>\n        ").concat(up ? "" : '<button class="link" type="button" data-act="l-forgot">Şifremi unuttum</button>', "\n      </form>\n      ").concat((window.DO_CONFIG || {}).googleLogin ? '<p class="or"><span>ya da</span></p>\n      <button class="btn lg google" data-act="l-google"'.concat(L.busy ? " disabled" : "", '><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.2a11 11 0 0 0 0 9.9l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4Z"/></svg>Google ile devam et</button>\n      <p class="hint">Google ile girdiysen Profil sayfasından bir şifre belirle; diğer cihazlarda e-posta ve şifrenle girebilirsin.</p>') : '<p class="hint">Hesabın yoksa yukarıdan <strong>Hesap aç</strong>\'ı seç: e-posta ve şifre yeterli.</p>', '\n    </div>\n    <p class="w-credit">Esat Taha Polat tarafından geliştirildi. Açık kaynak, ücretsiz, reklamsız.</p>\n  </main>');
+  const L = login, up = L.mode === "up", rs = L.mode === "reset", guest = isGuest();
+  return '<main class="welcome login">\n    <div class="lg-top">\n      '.concat(guest ? '<a class="back" href="#/bugun">'.concat(I.back, "Bugün</a>") : "", '\n      <div class="w-mascot">').concat(mascotSVG("ok", 96), '</div>\n      <h1>Ders Özetim</h1>\n      <p class="w-lede">').concat(guest ? "Hesap açınca bu cihazda yaptıkların hesabına eklenir; telefonda ve bilgisayarda aynısını görürsün." : "Programın, soruların, deneylerin ve ders arkadaşların tek yerde. Ücretsiz, reklamsız.", '</p>\n    </div>\n    <div class="w-form lg-card">\n      ').concat(rs ? '<h2 class="lg-t">Şifreni yenile</h2><p class="hint">E-postanı yaz. Yeni şifre belirleyeceğin bir bağlantı göndereceğiz.</p>' : '<div class="seg" role="tablist" aria-label="Giriş ya da hesap açma"><button class="seg-b'.concat(up ? "" : " on", '" data-act="l-mode" data-m="in" role="tab" aria-selected="').concat(!up, '">Giriş yap</button><button class="seg-b').concat(up ? " on" : "", '" data-act="l-mode" data-m="up" role="tab" aria-selected="').concat(up, '">Hesap aç</button></div>'), '\n      <form id="l-form" novalidate>\n        <label class="f-h" for="l-e">E-posta</label>\n        <input id="l-e" class="input" type="text" name="email" autocorrect="off" autocomplete="').concat(up ? "email" : "username", '" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ornek@gmail.com" value="').concat(esc(L.email), '" required>\n        <p class="lg-fix" id="l-fix" aria-live="polite" hidden></p>\n        ').concat(rs ? "" : '<div class="lg-row"><label class="f-h" for="l-p">'.concat(up ? "Bir şifre belirle" : "Şifre", "</label>").concat(up ? "" : '<button class="link sm" type="button" data-act="l-mode" data-m="reset">Şifremi unuttum</button>', '</div>\n        <div class="pw"><input id="l-p" class="input" type="password" name="password" autocomplete="').concat(up ? "new-password" : "current-password", '" minlength="6" placeholder="').concat(up ? "En az 6 karakter" : "Şifren", '" required><button type="button" class="pw-eye" data-act="l-eye" aria-label="Şifreyi göster" aria-pressed="false">').concat(I.eye, "</button></div>\n        ").concat(up ? '<p class="hint">Göz simgesine basıp doğru yazdığını görebilirsin.</p>' : ""), '\n        <div id="l-msg" role="alert">').concat(loginMsg(), '</div>\n        <button class="btn primary lg" type="submit"').concat(L.busy ? " disabled" : "", ">").concat(L.busy ? "Bekle…" : L_BTN[L.mode], "</button>\n      </form>\n      ").concat(rs ? '<button class="link" type="button" data-act="l-mode" data-m="in">Giriş ekranına dön</button>' : "", "\n      ").concat(rs || !(window.DO_CONFIG || {}).googleLogin ? "" : '<button class="btn lg google" data-act="l-google"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:none"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.2a11 11 0 0 0 0 9.9l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4Z"/></svg>Google ile devam et</button>', "\n      ").concat(guest || rs ? "" : '<p class="or"><span>ya da</span></p>\n      <button class="btn lg" data-act="guest-go">Hesapsız dene</button>\n      <p class="hint">Program, sorular, deneyler ve özetler hesapsız da çalışır; verilerin bu cihazda kalır. Odalar, düello ve yapay zekâ için hesap gerekir. Sonra hesap açarsan yaptıkların hesabına eklenir.</p>', '\n    </div>\n    <p class="w-credit">Esat Taha Polat tarafından geliştirildi. Açık kaynak, ücretsiz, reklamsız.</p>\n  </main>');
+}
+function loginPaint() {
+  const sig = login.mode + (isGuest() ? 1 : 0), e0 = $("#l-e"), p0 = $("#l-p");
+  if (e0 && login.sig === sig) {
+    loginShow();
+    return;
+  }
+  if (e0) login.email = e0.value;
+  const pw = p0 ? p0.value : "", type = p0 ? p0.type : "password", had = !!e0;
+  login.sig = sig;
+  $("#app").innerHTML = loginView();
+  bindLogin();
+  const e = $("#l-e"), p = $("#l-p");
+  if (p && pw) {
+    p.value = pw;
+    p.type = type;
+  }
+  if (had || matchMedia("(pointer: fine)").matches) (e.value && p ? p : e).focus({ preventScroll: true });
+}
+function loginShow() {
+  const m = $("#l-msg"), b = $('#l-form button[type="submit"]');
+  if (!m || !b) return;
+  const h = loginMsg();
+  if (m._h !== h) {
+    m._h = h;
+    m.innerHTML = h;
+  }
+  b.disabled = login.busy;
+  b.textContent = login.busy ? "Bekle…" : L_BTN[login.mode];
+}
+function loginSay(o, focus) {
+  Object.assign(login, { err: "", info: "", help: [], busy: false }, o);
+  loginShow();
+  const f = focus && $(focus);
+  if (f) {
+    f.focus();
+    f.setAttribute("aria-invalid", "true");
+  }
 }
 function bindLogin() {
-  const f = $("#l-form");
+  const f = $("#l-form"), e = $("#l-e"), fix = $("#l-fix");
   if (!f) return;
-  f.addEventListener("submit", (e) => __async(this, null, function* () {
-    e.preventDefault();
-    const email = $("#l-e").value.trim().toLowerCase(), pw = $("#l-p").value, up = login.mode === "up";
+  const suggest = () => {
+    const m = mailClean(e.value), t = MAIL_RE.test(m) ? mailFix(m) : "";
+    fix.hidden = !t;
+    fix.innerHTML = t ? "<span>".concat(esc(t), ' mu demek istedin?</span> <button type="button" class="link sm" data-act="l-fix" data-v="').concat(esc(t), '">Düzelt</button>') : "";
+  };
+  e.addEventListener("change", suggest);
+  if (e.value) suggest();
+  f.addEventListener("input", (ev) => {
+    ev.target.removeAttribute("aria-invalid");
+    if (login.err || login.help.length) loginSay({});
+  });
+  f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    loginSubmit();
+  });
+}
+function loginSubmit() {
+  return __async(this, null, function* () {
+    if (login.busy) return;
+    const mode = login.mode, email = mailClean($("#l-e").value), p = $("#l-p"), pw = p ? p.value : "";
     login.email = email;
-    login.info = "";
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      login.err = "Geçerli bir e-posta yaz.";
-      render();
+    if ($("#l-e").value !== email) $("#l-e").value = email;
+    if (!MAIL_RE.test(email)) {
+      loginSay({ err: email ? "E-posta eksik görünüyor. Örnek: ad@gmail.com" : "E-postanı yaz." }, "#l-e");
+      return;
+    }
+    if (mode === "reset") {
+      loginForgot(email);
       return;
     }
     if (pw.length < 6) {
-      login.err = "Şifre en az 6 karakter olmalı.";
-      render();
+      loginSay({ err: !pw ? "Şifreni yaz." : "Şifre en az 6 karakter olmalı." }, "#l-p");
       return;
     }
-    if (up && $("#l-p2").value !== pw) {
-      login.err = "İki şifre aynı değil.";
-      render();
-      return;
-    }
-    login.busy = true;
-    login.err = "";
-    render();
+    loginSay({ busy: true });
     Cloud.inLogin = true;
     try {
-      const r = up ? yield Cloud.signUp(email, pw) : yield Cloud.signIn(email, pw);
-      login.busy = false;
-      if (up && r && !r.session) {
-        Cloud.inLogin = false;
-        login.mode = "in";
-        login.info = "Hesabın açıldı. E-postana gelen onay bağlantısına dokunduktan sonra buradan giriş yap.";
-        render();
-        return;
-      }
+      let r = null, had = false;
+      if (mode === "up") {
+        try {
+          r = yield Cloud.signUp(email, pw);
+        } catch (err) {
+          if (authKind(err) !== "exists") throw err;
+          try {
+            r = yield Cloud.signIn(email, pw);
+            had = true;
+          } catch (e2) {
+            Cloud.inLogin = false;
+            if (authKind(e2) !== "wrong") throw e2;
+            login.mode = "in";
+            loginPaint();
+            loginSay({ err: "Bu e-postayla zaten bir hesap var ama yazdığın şifre onunki değil.", help: ["reset"] }, "#l-p");
+            return;
+          }
+        }
+        if (!had && r && !r.session) {
+          Cloud.inLogin = false;
+          login.mode = "in";
+          loginPaint();
+          loginSay({ info: "Hesabın açıldı. E-postana gelen onay bağlantısına dokun, sonra buradan giriş yap. Gelmediyse Gereksiz klasörüne bak.", help: ["resend"] });
+          return;
+        }
+      } else r = yield Cloud.signIn(email, pw);
       if (!Cloud.uid && r && r.user) Cloud.user = r.user;
+      try {
+        localStorage.setItem(MAIL_KEY, email);
+      } catch (e) {
+      }
       DB.d.profile.pwSet = true;
       yield Cloud.afterLogin();
       Cloud.inLogin = false;
-      render();
+      const next = login.next;
+      Object.assign(login, { mode: "in", err: "", info: "", help: [], busy: false, next: "", sig: "" });
+      if (had) toast("Bu e-postayla hesabın varmış; giriş yapıldı.");
+      if (next && next !== location.hash) go(next);
+      else render();
     } catch (err) {
       Cloud.inLogin = false;
-      login.busy = false;
-      login.err = AUTH_ERR(err);
-      render();
+      const k = authKind(err);
+      loginSay({ err: AUTH_ERR(err) + (k === "wrong" ? " Büyük harfe ve boşluğa dikkat et." : ""), help: k === "wrong" ? ["reset", "up"] : k === "confirm" ? ["resend"] : [] }, k === "mail" ? "#l-e" : k === "wrong" || k === "weak" ? "#l-p" : "");
     }
-  }));
+  });
+}
+function loginForgot(email) {
+  return __async(this, null, function* () {
+    loginSay({ busy: true });
+    try {
+      yield Cloud.resetPassword(email);
+      loginSay({ info: "".concat(email, " adresine şifre yenileme bağlantısı gönderdik. Birkaç dakika içinde gelmezse Gereksiz klasörüne bak. Bağlantıya dokununca yeni şifreni belirlersin.") });
+    } catch (err) {
+      loginSay({ err: AUTH_ERR(err) });
+    }
+  });
+}
+function stateRetry(tell) {
+  return __async(this, null, function* () {
+    yield Cloud.afterLogin();
+    if (Cloud.uid && DB.d.owner !== Cloud.uid) {
+      if (tell) toast("Hâlâ alınamadı. İnternetini kontrol et.");
+      Retry.fail("durum", /^/, () => stateRetry());
+    } else Retry.ok("durum");
+    parseRoute();
+    applyTheme();
+    render();
+  });
+}
+function stateWaitView() {
+  if (!Retry.s.durum) Retry.fail("durum", /^/, () => stateRetry());
+  return '<div class="boot">'.concat(mascotSVG("think", 84), '<h1 class="page-title">Verilerin alınıyor</h1><p class="hint">Hesabına girdin, programın ve notların indiriliyor. Bağlantın zayıfsa biraz sürebilir.</p>\n    <div class="row"><button class="btn" data-act="state-retry">Tekrar dene</button><button class="btn" data-act="sign-out" data-armed="1"><span>Çıkış yap</span></button></div></div>');
 }
 function pwSheet(after) {
   const has = Cloud.hasPassword() && !Cloud.recovery;
@@ -628,20 +772,7 @@ function bindKind(root, name) {
 function welcomeView() {
   const gn = Cloud.uid ? Cloud.googleName() || Cloud.profile && Cloud.profile.name || "" : "";
   const code = Cloud.uid && !Cloud.school.length, staffNow = Cloud.anyStaff();
-  return '<main class="welcome">\n    <div class="w-mascot">'.concat(mascotSVG("happy", 80), '</div>\n    <h1>Hoş geldin!</h1>\n    <p class="w-lede">Ben ').concat(MASCOT.name, '. Önce seni tanıyayım.</p>\n    <form id="w-form" class="w-form">\n      ').concat(kindPick("w-kind", staffNow ? "teacher" : ""), "\n      ").concat(staffNow ? '<p class="hint">Dershanede hoca olarak kayıtlısın. Öğrenciysen "Öğrenciyim"i seçip hocanın verdiği sınıf kodunu yaz.</p>' : "", '\n      <div data-for="student teacher" class="w-rest">\n      <label class="f-h" for="w-name">Adın ve soyadın</label>\n      <input id="w-name" class="input" maxlength="40" placeholder="Örn. Ayşe Yılmaz" autocomplete="name" value="').concat(esc(titleCase(gn)), '">\n      <div data-for="student">\n        <p class="f-h">Kaçıncı sınıftasın?</p>').concat(gradeChips("w-grade", ""), '\n        <p class="f-h">Alanın</p>').concat(trackChips("w-track", "SAY"), '\n        <label class="f-h" for="w-goal">Hedef bölümün <span class="f-opt">isteğe bağlı</span></label>\n        <input id="w-goal" class="input" maxlength="60" placeholder="Örn. Bilgisayar Mühendisliği" autocomplete="off">\n        ').concat(code || staffNow ? '<label class="f-h" for="w-code">'.concat(staffNow ? "Sınıf kodun" : 'Dershane kodun <span class="f-opt">varsa</span>', '</label>\n        <input id="w-code" class="input code-in" maxlength="10" placeholder="Hocanın verdiği 6 haneli kod" autocomplete="off" autocapitalize="characters">') : "", '\n      </div>\n      <div data-for="teacher">\n        <label class="f-h" for="w-branch">Branşın <span class="f-opt">isteğe bağlı</span></label>').concat(branchInput("w-branch", ""), "\n        ").concat(code ? '<label class="f-h" for="w-tcode">Hoca davet kodu <span class="f-opt">varsa</span></label>\n        <input id="w-tcode" class="input code-in" maxlength="10" placeholder="Dershane kurucusunun verdiği kod" autocomplete="off" autocapitalize="characters">\n        <p class="hint">Dershaneyi sen kuracaksan boş bırak; sonra Dershane sayfasından kurarsın.</p>' : "", "\n      </div>\n      ").concat(Cloud.uid && Cloud.needsPassword() ? '<label class="f-h" for="w-pw">Şifre belirle <span class="f-opt">isteğe bağlı</span></label>\n      <input id="w-pw" class="input" type="password" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter">\n      <p class="hint">Diğer cihazlarda '.concat(esc(Cloud.user.email || ""), " ve bu şifreyle girersin.</p>") : "", '\n      <p class="err" id="w-e" role="alert"></p>\n      <button class="btn primary lg" type="submit">Başla</button>\n      </div>\n    </form>\n    <p class="w-credit">Esat Taha Polat tarafından geliştirildi. Açık kaynak, ücretsiz.</p>\n  </main>');
-}
-function renderNav(show) {
-  const nav = $("#tabbar");
-  document.body.classList.toggle("has-nav", !!show);
-  if (!show) {
-    nav.hidden = true;
-    return;
-  }
-  nav.hidden = false;
-  const active = route.page === "konu" ? "kitaplik" : route.page === "oda" ? "odalar" : /^(yanlis|not|tekrar|kartlar)$/.test(route.page) ? "defter" : /^(oyun)$/.test(route.page) ? "yaris" : route.page === "kur" ? "profil" : route.page;
-  const wide = matchMedia("(min-width: 900px)").matches;
-  const tabs = tabsFor().filter((t) => (t.id !== "odalar" && t.id !== "dershane" || Cloud.enabled) && (!t.admin || Cloud.isAdmin));
-  nav.innerHTML = '<a class="rail-brand" href="#/bugun" aria-label="Ders Özetim">'.concat(mascotSVG("ok", 34), "<span>Ders Özetim</span></a>") + tabs.map((t) => '<a class="tab'.concat(t.rail ? " rail-only" : "").concat(active === t.id || !wide && (isTeacher() ? t.id === "lab" && (active === "kitaplik" || active === "defter") : t.id === "defter" && (active === "kitaplik" || active === "lab")) ? " on" : "", '" href="#/').concat(t.id, '"').concat(active === t.id ? ' aria-current="page"' : "", ">").concat(t.icon, "<span>").concat(t.label, "</span>").concat(t.id === "odak" ? '<span class="tab-b" id="tab-odak-b" hidden></span>' : "", "</a>")).join("");
+  return '<main class="welcome">\n    <div class="w-mascot">'.concat(mascotSVG("happy", 80), '</div>\n    <h1>Hoş geldin!</h1>\n    <p class="w-lede">Ben ').concat(MASCOT.name, '. Önce seni tanıyayım.</p>\n    <form id="w-form" class="w-form">\n      ').concat(kindPick("w-kind", staffNow ? "teacher" : ""), "\n      ").concat(staffNow ? '<p class="hint">Dershanede hoca olarak kayıtlısın. Öğrenciysen "Öğrenciyim"i seçip hocanın verdiği sınıf kodunu yaz.</p>' : "", '\n      <div data-for="student teacher" class="w-rest">\n      <label class="f-h" for="w-name">').concat(isGuest() ? "Adın" : "Adın ve soyadın", '</label>\n      <input id="w-name" class="input" maxlength="40" placeholder="').concat(isGuest() ? "Örn. Ayşe" : "Örn. Ayşe Yılmaz", '" autocomplete="name" value="').concat(esc(titleCase(gn)), '">\n      <div data-for="student">\n        <p class="f-h">Kaçıncı sınıftasın?</p>').concat(gradeChips("w-grade", ""), '\n        <p class="f-h">Alanın</p>').concat(trackChips("w-track", "SAY"), '\n        <label class="f-h" for="w-goal">Hedef bölümün <span class="f-opt">isteğe bağlı</span></label>\n        <input id="w-goal" class="input" maxlength="60" placeholder="Örn. Bilgisayar Mühendisliği" autocomplete="off">\n        ').concat(code || staffNow ? '<label class="f-h" for="w-code">'.concat(staffNow ? "Sınıf kodun" : 'Dershane kodun <span class="f-opt">varsa</span>', '</label>\n        <input id="w-code" class="input code-in" maxlength="10" placeholder="Hocanın verdiği 6 haneli kod" autocomplete="off" autocapitalize="characters">') : "", '\n      </div>\n      <div data-for="teacher">\n        <label class="f-h" for="w-branch">Branşın <span class="f-opt">isteğe bağlı</span></label>').concat(branchInput("w-branch", ""), "\n        ").concat(isGuest() ? '<p class="hint">Dershane kurmak ve sınıflarını takip etmek için hesap gerekir. Laboratuvar, özetler ve sorular hesapsız da açık.</p>' : "", "\n        ").concat(code ? '<label class="f-h" for="w-tcode">Hoca davet kodu <span class="f-opt">varsa</span></label>\n        <input id="w-tcode" class="input code-in" maxlength="10" placeholder="Dershane kurucusunun verdiği kod" autocomplete="off" autocapitalize="characters">\n        <p class="hint">Dershaneyi sen kuracaksan boş bırak; sonra Dershane sayfasından kurarsın.</p>' : "", "\n      </div>\n      ").concat(Cloud.uid && Cloud.needsPassword() ? '<label class="f-h" for="w-pw">Şifre belirle <span class="f-opt">isteğe bağlı</span></label>\n      <input id="w-pw" class="input" type="password" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter">\n      <p class="hint">Diğer cihazlarda '.concat(esc(Cloud.user.email || ""), " ve bu şifreyle girersin.</p>") : "", '\n      <p class="err" id="w-e" role="alert"></p>\n      <button class="btn primary lg" type="submit">Başla</button>\n      </div>\n    </form>\n    <p class="w-credit">Esat Taha Polat tarafından geliştirildi. Açık kaynak, ücretsiz.</p>\n  </main>');
 }
 function infoForm(id) {
   const p = DB.d.profile, k = p.kind || (p.grade ? "student" : ""), staff = Cloud.anyStaff();
@@ -715,10 +846,18 @@ function render() {
     window.__DO_READY = true;
     window.__diag && __diag.mark("ready");
   }
-  if (Cloud.enabled && !Cloud.uid) {
-    app.innerHTML = loginView();
+  if (Cloud.enabled && !Cloud.uid && (!DB.d.guest || route.page === "giris")) {
+    loginPaint();
+    renderNav(isGuest() && DB.d.onboarded);
+    return;
+  }
+  if (route.page === "giris") {
+    route = { page: "bugun", arg: "" };
+    history.replaceState(null, "", "#/bugun");
+  }
+  if (Cloud.uid && DB.d.owner !== Cloud.uid && (DB.d.guest || !DB.d.onboarded)) {
+    app.innerHTML = stateWaitView();
     renderNav(false);
-    bindLogin();
     return;
   }
   if (!DB.d.onboarded) {
@@ -731,6 +870,10 @@ function render() {
   if (route.page === "oda" && Room.id === route.arg && Room.room && $("#room")) {
     Room.paintGrid();
     Room.paintCtl();
+    return;
+  }
+  if (route.page === "lab" && route.arg && LAB.cur === route.arg && $("#sim-cv")) {
+    renderNav(true);
     return;
   }
   Object.assign(VIEWS, { bugun: todayView, program: programView, kitaplik: libraryView, konu: topicView, odak: focusView, profil: profileView, asistan: assistantView });
@@ -777,8 +920,8 @@ function bindWelcome() {
     }
     const teacher = kind === "teacher";
     const name = titleCase($("#w-name").value.trim().replace(/\s+/g, " ")).slice(0, 40);
-    if (!fullNameOk(name)) {
-      err("Adını ve soyadını yaz.");
+    if (isGuest() ? name.length < 2 : !fullNameOk(name)) {
+      err(isGuest() ? "Adını yaz." : "Adını ve soyadını yaz.");
       $("#w-name").focus();
       return;
     }
@@ -832,6 +975,10 @@ function bindWelcome() {
     }
     DB.d.onboarded = true;
     DB.save();
+    if (/^(yaris|satranc|oda|odalar|dershane|test)$/.test(route.page) && route.arg) {
+      render();
+      return;
+    }
     go(teacher && Cloud.school.length ? "#/dershane/" + Cloud.school[0].institution_id : "#/bugun");
   }));
 }
@@ -1013,12 +1160,19 @@ function progressCb(p) {
   const m = $("#ai-meter");
   if (m && typeof p.progress === "number") m.style.width = Math.round(p.progress * 100) + "%";
 }
+function aiNeed() {
+  if (DB.d.ai.engine !== "bulut") {
+    toast("Önce yapay zekâyı seç.");
+    go("#/asistan/ayar");
+    return;
+  }
+  openSheet("Yapay zekâ için", '<div class="m-head">'.concat(mascotSVG("think", 52), '<p>Kebelek\'in bulut zekâsı günlük bir hakla çalıştığı için hesap gerekiyor. Hesap ücretsiz; e-posta ve şifre yeter.</p></div>\n    <div class="row"><button class="btn primary" data-act="need-login">Giriş yap ya da hesap aç</button><a class="btn" href="#/asistan/ayar">Bu cihazda çalışan modeli kur</a></div>'));
+}
 function aiRun(prompt, onDone, opts) {
   return __async(this, null, function* () {
     opts = opts || {};
     if (!AI.ready()) {
-      toast(DB.d.ai.engine === "bulut" ? "Yapay zekâyı kullanmak için hesabına giriş yap." : "Önce yapay zekâyı seç: Asistan > Ayarlar.");
-      if (DB.d.ai.engine !== "bulut") go("#/asistan/ayar");
+      aiNeed();
       return;
     }
     setBusy(true, DB.d.ai.engine === "webllm" && !AI.loadedModel ? "Model hazırlanıyor; ilk seferde indirme sürebilir…" : "Yapay zekâ düşünüyor…");
@@ -1117,6 +1271,10 @@ function restore(file) {
     }
     const box = openSheet("Yedeği geri yükle", "<p>Bu cihazdaki verilerin yerine yedekteki veriler gelecek: ".concat(Object.keys(d.weeks).length, " hafta, ").concat(Object.keys(d.userSums || {}).length, ' kendi özetin.</p><div class="row"><button class="btn primary" id="rs-go">Geri yükle</button></div>'));
     $("#rs-go", box).addEventListener("click", () => {
+      if (DB.d.owner) d.owner = DB.d.owner;
+      else delete d.owner;
+      if (DB.d.guest) d.guest = true;
+      else delete d.guest;
       localStorage.setItem(DB.KEY, JSON.stringify(d));
       DB.load();
       DB.save();
@@ -1140,7 +1298,7 @@ const ACT = {
     const t = DB.task(wk, id);
     if (!t) return;
     if (t.src === "dershane") {
-      openSheet("Dershane görevi", '<p class="task-t big">'.concat(esc(t.label || sentence(t.text)), '</p><p class="hint">').concat(esc(t.school || "Dershanen"), ' tarafından gönderildi; değiştirilemez. Bitirdiğinde işaretle, hocan ilerlemeni görür.</p>\n        <div class="row">').concat(t.topic && sumFor(topicSlug(t.subject, t.topic)) ? '<a class="btn primary" href="#/konu/'.concat(encodeURIComponent(topicSlug(t.subject, t.topic)), '">Konu özetini aç</a>') : "", '<button class="btn" data-act="sheet-close">Kapat</button></div>'));
+      openSheet("Dershane görevi", '<p class="task-t big">'.concat(esc(t.label || sentence(t.text)), '</p><p class="hint">').concat(esc(t.school || "Dershanen"), ' tarafından gönderildi; değiştirilemez. Bitirdiğinde işaretle, hocan ilerlemeni görür.</p>\n        <div class="row">').concat(t.topic && sumFor(topicSlug(t.subject, t.topic)) ? '<a class="btn primary" href="#/konu/'.concat(encodeURIComponent(topicSlug(t.subject, t.topic)), '">Konu özetini aç</a>') : "").concat(t.topic && typeof tsKonuBtn === "function" ? tsKonuBtn(t.subject, t.topic) : "", '<button class="btn" data-act="sheet-close">Kapat</button></div>'));
       return;
     }
     taskSheet(wk, t);
@@ -1251,46 +1409,68 @@ const ACT = {
     render();
   },
   "l-google": () => __async(this, null, function* () {
-    login.busy = true;
-    render();
+    loginSay({ busy: true });
     try {
       yield Cloud.google();
     } catch (e) {
-      login.busy = false;
-      login.err = AUTH_ERR(e);
-      render();
+      loginSay({ err: AUTH_ERR(e) });
     }
   }),
   "l-mode": (el) => {
-    login.mode = el.dataset.m;
-    login.err = "";
-    login.info = "";
+    if (login.busy) return;
     const e = $("#l-e");
     if (e) login.email = e.value.trim();
-    render();
+    Object.assign(login, { mode: el.dataset.m, err: "", info: "", help: [] });
+    loginPaint();
   },
-  "l-eye": () => {
-    $$("#l-p, #l-p2").forEach((i) => {
-      i.type = i.type === "password" ? "text" : "password";
-    });
+  "l-eye": (el) => {
+    const p = $("#l-p");
+    if (!p) return;
+    const show = p.type === "password";
+    p.type = show ? "text" : "password";
+    el.setAttribute("aria-pressed", String(show));
+    el.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
+    el.classList.toggle("on", show);
   },
-  "l-forgot": () => __async(this, null, function* () {
-    const e = $("#l-e"), email = e ? e.value.trim().toLowerCase() : login.email;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      login.err = "Önce e-posta adresini yaz, sonra Şifremi unuttum'a bas.";
-      render();
-      return;
-    }
-    login.email = email;
+  "l-fix": (el) => {
+    const e = $("#l-e");
+    e.value = login.email = el.dataset.v;
+    $("#l-fix").hidden = true;
+    const p = $("#l-p");
+    (p && !p.value ? p : e).focus();
+  },
+  "l-resend": () => __async(this, null, function* () {
+    const m = mailClean(($("#l-e") || {}).value);
+    loginSay({ busy: true });
     try {
-      yield Cloud.resetPassword(email);
-      login.err = "";
-      login.info = "Şifre yenileme bağlantısı e-postana gönderildi. Bağlantıya dokununca yeni şifreni belirleyebileceksin.";
-    } catch (err) {
-      login.err = AUTH_ERR(err);
+      yield Cloud.resendConfirm(m);
+      loginSay({ info: "Onay e-postası yeniden gönderildi. Gereksiz klasörüne de bak." });
+    } catch (e) {
+      loginSay({ err: AUTH_ERR(e) });
     }
-    render();
   }),
+  /* hesap isteyen bir özellikten gelince girişten sonra aynı sayfaya dön */
+  "need-login": () => {
+    login.next = location.hash;
+    Object.assign(login, { mode: "up", err: "", info: "", help: [], sig: "" });
+    go("#/giris");
+  },
+  "guest-go": () => {
+    if (DB.d.owner) {
+      const th = { theme: DB.d.profile.theme, palette: DB.d.profile.palette }, ai = DB.d.ai;
+      Cloud.park();
+      DB.d = DB.normalize(DB.blank());
+      Object.assign(DB.d.profile, th);
+      DB.d.ai = ai;
+    }
+    DB.d.guest = true;
+    DB.save();
+    login.sig = "";
+    if (route.page === "giris") go("#/bugun");
+    else render();
+    window.scrollTo(0, 0);
+  },
+  "state-retry": () => stateRetry(true),
   "pw-set": () => pwSheet(),
   "pw-eye": () => {
     $$("#pw-0, #pw-1, #pw-2").forEach((i) => {
@@ -1305,7 +1485,7 @@ const ACT = {
     }
     if (Room.id) yield Room.leave();
     yield Cloud.signOut();
-    login.mode = "in";
+    loginReset();
     go("#/bugun");
     render();
   }),
@@ -1320,7 +1500,7 @@ const ACT = {
         if (Room.id) yield Room.leave();
         yield Cloud.deleteAccount();
         closeSheet();
-        login.mode = "in";
+        loginReset();
         go("#/bugun");
         render();
         toast("Hesabın silindi.");
@@ -1625,10 +1805,11 @@ const ACT = {
     }
   })
 };
+const NEED_UID = ["sc-join", "sc-new", "room-new", "room-code", "co-open", "du-open"];
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
   if (!el || el.tagName === "INPUT") return;
-  const fn = ACT[el.dataset.act];
+  const act = el.dataset.act, fn = !Cloud.uid && Cloud.enabled && NEED_UID.includes(act) ? ACT["need-login"] : ACT[act];
   if (fn) {
     e.preventDefault();
     fn(el, e);
@@ -1693,14 +1874,25 @@ window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);
 });
-let lastRefresh = 0;
+let lastRefresh = 0, lastDay = dayKey();
+function dayTurn() {
+  if (dayKey() === lastDay) return false;
+  if (ui.week === wkKey(mondayOf(fromKey(lastDay)))) {
+    ui.week = thisWeek();
+    ui.day = null;
+  }
+  lastDay = dayKey();
+  if (/^(bugun|program|yaris|test)$/.test(route.page) && !sheetEl && !document.hidden) render();
+  return true;
+}
+setInterval(dayTurn, 3e4);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     if (Cloud.uid) Cloud.flushPush();
     return;
   }
   if (T().running) pmTick();
-  if (route.page === "bugun") render();
+  if (!dayTurn() && route.page === "bugun" && !sheetEl) render();
   if (Cloud.uid && Date.now() - lastRefresh > 3e3) {
     lastRefresh = Date.now();
     Cloud.refresh().then((ch) => {

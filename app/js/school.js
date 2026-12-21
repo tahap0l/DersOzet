@@ -44,7 +44,7 @@ function doneCount(prog, uid){
 
 function dershaneView(){
   const [inst, cls] = (route.arg || '').split('/');
-  if (!Cloud.uid) return emptyBlock('Giriş gerekli', 'Dershane özelliklerini kullanmak için giriş yap.', '');
+  if (!Cloud.uid) return needLogin('Dershane, sınıf ve hoca programları hesabınla çalışır.');
   if (!inst) return dershaneHome();
   const m = Cloud.member(inst);
   if (!m) return `<header class="page-head slim"><a class="back" href="#/dershane">${I.back}Dershanem</a></header>${emptyBlock('Bu dershanede değilsin', 'Hocandan aldığın kodla katılabilirsin.', '<button class="btn primary" data-act="sc-join">Kodla katıl</button>')}`;
@@ -164,7 +164,7 @@ function teacherToday(){
   };
   const nSims = typeof LAB !== 'undefined' ? LAB.sims.length : 0;
   return `
-  <header class="top"><p class="top-date">${DAYS[di]}, ${fmtDay(new Date())}</p><a class="avatar" href="#/profil" aria-label="Profil">${esc((p.name || '?').charAt(0).toLocaleUpperCase('tr'))}</a></header>
+  ${homeTop()}
   <section class="hero">
     <h1 class="greet">${hi}${p.name ? ', ' + esc(firstName(p.name)) + ' Hoca' : ''}.</h1>
     <p class="lede">${staff.length ? 'Sınıflarının bu haftaki durumu aşağıda. Program göndermek için sınıfa dokun.' : 'Dershaneni kur ya da kurucunun verdiği hoca koduyla katıl; sınıflarını ve öğrencilerini buradan takip edersin.'}</p>
@@ -175,14 +175,16 @@ function teacherToday(){
   <section class="block">
     <div class="block-head"><h2>Derste kullan</h2></div>
     <ul class="t-tools">
-      <li><a href="#/lab"><span class="tt-ic">${I.flask}</span><span><strong>Laboratuvar</strong><span>${nSims} deney ve animasyon; tahtada göster</span></span></a></li>
+      <li><a href="#/lab"><span class="tt-ic">${I.flask}</span><span><strong>Laboratuvar</strong><span>${nSims} deney ve 3B model; tahtada tam ekran aç</span></span></a></li>
+      <li><a href="#/test"><span class="tt-ic">${I.quiz}</span><span><strong>Soru çöz</strong><span>Konuyu seç, soruları sınıfla birlikte çöz</span></span></a></li>
       <li><a href="#/kitaplik"><span class="tt-ic">${I.book}</span><span><strong>Konu özetleri</strong><span>${allTopics().length} konu, PDF olarak da iner</span></span></a></li>
       <li><a href="#/asistan/sor"><span class="tt-ic">${I.spark}</span><span><strong>Yapay zekâya sor</strong><span>Soru çözümü, örnek soru, anlatım fikri</span></span></a></li>
       <li><a href="#/odak"><span class="tt-ic">${I.timer}</span><span><strong>Odak sayacı ve kronometre</strong><span>Derste süre tut, sınav provası yap</span></span></a></li>
       <li><a href="#/odalar"><span class="tt-ic">${I.rooms}</span><span><strong>Ders odaları</strong><span>Sesli, görüntülü ya da yazışarak</span></span></a></li>
     </ul>
   </section>
-  ${Cloud.enabled ? installBanner() : ''}`;
+  ${Cloud.enabled ? installBanner() : ''}
+  ${guestCard()}`;
 }
 
 /* ---------- kurucu: rol değiştirme ---------- */

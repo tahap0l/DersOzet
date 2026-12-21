@@ -2,10 +2,10 @@
  * Çevrimdışı çalışma ve hızlı açılış. Uygulama dosyaları kurulumda bir kez indirilir ve sonra
  * doğrudan telefondan açılır; ağ beklenmez. Yeni sürüm yayımlarken VERSION'ı artır: yeni çalışan
  * dosyaları arka planda indirir, hazır olunca sayfa bir kez yenilenir. */
-const VERSION = 'dersozetim-3.16.1';
+const VERSION = 'dersozetim-3.17.0';
 const CORE = [
   './', 'manifest.webmanifest', 'css/app.css',
-  'js/config.js', 'js/core.js', 'js/motivation.js', 'js/ai.js', 'js/pdf.js', 'js/cloud.js', 'js/app.js', 'js/mascot.js', 'js/school.js', 'js/rooms.js', 'js/spotify.js', 'js/media.js', 'js/admin.js', 'js/notes.js', 'js/install.js', 'js/chat.js', 'js/youtube.js', 'js/mufredat.js', 'js/progress.js', 'js/push.js', 'js/chess.js', 'js/chess-ai.js', 'vendor/chess.min.js', 'js/quiz.js', 'js/listen.js', 'js/kart-data.js', 'js/kart.js', 'js/oyun.js', 'js/puan.js', 'data/turkiye.json', 'js/plan.js', 'js/lab.js', 'js/sims-fizik.js', 'js/sims-kimya.js', 'js/sims-mat.js', 'js/main.js', 'data/library.json',
+  'js/config.js', 'js/core.js', 'js/motivation.js', 'js/ai.js', 'js/pdf.js', 'js/cloud.js', 'js/app.js', 'js/menu.js', 'js/mascot.js', 'js/school.js', 'js/rooms.js', 'js/spotify.js', 'js/media.js', 'js/admin.js', 'js/notes.js', 'js/install.js', 'js/chat.js', 'js/youtube.js', 'js/mufredat.js', 'js/progress.js', 'js/push.js', 'js/chess.js', 'js/chess-ai.js', 'vendor/chess.min.js', 'js/quiz.js', 'js/soru.js', 'js/soru-uret.js', 'js/soru-bilgi.js', 'data/sorular.json', 'js/listen.js', 'js/kart-data.js', 'js/kart.js', 'js/oyun.js', 'js/puan.js', 'data/turkiye.json', 'js/plan.js', 'js/lab.js', 'js/sims-fizik.js', 'js/sims-kimya.js', 'js/sims-mat.js', 'js/lab3d.js', 'js/sims-3b-canli.js', 'js/sims-3b-kimya.js', 'js/sims-3b-uzay.js', 'js/sims-ek-fizik.js', 'js/sims-ek-fen.js', 'js/sims-ek-mat.js', 'js/main.js', 'data/library.json',
   'vendor/supabase.min.js', 'vendor/fflate.min.js',
   'fonts/fonts.css', 'fonts/nunito-latin-wght-normal.woff2', 'fonts/nunito-latin-ext-wght-normal.woff2', 'fonts/bricolage-grotesque-latin-wght-normal.woff2', 'fonts/bricolage-grotesque-latin-ext-wght-normal.woff2',
   'icons/icon-192.png', 'icons/favicon.png'

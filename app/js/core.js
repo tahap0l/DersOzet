@@ -35,7 +35,7 @@ const Retry = {
 window.addEventListener('online', () => Retry.now());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Retry.now(); });
 
-const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.16.1' };
+const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.17.0' };
 const ENV = window.DO_ENV || 'web'; // 'web': Cloudflare / GitHub sürümü, 'artifact': claude.ai yapıtı
 const CAP = { sample: null, downloads: null };
 
@@ -452,7 +452,7 @@ function bump(day, kind, n){
   const d = DB.d.stats.days[day] = DB.d.stats.days[day] || { tasks: 0, focus: 0 };
   d[kind] = Math.max(0, (d[kind] || 0) + n);
 }
-const dayActive = k => { const d = DB.d.stats.days[k]; return !!d && (d.tasks > 0 || d.focus >= 10); };
+const dayActive = k => { const d = DB.d.stats.days[k]; return !!d && (d.tasks > 0 || d.focus >= 10 || d.test >= 5); };
 function streakInfo(){
   let cur = 0; const d = new Date();
   if (!dayActive(dayKey(d))) d.setDate(d.getDate() - 1);

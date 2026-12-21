@@ -28,6 +28,7 @@ function ago(ts){
 }
 
 function roomsView(){
+  if (!Cloud.uid) return `<header class="page-head"><h1>Birlikte çalış</h1></header>` + needLogin('Arkadaşlarınla aynı odada, ortak sayaçla çalışmak için hesabına giriş yap.');
   if (!RL.list){ roomsLoad(); }
   const list = RL.list || [];
   const sch = list.filter(r => r.kind === 'class'), priv = list.filter(r => r.kind === 'private');
@@ -39,7 +40,7 @@ function roomsView(){
   return `<header class="page-head"><h1>Birlikte çalış</h1><button class="icon-btn" data-act="rooms-reload" aria-label="Yenile">${I.refresh}</button></header>
   <p class="sub">Arkadaşlarınla aynı odada ortak odak sayacıyla çalış. Kamera ve mikrofon sen açana kadar kapalı kalır.</p>
   <div class="row"><button class="btn primary" data-act="room-new">Oda aç</button><button class="btn" data-act="room-code">Kodla katıl</button><a class="btn" href="#/odak">Tek başına</a></div>
-  <a class="c-promo" href="#/satranc"><span class="c-ic">♞&#xFE0E;</span><span><strong>Satranç</strong><span>Arkadaşınla online oyna, Mürek'e karşı oynayarak öğren.</span></span>${I.next}</a>
+  <a class="c-promo" href="#/satranc"><span class="c-ic">♞&#xFE0E;</span><span><strong>Satranç</strong><span>Arkadaşınla online oyna, Kebelek'e karşı oynayarak öğren.</span></span>${I.next}</a>
   ${RL.err ? `<p class="err">${esc(RL.err)}</p>` : ''}
   ${!RL.list && !RL.err ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Odalar yükleniyor…</span></div>' : ''}
   ${RL.list ? `

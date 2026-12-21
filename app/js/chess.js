@@ -3,7 +3,7 @@
  * chess.js (uygulama): Satranç.
  *  - Öğren: taşların gidişini yıldız toplayarak, rok / geçerken alma / terfi / şah / mat / pat'ı görevle öğretir.
  *  - Bulmacalar: 1 hamlede mat.
- *  - Mürek'e karşı: kolay / orta / zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı (chess-ai.js işçisi).
+ *  - Kebelek'e karşı: kolay / orta / zor; ipucu, geri al ve "bu hamle taş kaybettirir" uyarısı (chess-ai.js işçisi).
  *  - Arkadaşınla: kodla ya da bağlantıyla online oyun (chess_games tablosu, canlı güncelleme).
  * Kurallar chess.js 0.13 (BSD-2, vendor/chess.min.js) ile denetlenir; ilk açılışta yüklenir.
  */
@@ -23,7 +23,7 @@ function chessLib(){
   return loadScript('vendor/chess.min.js', 'ChessJS').then(() => (CHL = window.ChessJS.Chess));
 }
 
-/* ---------- Mürek'in motoru (işçi) ---------- */
+/* ---------- Kebelek'in motoru (işçi) ---------- */
 const CAI = { w: null, n: 0, wait: {} };
 function aiAsk(q){
   if (!CAI.w){
@@ -263,7 +263,7 @@ function taskHint(){
   if (m){ CS.hint = [m.from]; CS.msg = CNAME[m.piece] + ' ile oyna.'; chessPaint(); }
 }
 
-/* ---------- Mürek'e karşı ---------- */
+/* ---------- Kebelek'e karşı ---------- */
 const VS_KEY = 'dersozetim.chess.vs';
 function vsLoad(){ try { return JSON.parse(localStorage.getItem(VS_KEY)) || null; } catch(e){ return null; } }
 function vsSave(){ try { localStorage.setItem(VS_KEY, JSON.stringify({ moves: CS.g.history(), level: CS.vs.level, color: CS.vs.color, over: CS.vs.over })); } catch(e){} }
@@ -282,9 +282,9 @@ function vsMain(){
   let st = '';
   if (v.over){ st = `<p class="${v.over.win === true ? 'c-ok' : v.over.win === false ? 'c-bad' : 'c-ask'}">${esc(v.over.text)}</p>`; }
   else if (v.warn){ st = `<div class="c-warn"><p><strong>Dikkat:</strong> ${esc(trSan(v.warn.san))} hamlesi ${v.warn.loss >= 700 ? 'vezirini' : v.warn.loss >= 400 ? 'bir kale kadar taş' : 'bir taş'} kaybettirebilir. Daha iyisi ${esc(trSan(v.warn.best))} olabilirdi.</p><div class="row"><button class="btn sm primary" data-act="cv-undo">Geri al</button><button class="btn sm" data-act="cv-go">Devam et</button></div></div>`; }
-  else if (v.think) st = '<p class="c-ask"><span class="spinner" aria-hidden="true"></span> Mürek düşünüyor…</p>';
+  else if (v.think) st = '<p class="c-ask"><span class="spinner" aria-hidden="true"></span> Kebelek düşünüyor…</p>';
   else st = `<p class="c-ask">${g.in_check() ? '<strong>Şah!</strong> ' : ''}${my ? 'Sıra sende.' : ''}${CS.msg ? ' ' + esc(CS.msg) : ''}</p>`;
-  return `<div class="c-players"><span>${mascotSVG(v.think ? 'think' : 'happy', 34)}<strong>Mürek</strong><span class="hint">${lvl}</span></span>${materialHTML(g, v.color)}</div>
+  return `<div class="c-players"><span>${mascotSVG(v.think ? 'think' : 'happy', 34)}<strong>Kebelek</strong><span class="hint">${lvl}</span></span>${materialHTML(g, v.color)}</div>
     ${gameBoard(g, { orient: v.color, sel: CS.sel, targets: CS.targets, hint: CS.hint })}
     <div class="c-status" aria-live="polite">${st}</div>
     <div class="row">${v.over ? '<button class="btn primary" data-act="cv-new">Yeni oyun</button>' : `<button class="btn" data-act="cv-hint"${!my || v.think ? ' disabled' : ''}>İpucu</button><button class="btn" data-act="cv-undo"${v.think || g.history().length < 1 ? ' disabled' : ''}>Geri al</button><button class="btn" data-act="cv-new">Yeni oyun</button>`}</div>
@@ -293,7 +293,7 @@ function vsMain(){
 function vsOver(){
   const o = overText(CS.g); if (!o) return false;
   const st = chessData().stats, v = CS.vs;
-  if (o.kind === 'mate'){ const win = o.winner === v.color; v.over = { win, text: win ? 'Mat! Mürek\'i yendin. Tebrikler!' : 'Mat. Mürek kazandı; hamlelere bakıp nerede kaçırdığını bul, sonra tekrar dene.' }; st[win ? 'w' : 'l']++; }
+  if (o.kind === 'mate'){ const win = o.winner === v.color; v.over = { win, text: win ? 'Mat! Kebelek\'i yendin. Tebrikler!' : 'Mat. Kebelek kazandı; hamlelere bakıp nerede kaçırdığını bul, sonra tekrar dene.' }; st[win ? 'w' : 'l']++; }
   else { v.over = { win: null, text: 'Berabere (' + o.reason + ').' }; st.d++; }
   DB.save(); vsSave(); return true;
 }
@@ -316,12 +316,12 @@ async function vsAi(){
   if (CS.vs !== v) return;
   if (Date.now() - t0 < 450) await new Promise(res => setTimeout(res, 450 - (Date.now() - t0)));
   v.think = false;
-  if (r.error || !r.san){ CS.msg = 'Mürek hamle bulamadı; sayfayı yenileyip tekrar dene.'; return chessPaint(); }
+  if (r.error || !r.san){ CS.msg = 'Kebelek hamle bulamadı; sayfayı yenileyip tekrar dene.'; return chessPaint(); }
   g.move(r.san); vsSave(); vsOver(); chessPaint();
 }
 function vsSetup(){
   const c = chessData().vs;
-  const box = openSheet('Mürek\'e karşı oyna', `
+  const box = openSheet('Kebelek\'e karşı oyna', `
     <h3 class="f-h">Seviye</h3><div class="chips">${[['kolay', 'Kolay'], ['orta', 'Orta'], ['zor', 'Zor']].map(([k, n]) => `<label class="fchip"><input type="radio" name="cv-l" value="${k}"${c.level === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
     <p class="hint">Kolay ve orta seviyede taş kaybettiren hamlede seni uyarırım.</p>
     <h3 class="f-h">Rengin</h3><div class="chips">${[['w', 'Beyaz'], ['b', 'Siyah'], ['r', 'Rastgele']].map(([k, n]) => `<label class="fchip"><input type="radio" name="cv-c" value="${k}"${c.color === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
@@ -440,11 +440,11 @@ function chessHub(){
     const s = x.status === 'waiting' ? 'Arkadaşın bekleniyor · kod ' + x.code : x.status === 'active' ? (myTurn ? '<strong>Sıra sende</strong>' : 'Sıra rakipte') + ' · ' + x.moves + '. hamle' : x.result === '1/2-1/2' ? 'Berabere' : (x.result === '1-0') === (me === 'w') ? 'Kazandın' : 'Kaybettin';
     return `<li><a class="room-row" href="#/satranc/oyun/${x.id}"><span class="cl-b"><strong>${esc(opp || 'Bekleniyor')}</strong><span>${s}</span></span>${I.next}</a></li>`; };
   return `<section class="c-hero"><span class="c-hero-k" aria-hidden="true">♞&#xFE0E;</span>
-    <h1>Satranç</h1><p>Oynayarak öğren, Mürek'e karşı kendini dene, arkadaşlarınla online oyna.</p>
-    <div class="row"><button class="btn primary" data-act="co-open">Arkadaşınla oyna</button><button class="btn" data-act="cv-setup">Mürek'e karşı</button>${nextL >= 0 ? `<a class="btn" href="#/satranc/ders/${nextL}">Öğrenmeye başla</a>` : ''}</div></section>
-  <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">Mürek'e karşı: ${st.w} galibiyet, ${st.d} beraberlik, ${st.l} yenilgi</span></div>
+    <h1>Satranç</h1><p>Oynayarak öğren, Kebelek'e karşı kendini dene, arkadaşlarınla online oyna.</p>
+    <div class="row"><button class="btn primary" data-act="co-open">Arkadaşınla oyna</button><button class="btn" data-act="cv-setup">Kebelek'e karşı</button>${nextL >= 0 ? `<a class="btn" href="#/satranc/ders/${nextL}">Öğrenmeye başla</a>` : ''}</div></section>
+  <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">Kebelek'e karşı: ${st.w} galibiyet, ${st.d} beraberlik, ${st.l} yenilgi</span></div>
     <div class="c-cards">
-      <button class="c-card" data-act="cv-setup">${mascotSVG('happy', 44)}<span><strong>Mürek'e karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>
+      <button class="c-card" data-act="cv-setup">${mascotSVG('happy', 44)}<span><strong>Kebelek'e karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>
       ${vsLoad() && !vsLoad().over ? `<a class="c-card" href="#/satranc/murek"><span class="c-ic">${I.knight}</span><span><strong>Oyuna devam et</strong><span>${vsLoad().moves.length} hamle oynandı.</span></span></a>` : ''}
       <button class="c-card" data-act="co-open"><span class="c-ic">${I.rooms}</span><span><strong>Arkadaşınla</strong><span>Kodla ya da bağlantıyla online oyna.</span></span></button>
     </div>
@@ -470,15 +470,15 @@ function chessView(){
   if (!CHL){ chessLib().then(() => { if (route.page === 'satranc') render(); }, () => { toast('Satranç yüklenemedi. İnternet bağlantını kontrol et.'); }); return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Satranç yükleniyor…</span></div>'; }
   if (!kind) return chessHub();
   if (kind === 'katil'){
-    if (!Cloud.uid) return emptyBlock('Giriş gerekli', 'Arkadaşınla oynamak için hesabına giriş yap.', '');
+    if (!Cloud.uid) return needLogin('Arkadaşınla oynamak için hesabına giriş yap. Kebelek\'e karşı hesapsız da oynayabilirsin.');
     if (OL.joining !== arg){ OL.joining = arg; olJoin(arg).catch(e => { toast(e.message || 'Oyuna katılamadın.'); location.replace('#/satranc'); }).then(() => { OL.joining = null; }); }
     return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Oyuna katılıyorsun…</span></div>';
   }
-  if ((kind === 'oyun' || kind === 'katil') && !Cloud.uid) return emptyBlock('Giriş gerekli', 'Arkadaşınla oynamak için hesabına giriş yap.', '');
+  if ((kind === 'oyun' || kind === 'katil') && !Cloud.uid) return needLogin('Arkadaşınla oynamak için hesabına giriş yap. Kebelek\'e karşı hesapsız da oynayabilirsin.');
   let title = 'Satranç';
   if (kind === 'ders'){ const i = Math.max(0, Math.min(LESSONS.length - 1, Number(arg) || 0)); if (CS.L !== LESSONS[i] || CS.mode !== 'ders') lessonStart(i); CS.mode = 'ders'; title = LESSONS[i].title; }
   if (kind === 'bulmaca'){ const i = Math.max(0, Math.min(PUZZLES.length - 1, Number(arg) || 0)); if (CS.P !== i || CS.mode !== 'bulmaca') puzzleStart(i); CS.mode = 'bulmaca'; title = 'Bulmaca ' + (i + 1) + ': ' + PUZZLES[i][0]; }
-  if (kind === 'murek'){ if (!CS.vs || CS.mode !== 'murek') vsStart(false); CS.mode = 'murek'; title = 'Mürek\'e karşı'; }
+  if (kind === 'murek'){ if (!CS.vs || CS.mode !== 'murek') vsStart(false); CS.mode = 'murek'; title = 'Kebelek\'e karşı'; }
   if (kind === 'oyun'){ if (OL.id !== arg) olOpen(arg); CS.mode = 'oyun'; title = 'Arkadaşınla'; }
   return `<header class="page-head slim"><a class="back" href="#/satranc">${I.back}Satranç</a></header><h1 class="page-title">${esc(title)}</h1><div id="chess-main" class="chess">${chessMain()}</div>`;
 }

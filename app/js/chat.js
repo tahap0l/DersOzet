@@ -1,12 +1,13 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
- * chat.js: Asistan > Soru sor. Öğrenci yapay zekâya (Mürek) yazıyla ya da sorunun
+ * chat.js: Asistan > Soru sor. Öğrenci yapay zekâya (Kebelek) yazıyla ya da sorunun
  * fotoğrafını çekerek soru sorar; cevap yazılırken ekrana akar. Sohbet bu cihazda saklanır.
  */
 'use strict';
 
 const CH_PHOTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>';
 const CH = { msgs: null, img: null, busy: false, ctrl: null, think: false, photos: new Map() };
+const chHint = () => !isTeacher() && !!DB.d.ai.hint;
 /* fotoğraflı sorunun cevabı yanlış defterine eklenebilir (giriş yapmışsa) */
 function chCanSave(i){ const u = CH.msgs[i - 1]; return !!(Cloud.uid && u && u.role === 'user' && (u.thumb || CH.photos.has(CH.msgs[i].at))); }
 const chKey = () => 'dersozetim.chat.' + (Cloud.uid || 'yerel');
@@ -70,7 +71,7 @@ async function chImage(file){
 function chSystem(){
   const p = DB.d.profile, tops = typeof todayTopics === 'function' ? todayTopics() : [];
   const tr = TRACKS[p.track] ? TRACKS[p.track].name : p.track;
-  return `Sen Mürek'sin: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.
+  return `Sen Kebelek'sin: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.
 Kurallar:
 - Her zaman Türkçe yaz. Sade, sıcak ve net ol; gereksiz uzatma.
 - Soru çözerken önce sorunun hangi ders ve konudan olduğunu bir cümleyle söyle, sonra çözümü numaralı adımlarla yaz, en sonda "Cevap:" satırında sonucu ver (şıklı soruysa şıkkı da yaz).
@@ -78,7 +79,8 @@ Kurallar:
 - Formülleri düz metinle yaz (örnek: a^2 + b^2 = c^2, √x, x/y). LaTeX kullanma.
 - Fotoğraftaki yazıyı okuyamıyorsan ya da bir bilgiden emin değilsen bunu açıkça söyle; uydurma.
 - Ders dışı konulara kısa cevap ver ve nazikçe derslere dön.
-${isTeacher() ? `Bu kullanıcı öğrenci değil, dershanede ${p.branch ? p.branch + ' hocası' : 'hoca'}: ${firstName(p.name) || ''} Hoca. Ona meslektaşın gibi konuş; soru çözümü, örnek soru hazırlama, konu anlatım fikri ve sınıf yönetiminde yardım et. Öğrencilere uygun soru isterse zorluk seviyesini ve cevap anahtarını da ver.`
+${chHint() ? `- ÖNEMLİ: Öğrenci çözümü hemen görmek istemiyor, kendisi bulmak istiyor. Soru sorduğunda cevabı ve tam çözümü VERME. Konuyu söyle, yalnız ilk adım için tek bir ipucu ver ve onu düşündürecek kısa bir soru sor. Cevabına göre doğruysa sıradaki adıma geç, yanlışsa nerede hata yaptığını göster. Öğrenci "çözümü göster" derse ya da iki kez takılırsa bütün çözümü yaz.
+` : ''}${isTeacher() ? `Bu kullanıcı öğrenci değil, dershanede ${p.branch ? p.branch + ' hocası' : 'hoca'}: ${firstName(p.name) || ''} Hoca. Ona meslektaşın gibi konuş; soru çözümü, örnek soru hazırlama, konu anlatım fikri ve sınıf yönetiminde yardım et. Öğrencilere uygun soru isterse zorluk seviyesini ve cevap anahtarını da ver.`
   : `Öğrenci: ${firstName(p.name) || 'öğrenci'}${p.grade ? ', ' + gradeName(p.grade) : ''}, alan: ${tr}, YKS'ye ${daysLeft()} gün var${p.goal && p.goal.dept ? ', hedefi: ' + (p.goal.school ? p.goal.school + ' ' : '') + p.goal.dept : ''}.
 ${tops.length ? 'Bugünkü konuları: ' + tops.map(t => t.subject + ' - ' + t.name).join(', ') + '.' : 'Bugün programında konu yok.'}`}`;
 }
@@ -99,7 +101,7 @@ function chMsgHTML(m, i){
   if (m.role === 'user') return `<div class="ch-msg user">${m.thumb ? `<img class="ch-thumb" src="${m.thumb}" alt="Gönderdiğin fotoğraf">` : m.hadImg ? '<span class="hint">[fotoğraf]</span>' : ''}${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`;
   const body = m.err ? `<p class="err">${esc(m.err)}</p>${m.retry ? `<button class="link sm" data-act="ch-retry">Tekrar dene</button>` : ''}`
     : m.text ? mdLite(m.text) : `<p class="ch-wait"><span class="spinner" aria-hidden="true"></span>${m.thinking ? 'Düşünüyor…' : 'Yazıyor…'}</p>`;
-  return `<div class="ch-msg bot" data-i="${i}"><div class="ch-av" aria-hidden="true">${mascotSVG(m.pending ? 'think' : 'ok', 30)}</div><div class="ch-b">${body}${!m.pending && m.text ? `<div class="ch-acts"><button class="link sm" data-act="ch-copy" data-i="${i}">Kopyala</button>${chCanSave(i) ? (m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : `<button class="link sm" data-act="ch-wrong" data-i="${i}">Yanlış defterime ekle</button>`) : ''}</div>` : ''}</div></div>`;
+  return `<div class="ch-msg bot" data-i="${i}"><div class="ch-av" aria-hidden="true">${mascotSVG(m.pending ? 'think' : 'ok', 30)}</div><div class="ch-b">${body}${!m.pending && m.text ? `<div class="ch-acts">${chHint() && i === CH.msgs.length - 1 ? '<button class="link sm" data-act="ch-full">Çözümü göster</button>' : ''}<button class="link sm" data-act="ch-copy" data-i="${i}">Kopyala</button>${chCanSave(i) ? (m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : `<button class="link sm" data-act="ch-wrong" data-i="${i}">Yanlış defterime ekle</button>`) : ''}</div>` : ''}</div></div>`;
 }
 
 function askHTML(){
@@ -114,10 +116,11 @@ function askHTML(){
       <div class="ch-row">
         <label class="icon-btn ch-cam" for="ch-file" title="Sorunun fotoğrafını ekle" aria-label="Sorunun fotoğrafını ekle">${CH_PHOTO}</label>
         <input type="file" id="ch-file" accept="image/*" hidden>
-        <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu yaz ya da fotoğrafını ekle" aria-label="Sorun"></textarea>
+        <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu buraya yaz" aria-label="Sorun"></textarea>
         <button class="btn primary ch-send" id="ch-send" aria-label="Gönder"${CH.busy ? ' disabled' : ''}>${I.send}</button>
       </div>
-      <label class="ch-think" title="Daha yavaş ama matematik ve fen sorularında daha doğru"><input type="checkbox" id="ch-think"${CH.think ? ' checked' : ''}> Adım adım düşünerek çöz</label>
+      <div class="ch-opts"><label class="ch-think" title="Daha yavaş ama matematik ve fen sorularında daha doğru"><input type="checkbox" id="ch-think"${CH.think ? ' checked' : ''}> Adım adım düşün</label>${isTeacher() ? '' : `
+      <label class="ch-think" title="Cevabı hemen söylemez, seni sorularla çözüme götürür"><input type="checkbox" id="ch-hint"${chHint() ? ' checked' : ''}> Önce ipucu ver</label>`}</div>
     </form>
   </section>`;
 }
@@ -129,6 +132,8 @@ function chPaintLog(scroll){
   if (top && !$('[data-act="ch-new"]', top)) top.insertAdjacentHTML('beforeend', '<button class="link sm" data-act="ch-new">Yeni sohbet</button>');
   if (scroll !== false) chScroll();
 }
+document.addEventListener('change', e => { if (e.target.id === 'ch-hint'){ DB.d.ai.hint = e.target.checked; DB.save(); } });
+ACT['ch-full'] = () => chSend('Çözümü göster, bütün adımlarıyla anlat.');
 function chScroll(){ const last = $('#ch-log .ch-msg:last-child'); if (last) last.scrollIntoView({ block: 'end', behavior: 'smooth' }); }
 function chPaintLast(){
   const log = $('#ch-log'); if (!log) return;
@@ -142,7 +147,7 @@ async function chSend(text){
   text = String(text || '').trim();
   const img = CH.img;
   if (!text && !img) return;
-  if (!AI.ready()){ toast(DB.d.ai.engine === 'bulut' ? 'Yapay zekâyı kullanmak için hesabına giriş yap.' : 'Önce yapay zekâyı seç: Asistan > Ayarlar.'); return; }
+  if (!AI.ready()){ aiNeed(); return; }
   if (img && DB.d.ai.engine !== 'bulut'){ toast('Fotoğraflı soru için Ayarlar\'dan "Ders Özetim yapay zekâsı"nı seç.'); return; }
   const think = !!($('#ch-think') && $('#ch-think').checked);
   CH.think = think;
@@ -211,7 +216,7 @@ Object.assign(ACT, {
   'ch-retry': () => { const bot = CH.msgs[CH.msgs.length - 1]; if (!bot || !bot.err) return; const q = CH.lastQ || {}; CH.msgs.splice(-2, 2); CH.img = q.img || null; chSend(q.text || ''); }
 });
 
-/* Mürek'in çözdüğü soruyu fotoğrafı ve çözümüyle yanlış defterine ekle; aralıklı tekrara girer */
+/* Kebelek'in çözdüğü soruyu fotoğrafı ve çözümüyle yanlış defterine ekle; aralıklı tekrara girer */
 async function chToWrong(i){
   const bot = CH.msgs[i], u = CH.msgs[i - 1]; if (!bot || !u || !Cloud.uid || bot.saving) return;
   bot.saving = true;
@@ -220,7 +225,7 @@ async function chToWrong(i){
     const blob = await (await fetch(data)).blob();
     const sol = texLite(bot.text).trim(), g = guessTask(sol.slice(0, 300) + ' ' + (u.text || ''));
     const m = libraryMatch([{ text: sol.split('\n')[0].slice(0, 200), subject: g.subject }], libIndex()).tasks[0] || {};
-    const n = newNote('wrong', { title: 'Mürek\'in çözdüğü soru', subject: m.subject || g.subject || '', topic: m.topic || '', body: ('Mürek\'in çözümü:\n' + sol).slice(0, 20000), paper: 'plain' });
+    const n = newNote('wrong', { title: 'Kebelek\'in çözdüğü soru', subject: m.subject || g.subject || '', topic: m.topic || '', body: ('Kebelek\'in çözümü:\n' + sol).slice(0, 20000), paper: 'plain' });
     const path = Cloud.uid + '/' + n.id + '-' + Date.now().toString(36) + '.jpg';
     const { error } = await Cloud.sb.storage.from('notes').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;
@@ -232,10 +237,10 @@ async function chToWrong(i){
   } catch(e){ toast('Eklenemedi. İnternet bağlantını kontrol et.'); }
   bot.saving = false;
 }
-/* Bugün sayfasından tek dokunuşla: fotoğrafı seç, Mürek çözsün */
+/* Bugün sayfasından tek dokunuşla: fotoğrafı seç, Kebelek çözsün */
 async function chQuickSolve(file){
   if (!file) return;
-  if (!Cloud.uid){ toast('Fotoğraflı soru için hesabına giriş yap.'); return; }
+  if (!Cloud.uid){ aiNeed(); return; }
   if (DB.d.ai.engine !== 'bulut'){ DB.d.ai.engine = 'bulut'; DB.save(); }
   chLoad();
   try { CH.img = await chImage(file); } catch(e){ toast('Bu fotoğraf açılamadı. Başka bir fotoğraf dene.'); return; }

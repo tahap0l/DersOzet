@@ -9,6 +9,10 @@
 const SUPA = 'https://gwmetoexnklzdyzrvgdv.supabase.co';
 const KEY = 'sb_publishable_jwY5M8lzep4mvJoqUQQbzQ_scsnOrDK';
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+/* Ana model yoğunsa, kaldırıldıysa ya da boş yanıt verirse sırayla bunlar denenir. Hepsi Cloudflare'in
+   ücretsiz günlük hakkından kullanır; ücretli plan isteyen model ekleme. */
+const YEDEK = ['@cf/zai-org/glm-4.7-flash', '@cf/openai/gpt-oss-20b'];
+const YEDEK_IMG = ['@cf/meta/llama-4-scout-17b-16e-instruct'];
 const MAX_IMG = 3_000_000; // base64 karakter
 
 const json = (o, status = 200, extra) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, extra || {}) });
@@ -47,8 +51,32 @@ const textOf = r => {
   return (c && c.message && c.message.content) || '';
 };
 
+const msgOf = e => String((e && e.message) || e);
+const gunBitti = e => /3036|free allocation/i.test(msgOf(e)); // günlük ücretsiz hak bitti: başka model de çalışmaz
+
+/* her modelin kabul ettiği ayarlar farklı */
+function girdi(model, q, stream){
+  const o = { messages: q.messages, max_tokens: q.maxTokens, temperature: q.think ? 0.6 : 0.4 };
+  if (stream) o.stream = true;
+  if (/gemma-4|glm-/.test(model)) o.chat_template_kwargs = { enable_thinking: q.think };
+  if (/gpt-oss/.test(model)) o.max_tokens += 1500; // bu model hep düşünür, düşünme payı ekle
+  return o;
+}
+async function calistir(env, q, stream){
+  let hata = null;
+  for (const model of [MODEL].concat(q.hasImg ? YEDEK_IMG : YEDEK)){
+    try {
+      const out = await env.AI.run(model, girdi(model, q, stream));
+      if (stream) return { out };
+      const text = textOf(out); if (text.trim()) return { text };
+      hata = hata || new Error('empty response: ' + model);
+    } catch(e){ hata = gunBitti(e) ? e : hata || e; if (gunBitti(e)) break; }
+  }
+  throw hata;
+}
+
 export async function onRequestGet({ env }){
-  return json({ ok: true, ai: !!(env && env.AI), model: MODEL });
+  return json({ ok: true, ai: !!(env && env.AI), model: MODEL, yedek: YEDEK.concat(YEDEK_IMG) });
 }
 
 export async function onRequestPost({ request, env }){
@@ -70,19 +98,15 @@ export async function onRequestPost({ request, env }){
   const quota = { 'x-ai-used': String(used + cost), 'x-ai-limit': String(lim) };
   const charge = () => rpc('ai_take', { cost }, auth).catch(() => null);
 
-  const input = { messages: m.messages, max_tokens: maxTokens, temperature: think ? 0.6 : 0.4, chat_template_kwargs: { enable_thinking: think } };
+  const q = { messages: m.messages, hasImg: m.hasImg, think, maxTokens };
   try {
-    if (body.stream){
-      const stream = await env.AI.run(MODEL, Object.assign({ stream: true }, input));
-      await charge();
-      return new Response(stream, { headers: Object.assign({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' }, quota) });
-    }
-    const r = await env.AI.run(MODEL, input);
+    const r = await calistir(env, q, !!body.stream);
     await charge();
-    return json({ text: textOf(r), used: used + cost, limit: lim }, 200, quota);
+    if (body.stream) return new Response(r.out, { headers: Object.assign({ 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' }, quota) });
+    return json({ text: r.text, used: used + cost, limit: lim }, 200, quota);
   } catch(e){
-    const msg = String((e && e.message) || e);
-    const code = /3036|free allocation/i.test(msg) ? 'busy_day' : /3040|capacity|429/i.test(msg) ? 'busy' : 'model';
+    const msg = msgOf(e);
+    const code = gunBitti(e) ? 'busy_day' : /3040|capacity|429/i.test(msg) ? 'busy' : 'model';
     return json({ error: code, detail: msg.slice(0, 300) }, 502);
   }
 }

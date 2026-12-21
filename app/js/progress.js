@@ -187,7 +187,7 @@ async function lbLoad(force){
   if (route.page === 'ilerleme' && !sheetEl) render();
 }
 function rankTab(){
-  if (!Cloud.uid) return emptyBlock('Giriş gerekli', 'Sıralama için hesabına giriş yap.', '');
+  if (!Cloud.uid) return needLogin('Sıralamada arkadaşlarını görmek için hesabına giriş yap.');
   lbLoad();
   const rows = LB.rows, hidden = !!DB.d.profile.rankHidden;
   if (!rows) return LB.err ? `<p class="err">${esc(LB.err)}</p><div class="row"><button class="btn" data-act="lb-reload">Tekrar dene</button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Sıralama yükleniyor…</span></div>';
@@ -252,7 +252,7 @@ async function drawShareCard(){
   card(870, x.s.tasks_done + (x.s.tasks_total ? '/' + x.s.tasks_total : ''), 'görev bitti', x.s.tasks_total ? '%' + Math.round(x.s.tasks_done / x.s.tasks_total * 100) : '');
   card(1140, x.st.cur + ' gün', 'seri', x.st.best > x.st.cur ? 'en iyisi ' + x.st.best : 'en iyi serim');
   card(1410, x.last ? fmtNet(x.last.total) : '%' + x.m.pct, x.last ? SET_NAME[x.last.set] + ' neti' : 'konular bitti', x.last ? trDate(x.last.on) : x.m.d + '/' + x.m.n + ' konu');
-  // Mürek
+  // Kebelek
   const svg = mascotSVG('happy', 220).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, '$1');
   await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, W - 330, 230, 240, 248); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   g.fillStyle = '#fff'; g.font = '800 44px ' + B; g.fillText(daysLeft() + ' gün sonra YKS', 90, 1760);
