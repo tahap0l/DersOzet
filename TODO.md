@@ -5,7 +5,7 @@ Her aşama test edilir, sonra sıradakine geçilir. `[x]` bitti ve test edildi �
 
 ## Devam özeti
 - Sürüm: 3.18.0 (22 Aralık 2026).
-- Aşama 0–7 bitti, bütün testler geçti. Kalan işler aşağıda, "Yayın" başlığında.
+- Aşama 0–7 bitti, bütün testler geçti, yayımlandı. Veritabanı dosyaları `0020` ve `0021` canlıda (22 Aralık 2026).
 - Laboratuvar: `lab.js` (çerçeve, liste), `lab3d.js` (3B), `deney.js` (tahmin, görev, XP, deney defteri, odada ortak deney), `lab-tahmin.js` (sorular), `kur.js` (kurmalı deneylerin araçları), `sims-devre/-optik/-alan/-cekim/-fonk/-3b-vucut.js`. Kayıtlar `DB.d.dny`'de; soru konusu–deney eşlemesi `soru.js` `TS_LAB`.
 - Sosyal: `sosyal.js` (arkadaşlar, durum, eşleştirme, duyuru, özellik anahtarları `SOS`), `sinif.js` (forum, hocaya soru, hedef), `sinav.js` (canlı sınav), `tahta.js` (ortak tahta), `yonetim.js` (yönetici paneli, `admin.js` yükler). Sunucu tarafı `supabase/migrations/0021_sosyal.sql`; çalıştırılmadan bu bölümler gizli kalır, uygulama eskisi gibi çalışır.
 - Çalışma ekranı: `calisma.js` (bölmeler), `kalem.js` (ortak kalem), `pdfoku.js`, `sure.js` (sayaçlar). Çalışma günlüğü `DB.d.log`, his `DB.d.konf`, soru süreleri `DB.d.qt`, deneme süreleri `DB.d.exT`.
@@ -77,5 +77,5 @@ Her aşama test edilir, sonra sıradakine geçilir. `[x]` bitti ve test edildi �
 - [x] Güvenlik: başkasından gelen metin, kod ve canlı mesajlar sayfada kod olarak çalışamaz (odadaki ortak sayaçta açık vardı, kapatıldı)
 - [x] Tanıtım sayfası: yeni ekran görüntüleri ve özellikler
 - [x] Yayımla
-- [ ] Veritabanı dosyaları (elle, bu sırayla): `0020_quiz_tekrar_yok.sql`, `0021_sosyal.sql`. Çalıştırılana kadar arkadaşlar, forum, mini sınav, eşleştirme ve yeni yönetici paneli görünmez; gerisi çalışır
-- [ ] Veritabanından sonra: tanıtım sayfasına arkadaşlar, forum ve mini sınav yazılır
+- [x] Veritabanı dosyaları (elle, bu sırayla): `0020_quiz_tekrar_yok.sql`, `0021_sosyal.sql`
+- [x] Tanıtım sayfasına arkadaşlar, forum ve mini sınav
