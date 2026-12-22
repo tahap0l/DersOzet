@@ -4,7 +4,7 @@ Kurallar: mevcut mimari, tasarım dili ve kullanıcı verisi korunur. Sahte veri
 Her aşama test edilir, sonra sıradakine geçilir. `[x]` bitti ve test edildi · `[~]` sürüyor · `[ ]` sırada.
 
 ## Devam özeti
-- Yayında: 3.19.0 (22 Aralık 2026). Kalan: `0022` veritabanı dosyası (elle); çalışana kadar yalnız sınıf denemesi gizli.
+- Yayında: 3.19.0, veritabanı `0022` dahil (22 Aralık 2026).
 - Aşama 0–7 bitti, bütün testler geçti, yayımlandı. Veritabanı dosyaları `0020` ve `0021` canlıda (22 Aralık 2026).
 - Laboratuvar: `lab.js` (çerçeve, liste), `lab3d.js` (3B), `deney.js` (tahmin, görev, XP, deney defteri, odada ortak deney), `lab-tahmin.js` (sorular), `kur.js` (kurmalı deneylerin araçları), `sims-devre/-optik/-alan/-cekim/-fonk/-3b-vucut.js`. Kayıtlar `DB.d.dny`'de; soru konusu–deney eşlemesi `soru.js` `TS_LAB`.
 - Sosyal: `sosyal.js` (arkadaşlar, durum, eşleştirme, duyuru, özellik anahtarları `SOS`), `sinif.js` (forum, hocaya soru, hedef), `sinav.js` (canlı sınav), `tahta.js` (ortak tahta), `yonetim.js` (yönetici paneli, `admin.js` yükler). Sunucu tarafı `supabase/migrations/0021_sosyal.sql`; çalıştırılmadan bu bölümler gizli kalır, uygulama eskisi gibi çalışır.
@@ -42,7 +42,7 @@ Kural: var olan sistem ve kayıtlar korunur, yalnız eksik tamamlanır. Her aşa
 ### C. Yayın
 - [x] Sürüm, eski telefon kopyası, bütün testler (3.18'den güncelleme, eski cihazla aynı hesap ve 0022 çalışmadan önceki hâl de denendi)
 - [x] Yayımla
-- [ ] Veritabanı dosyası `0022` (elle)
+- [x] Veritabanı dosyası `0022` (elle; dışarıdan kontrol edildi)
 
 ---
 
