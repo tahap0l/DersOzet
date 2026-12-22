@@ -645,7 +645,7 @@ function vsSetup() {
     }
     closeSheet();
     CS.vs = null;
-    go("#/satranc/murek");
+    go("#/satranc/maskot");
   });
 }
 const OL = { id: null, row: null, names: {}, ch: null, opp: false, list: null, err: "", rematch: null };
@@ -900,13 +900,13 @@ function chessHub() {
     const s = x.status === "waiting" ? "Arkadaşın bekleniyor · kod " + x.code : x.status === "active" ? (myTurn ? "<strong>Sıra sende</strong>" : "Sıra rakipte") + " · " + (Math.floor(x.moves / 2) + 1) + ". hamle" : x.result === "1/2-1/2" ? "Berabere" : x.result === "1-0" === (me === "w") ? "Kazandın" : "Kaybettin";
     return '<li><a class="room-row" href="#/satranc/oyun/'.concat(x.id, '"><span class="cl-b"><strong>').concat(esc(opp || "Bekleniyor"), "</strong><span>").concat(s, "</span></span>").concat(I.next, "</a></li>");
   };
-  return '<section class="c-hero"><span class="c-hero-k" aria-hidden="true">♞&#xFE0E;</span>\n    <h1>Satranç</h1><p>Oynayarak öğren, '.concat(mAd("e"), ' karşı kendini dene, arkadaşlarınla online oyna.</p>\n    <div class="row"><button class="btn primary" data-act="co-open">Arkadaşınla oyna</button><button class="btn" data-act="cv-setup">').concat(mAd("e"), " karşı</button>").concat(nextL >= 0 ? '<a class="btn" href="#/satranc/ders/'.concat(nextL, '">Öğrenmeye başla</a>') : "", '</div></section>\n  <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">').concat(mAd("e"), " karşı: ").concat(st.w, " galibiyet, ").concat(st.d, " beraberlik, ").concat(st.l, ' yenilgi</span></div>\n    <div class="c-cards">\n      <button class="c-card" data-act="cv-setup">').concat(mascotSVG("happy", 44), "<span><strong>").concat(mAd("e"), " karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>\n      ").concat(vsLoad() && !vsLoad().over ? '<a class="c-card" href="#/satranc/murek"><span class="c-ic">'.concat(I.knight, "</span><span><strong>Oyuna devam et</strong><span>").concat(vsLoad().moves.length, " hamle oynandı.</span></span></a>") : "", '\n      <button class="c-card" data-act="co-open"><span class="c-ic">').concat(I.rooms, "</span><span><strong>Arkadaşınla</strong><span>Kodla ya da bağlantıyla online oyna.</span></span></button>\n    </div>\n    ").concat(games.length ? '<ul class="rooms">'.concat(games.map(gRow).join(""), "</ul>") : "", '\n  </section>\n  <section class="block"><div class="block-head"><h2>Öğren</h2><span class="hint">').concat(nd, "/").concat(LESSONS.length, ' ders</span></div>\n    <ol class="c-lessons">').concat(LESSONS.map((L, i) => '<li><a href="#/satranc/ders/'.concat(i, '" class="').concat(c.done[L.id] ? "done" : i === nextL ? "next" : "", '"><span class="cl-n">').concat(c.done[L.id] ? "★".repeat(c.done[L.id]) : i + 1, "</span>").concat(esc(L.title), "</a></li>")).join(""), '</ol>\n  </section>\n  <section class="block"><div class="block-head"><h2>Bulmacalar: 1 hamlede mat</h2><span class="hint">').concat(np, "/").concat(PUZZLES.length, '</span></div>\n    <div class="c-puz">').concat(PUZZLES.map((p, i) => '<a href="#/satranc/bulmaca/'.concat(i, '" class="').concat(c.puz[i] ? "done" : i === nextP ? "next" : "", '" aria-label="').concat(esc(p[0])).concat(c.puz[i] ? ", çözüldü" : "", '">').concat(c.puz[i] ? "✓" : i + 1, "</a>")).join(""), "</div>\n  </section>");
+  return '<section class="c-hero"><span class="c-hero-k" aria-hidden="true">♞&#xFE0E;</span>\n    <h1>Satranç</h1><p>Oynayarak öğren, '.concat(mAd("e"), ' karşı kendini dene, arkadaşlarınla online oyna.</p>\n    <div class="row"><button class="btn primary" data-act="co-open">Arkadaşınla oyna</button><button class="btn" data-act="cv-setup">').concat(mAd("e"), " karşı</button>").concat(nextL >= 0 ? '<a class="btn" href="#/satranc/ders/'.concat(nextL, '">Öğrenmeye başla</a>') : "", '</div></section>\n  <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">').concat(mAd("e"), " karşı: ").concat(st.w, " galibiyet, ").concat(st.d, " beraberlik, ").concat(st.l, ' yenilgi</span></div>\n    <div class="c-cards">\n      <button class="c-card" data-act="cv-setup">').concat(mascotSVG("happy", 44), "<span><strong>").concat(mAd("e"), " karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>\n      ").concat(vsLoad() && !vsLoad().over ? '<a class="c-card" href="#/satranc/maskot"><span class="c-ic">'.concat(I.knight, "</span><span><strong>Oyuna devam et</strong><span>").concat(vsLoad().moves.length, " hamle oynandı.</span></span></a>") : "", '\n      <button class="c-card" data-act="co-open"><span class="c-ic">').concat(I.rooms, "</span><span><strong>Arkadaşınla</strong><span>Kodla ya da bağlantıyla online oyna.</span></span></button>\n    </div>\n    ").concat(games.length ? '<ul class="rooms">'.concat(games.map(gRow).join(""), "</ul>") : "", '\n  </section>\n  <section class="block"><div class="block-head"><h2>Öğren</h2><span class="hint">').concat(nd, "/").concat(LESSONS.length, ' ders</span></div>\n    <ol class="c-lessons">').concat(LESSONS.map((L, i) => '<li><a href="#/satranc/ders/'.concat(i, '" class="').concat(c.done[L.id] ? "done" : i === nextL ? "next" : "", '"><span class="cl-n">').concat(c.done[L.id] ? "★".repeat(c.done[L.id]) : i + 1, "</span>").concat(esc(L.title), "</a></li>")).join(""), '</ol>\n  </section>\n  <section class="block"><div class="block-head"><h2>Bulmacalar: 1 hamlede mat</h2><span class="hint">').concat(np, "/").concat(PUZZLES.length, '</span></div>\n    <div class="c-puz">').concat(PUZZLES.map((p, i) => '<a href="#/satranc/bulmaca/'.concat(i, '" class="').concat(c.puz[i] ? "done" : i === nextP ? "next" : "", '" aria-label="').concat(esc(p[0])).concat(c.puz[i] ? ", çözüldü" : "", '">').concat(c.puz[i] ? "✓" : i + 1, "</a>")).join(""), "</div>\n  </section>");
 }
 function chessMain() {
   const [kind, arg] = route.arg.split("/");
   if (kind === "ders") return lessonMain();
   if (kind === "bulmaca") return puzzleMain();
-  if (kind === "murek") return vsMain();
+  if (kind === "maskot") return vsMain();
   if (kind === "oyun") return olMain();
   return "";
 }
@@ -921,6 +921,10 @@ function chessView() {
     return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Satranç yükleniyor…</span></div>';
   }
   if (!kind) return chessHub();
+  if (kind === "murek") {
+    setTimeout(() => location.replace("#/satranc/maskot"), 0);
+    return "";
+  }
   if (kind === "katil") {
     if (!Cloud.uid) return needLogin("Arkadaşınla oynamak için hesabına giriş yap. ".concat(mAd("e"), " karşı hesapsız da oynayabilirsin."));
     if (OL.joining !== arg) {
@@ -948,9 +952,9 @@ function chessView() {
     CS.mode = "bulmaca";
     title = "Bulmaca " + (i + 1) + ": " + PUZZLES[i][0];
   }
-  if (kind === "murek") {
-    if (!CS.vs || CS.mode !== "murek") vsStart(false);
-    CS.mode = "murek";
+  if (kind === "maskot") {
+    if (!CS.vs || CS.mode !== "maskot") vsStart(false);
+    CS.mode = "maskot";
     title = "".concat(mAd("e"), " karşı");
   }
   if (kind === "oyun") {
@@ -993,7 +997,7 @@ window.addEventListener("hashchange", () => {
     OL.id = null;
     OL.row = null;
   }
-  if (!/^#\/satranc\/murek/.test(location.hash) && CS.mode === "murek") CS.mode = null;
+  if (!/^#\/satranc\/maskot/.test(location.hash) && CS.mode === "maskot") CS.mode = null;
 });
 const CD = { on: false, sq: "", x: 0, y: 0, el: null, skip: false, id: 0, r: 0 };
 function chessTap(sq) {
@@ -1001,7 +1005,7 @@ function chessTap(sq) {
   if (kind === "ders") lessonTap(sq);
   else if (kind === "bulmaca") {
     if (!CS.ok) boardTap(sq, CS.g.turn(), puzzleMove);
-  } else if (kind === "murek") {
+  } else if (kind === "maskot") {
     if (CS.view != null || !CS.vs.over && !CS.vs.think && !CS.vs.warn) boardTap(sq, CS.vs.color, vsMove);
   } else if (kind === "oyun" && OL.row && CS.og) {
     const me = olMe();

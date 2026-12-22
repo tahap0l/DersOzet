@@ -997,6 +997,8 @@ function citySheet(){
 }
 
 /* ---------- yapay zekâ işlemleri ---------- */
+/* sayfa şu an yenilense bir şey bölünür mü? oda, açık pencere, görüşme, canlı sınav, çalan ses, telefonla aktarım, konuşma, yanıt yazan Kebelek, işleyen deneme süresi */
+const yeniBolunur = () => !!(Room.id || sheetEl || sosMesgul() || Player.cur || ORTAM.cal || AKT.kod || SES.rec || SES.on || ANL.rec || ui.busy || (SURE.pip && !SURE.pip.closed) || (DB.d.ex && DB.d.ex.running));
 function setBusy(on, text){
   ui.busy = on; ui.busyText = text || '';
   const el = $('#ai-prog'); if (el && on) el.textContent = ui.busyText;
@@ -1337,17 +1339,20 @@ async function boot(){
   if (typeof SP !== 'undefined' && SP.on){ SP.refresh(); SP.sdk(); SP.startPoll(); }
   if (typeof SP !== 'undefined' && Cloud.enabled) SP.checkAllowed();
   if (ENV === 'web' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)){
-    // Yeni sürüm yüklenince sayfayı bir kez yenile ki herkes hep son sürümü kullansın.
-    // Yeni sürüm hazır olunca: açılışın ilk saniyelerindeyse ya da kullanıcı uygulamaya geri dönünce
-    // sayfa bir kez yenilenir. Kullanırken (yazarken, odadayken) sayfa yenilenip kesilmez.
+    // Yeni sürüm hazır olunca sayfa bir kez yenilenir ki herkes son sürümü kullansın: henüz dokunulmadıysa hemen; dokunulduysa ana sayfalardan
+    // birine geçilince, uygulamadan çıkılınca ya da "Yenile" denince. Yazarken, odada, sınavda, ses çalarken bölünmez (yeniBolunur).
+    if (/[?&]yeni=1/.test(location.search)){ const u = new URL(location.href); u.searchParams.delete('yeni'); history.replaceState(history.state, '', u.href); } // sw.js ekler
     const hadSW = !!navigator.serviceWorker.controller; let reloaded = false, fresh = false, touched = false;
-    ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
-    const reloadNow = () => { if (reloaded || Room.id || sheetEl || sosMesgul()) return; reloaded = true; Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload()); };
+    ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true, passive: true }));
+    const reloadNow = () => { if (reloaded || yeniBolunur()) return false; reloaded = true; try { sessionStorage.setItem('dersozetim.yeni', Date.now()); } catch(e){} Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload()); return true; };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadSW) return; fresh = true;
-      if (!touched && performance.now() < 6000) reloadNow();
+      let son = 0; try { son = +sessionStorage.getItem('dersozetim.yeni') || 0; } catch(e){} // yayın sırasında sunucu eski ve yeniyi sırayla verirse sayfa üst üste yenilenmesin
+      if (yeniBolunur() || document.hidden) return; if (!touched && Date.now() - son > 3e5) reloadNow();
+      else toast('Yeni sürüm hazır.', { label: 'Yenile', fn: () => { if (!reloadNow()) toast('Açık işin bitince kendiliğinden yenilenecek.'); } });
     });
     document.addEventListener('visibilitychange', () => { if (fresh && document.hidden) setTimeout(() => { fresh && document.hidden && (reloadNow()); }, 0); });
+    addEventListener('hashchange', () => { if (fresh && !route.arg && /^(bugun|program|ilerleme|profil)$/.test(route.page)) reloadNow(); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
     }).catch(() => {});

@@ -372,7 +372,7 @@ function vsSetup(){
   $('#cv-go', box).addEventListener('click', () => {
     c.level = $('input[name="cv-l"]:checked', box).value; c.color = $('input[name="cv-c"]:checked', box).value; DB.save();
     try { localStorage.removeItem(VS_KEY); } catch(e){}
-    closeSheet(); CS.vs = null; go('#/satranc/murek');
+    closeSheet(); CS.vs = null; go('#/satranc/maskot');
   });
 }
 
@@ -520,7 +520,7 @@ function chessHub(){
   <section class="block"><div class="block-head"><h2>Oyna</h2><span class="hint">${mAd('e')} karşı: ${st.w} galibiyet, ${st.d} beraberlik, ${st.l} yenilgi</span></div>
     <div class="c-cards">
       <button class="c-card" data-act="cv-setup">${mascotSVG('happy', 44)}<span><strong>${mAd('e')} karşı</strong><span>Kolay, orta ya da zor. İpucu ve uyarılarla öğrenerek oyna.</span></span></button>
-      ${vsLoad() && !vsLoad().over ? `<a class="c-card" href="#/satranc/murek"><span class="c-ic">${I.knight}</span><span><strong>Oyuna devam et</strong><span>${vsLoad().moves.length} hamle oynandı.</span></span></a>` : ''}
+      ${vsLoad() && !vsLoad().over ? `<a class="c-card" href="#/satranc/maskot"><span class="c-ic">${I.knight}</span><span><strong>Oyuna devam et</strong><span>${vsLoad().moves.length} hamle oynandı.</span></span></a>` : ''}
       <button class="c-card" data-act="co-open"><span class="c-ic">${I.rooms}</span><span><strong>Arkadaşınla</strong><span>Kodla ya da bağlantıyla online oyna.</span></span></button>
     </div>
     ${games.length ? `<ul class="rooms">${games.map(gRow).join('')}</ul>` : ''}
@@ -536,14 +536,14 @@ function chessMain(){
   const [kind, arg] = route.arg.split('/');
   if (kind === 'ders') return lessonMain();
   if (kind === 'bulmaca') return puzzleMain();
-  if (kind === 'murek') return vsMain();
+  if (kind === 'maskot') return vsMain();
   if (kind === 'oyun') return olMain();
   return '';
 }
 function chessView(){
   const [kind, arg] = (route.arg || '').split('/');
   if (!CHL){ chessLib().then(() => { if (route.page === 'satranc') render(); }, () => { toast('Satranç yüklenemedi. İnternet bağlantını kontrol et.'); }); return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Satranç yükleniyor…</span></div>'; }
-  if (!kind) return chessHub();
+  if (!kind) return chessHub(); if (kind === 'murek'){ setTimeout(() => location.replace('#/satranc/maskot'), 0); return ''; } // eski bağlantı
   if (kind === 'katil'){
     if (!Cloud.uid) return needLogin(`Arkadaşınla oynamak için hesabına giriş yap. ${mAd('e')} karşı hesapsız da oynayabilirsin.`);
     if (OL.joining !== arg){ OL.joining = arg; olJoin(arg).catch(e => { toast(e.message || 'Oyuna katılamadın.'); location.replace('#/satranc'); }).then(() => { OL.joining = null; }); }
@@ -553,7 +553,7 @@ function chessView(){
   let title = 'Satranç';
   if (kind === 'ders'){ const i = Math.max(0, Math.min(LESSONS.length - 1, Number(arg) || 0)); if (CS.L !== LESSONS[i] || CS.mode !== 'ders') lessonStart(i); CS.mode = 'ders'; title = LESSONS[i].title; }
   if (kind === 'bulmaca'){ const i = Math.max(0, Math.min(PUZZLES.length - 1, Number(arg) || 0)); if (CS.P !== i || CS.mode !== 'bulmaca') puzzleStart(i); CS.mode = 'bulmaca'; title = 'Bulmaca ' + (i + 1) + ': ' + PUZZLES[i][0]; }
-  if (kind === 'murek'){ if (!CS.vs || CS.mode !== 'murek') vsStart(false); CS.mode = 'murek'; title = `${mAd('e')} karşı`; }
+  if (kind === 'maskot'){ if (!CS.vs || CS.mode !== 'maskot') vsStart(false); CS.mode = 'maskot'; title = `${mAd('e')} karşı`; }
   if (kind === 'oyun'){ if (OL.id !== arg) olOpen(arg); CS.mode = 'oyun'; title = 'Arkadaşınla'; }
   return `<header class="page-head slim"><a class="back" href="#/satranc">${I.back}Satranç</a></header><h1 class="page-title">${esc(title)}</h1><div id="chess-main" class="chess">${chessMain()}</div>`;
 }
@@ -569,14 +569,14 @@ function cSlide(){
   try { an.currentTime = gec; } catch(e){}
 }
 VIEWS.satranc = chessView;
-window.addEventListener('hashchange', () => { if (!/^#\/satranc\/oyun\//.test(location.hash)){ if (OL.id) OL.listAt = 0; olLeave(); OL.id = null; OL.row = null; } if (!/^#\/satranc\/murek/.test(location.hash) && CS.mode === 'murek') CS.mode = null; });
+window.addEventListener('hashchange', () => { if (!/^#\/satranc\/oyun\//.test(location.hash)){ if (OL.id) OL.listAt = 0; olLeave(); OL.id = null; OL.row = null; } if (!/^#\/satranc\/maskot/.test(location.hash) && CS.mode === 'maskot') CS.mode = null; });
 
 const CD = { on: false, sq: '', x: 0, y: 0, el: null, skip: false, id: 0, r: 0 };
 function chessTap(sq){
   const kind = route.arg.split('/')[0];
   if (kind === 'ders') lessonTap(sq);
   else if (kind === 'bulmaca'){ if (!CS.ok) boardTap(sq, CS.g.turn(), puzzleMove); }
-  else if (kind === 'murek'){ if (CS.view != null || (!CS.vs.over && !CS.vs.think && !CS.vs.warn)) boardTap(sq, CS.vs.color, vsMove); }
+  else if (kind === 'maskot'){ if (CS.view != null || (!CS.vs.over && !CS.vs.think && !CS.vs.warn)) boardTap(sq, CS.vs.color, vsMove); }
   else if (kind === 'oyun' && OL.row && CS.og){ const me = olMe(); CS.g = CS.og; if (CS.view != null || (me && OL.row.status === 'active' && !OL.sending)) boardTap(sq, me, olMove); }
 }
 document.addEventListener('click', e => {

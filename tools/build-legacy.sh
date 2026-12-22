@@ -1,6 +1,7 @@
 #!/bin/sh
 # Eski telefonlar (iOS 11-14 Safari, Android 7 ve güncellenmemiş Chrome 51+) için uygulamanın çevrilmiş kopyası.
 # Yeni tarayıcılar app/js'yi olduğu gibi kullanır; eski tarayıcıyı index.html'deki bekçi tanır ve app/legacy'yi yükler.
+# En sonda sw.js içindeki dosya özetleri yenilenir (sw-ozet.js).
 # Uygulama dosyalarını değiştirdikten sonra çalıştır:  sh tools/build-legacy.sh
 set -e
 cd "$(dirname "$0")/../app"
@@ -12,3 +13,4 @@ rm -f legacy/js/llm-worker.js legacy/js/config.js
 node ../tools/legacy-css.js .
 grep -o "version: *'[0-9.]*'" js/core.js | head -1 > legacy/VERSION
 echo "legacy hazır: $(cat legacy/VERSION)"
+node ../tools/sw-ozet.js .
