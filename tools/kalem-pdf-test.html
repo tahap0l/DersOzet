@@ -1,0 +1,19 @@
+<!doctype html><html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ders Özetim · PDF ve kalem kontrolü</title>
+<base href="../app/">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body {padding:16px}
+#rapor {white-space:pre-wrap;font-size:14px;padding:10px}
+#yer {height:68vh;max-width:860px;display:flex;flex-direction:column;margin:12px auto;position:relative;inset:auto}
+</style></head>
+<body><div id="rapor">Denetimler başlıyor…</div><div class="cal" id="yer"></div>
+<script>if(!['127.0.0.1','localhost'].includes(location.hostname)) throw Error('Yerel test'); window.onerror = m=>document.querySelector('#rapor').textContent+=' | '+m;</script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+<script src="js/kalem.js"></script>
+<script src="js/pdfoku.js"></script>
+<script src="../tools/kalem-pdf-test.js"></script>
+</body></html>

@@ -885,42 +885,46 @@ function bgPdf(file, iptal) {
   return __async(this, null, function* () {
     const doc = yield pdfAc(file), sy = [], n = Math.min(doc.numPages, 4);
     let harf = 0;
-    for (let i = 1; i <= n; i++) {
-      const p = yield doc.getPage(i), vp = p.getViewport({ scale: 1 }), tc = yield p.getTextContent(), l = [];
-      tc.items.forEach((it) => {
-        if (!it.str || !it.str.trim()) return;
-        const [a, b, , , x, y] = it.transform, h = it.height || Math.hypot(a, b) || 8, w = it.width || 1, u = it.str.length, Y = vp.height - y;
-        harf += u;
-        const r = /\S+/g;
-        let m;
-        while (m = r.exec(it.str)) l.push({ t: m[0], x0: x + w * m.index / u, x1: x + w * (m.index + m[0].length) / u, y0: Y - h * 0.8, y1: Y + h * 0.1, g: 99 });
-      });
-      sy.push(l);
-    }
-    const ciz = (i) => __async(this, null, function* () {
-      const p = yield doc.getPage(i), v = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: 2400 / Math.max(v.width, v.height) }), c = document.createElement("canvas");
-      c.width = Math.round(vp.width);
-      c.height = Math.round(vp.height);
-      const g = c.getContext("2d");
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, c.width, c.height);
-      yield p.render({ canvasContext: g, viewport: vp }).promise;
-      return c;
-    });
-    if (harf > 40) {
-      const s = bgCozumle(sy);
-      if (s.l.length) {
-        s.ham = yield ciz(1);
-        return s;
+    try {
+      for (let i = 1; i <= n; i++) {
+        const p = yield doc.getPage(i), vp = p.getViewport({ scale: 1 }), tc = yield p.getTextContent(), l = [];
+        tc.items.forEach((it) => {
+          if (!it.str || !it.str.trim()) return;
+          const [a, b, , , x, y] = it.transform, h = it.height || Math.hypot(a, b) || 8, w = it.width || 1, u = it.str.length, Y = vp.height - y;
+          harf += u;
+          const r = /\S+/g;
+          let m;
+          while (m = r.exec(it.str)) l.push({ t: m[0], x0: x + w * m.index / u, x1: x + w * (m.index + m[0].length) / u, y0: Y - h * 0.8, y1: Y + h * 0.1, g: 99 });
+        });
+        sy.push(l);
       }
+      const ciz = (i) => __async(this, null, function* () {
+        const p = yield doc.getPage(i), v = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: 2400 / Math.max(v.width, v.height) }), c = document.createElement("canvas");
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, c.width, c.height);
+        yield p.render({ canvasContext: g, viewport: vp }).promise;
+        return c;
+      });
+      if (harf > 40) {
+        const s = bgCozumle(sy);
+        if (s.l.length) {
+          s.ham = yield ciz(1);
+          return s;
+        }
+      }
+      let iyi = null;
+      for (let i = 1; i <= Math.min(n, 2) && !iptal(); i++) {
+        const s = yield bgCanvasOku(yield ciz(i), iptal);
+        if (s && (!iyi || s.iyi > iyi.iyi)) iyi = s;
+        if (iyi && iyi.iyi >= 4) break;
+      }
+      return iyi;
+    } finally {
+      yield doc.destroy();
     }
-    let iyi = null;
-    for (let i = 1; i <= Math.min(n, 2) && !iptal(); i++) {
-      const s = yield bgCanvasOku(yield ciz(i), iptal);
-      if (s && (!iyi || s.iyi > iyi.iyi)) iyi = s;
-      if (iyi && iyi.iyi >= 4) break;
-    }
-    return iyi;
   });
 }
 function belgeSheet() {

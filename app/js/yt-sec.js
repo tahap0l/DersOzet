@@ -80,7 +80,13 @@ var YTS = (function(){
     if (sn < 360) p -= 3; else if (sn < 600) p -= 1; else if (sn > 5 * 3600) p -= 4; else if (sn > 9000) p -= 1.4;
     if (v.live) p -= 3;
     if (o.mine && o.mine(v)) p += uy >= .5 ? 9 : 1;
-    return { p: p, uy: uy, iyi: d >= 0 && !baska && !BOSV.test(t) && (tek ? GENEL.test(t) || /tekrar/.test(t) : uy >= .6 && !(GENEL.test(t) && uy < 1)) };
+    // Yeni olsa da yanlış bölüm veya sınava ait bir video öne geçmesin.
+    var uygun = !(o.x === 'TYT' && ayt && !tyt || o.x === 'AYT' && tyt && !ayt) &&
+      !(o.k === 'konu' && (SORU.test(t) || /\btekrar(i)?\b/.test(t)) && !/konu anlat/.test(t)) &&
+      !(o.k === 'soru' && !SORU.test(t) && !/soru|cozum|test/.test(t));
+    var numara = nolar(t, k);
+    var bolumUy = is > 1 ? [numara.video, numara.ders, numara.gun].indexOf(is) >= 0 : !b || b === 1;
+    return { p: p, uy: uy, bolumUy: bolumUy, iyi: uygun && d >= 0 && !baska && !BOSV.test(t) && (tek ? GENEL.test(t) || /tekrar/.test(t) : uy >= .6 && !(GENEL.test(t) && uy < 1)) };
   }
   /* "Mutlak Değer - 2", "Türev 3. video", "Bölüm 2", "II" */
   function bolum(t, k){
@@ -111,9 +117,15 @@ var YTS = (function(){
       if (a.n && (!en || a.n * 6 + a.p / a.n > en.n * 6 + en.p / en.n)) en = a; });
     return en ? { ch: en.ch, v: en.v, eksik: L.filter(function(n){ return !en.v[n]; }) } : null;
   }
+  // YouTube göreli yayımlama tarihini verir. Başlıktaki sınav yılı tarih sayılmaz.
+  function guncel(v){ return !!v && typeof v.days === 'number' && v.days >= 0 && v.days < 365; }
   function sirala(list, o){
-    return list.map(function(v){ var r = puan(v, o); return Object.assign({}, v, { score: Math.round(r.p * 100) / 100, uy: Math.round(r.uy * 100) / 100, iyi: r.iyi }); })
-      .sort(function(a, b){ return (b.iyi - a.iyi) || (b.score - a.score); });
+    return list.map(function(v){ var r = puan(v, o); return Object.assign({}, v, { score: Math.round(r.p * 100) / 100, uy: Math.round(r.uy * 100) / 100, bolumUy: r.bolumUy, iyi: r.iyi }); })
+      .sort(function(a, b){
+        return (b.iyi - a.iyi) || (guncel(b) - guncel(a)) || (b.bolumUy - a.bolumUy) || (b.uy - a.uy) ||
+          ((a.days == null ? Infinity : a.days) - (b.days == null ? Infinity : b.days)) ||
+          (b.score - a.score);
+      });
   }
   /* görev metninden arama sözü: "MATEMATİK: Mutlak Değer 2. video izle (sayfa 20-34)" → "Mutlak Değer", bölüm 2 */
   var ATIL = /^(izle|izlenecek|dinle|hallet|bitir|calis|calisma|calismasi|yap|yapilacak|coz|cozumu|cozulecek|oku|tekrar|tekrari|et|genel|video|videosu|videolari|konu|konusu|konusunu|konulari|konularini|konular|anlatimi|anlatim|anlatimini|anlatimli|ders|dersi|dersleri|dershane|okul|not|notlari|cikar|soru|sorulari|sorusu|test|testi|testleri|sayfa|sf|foy|fasikul|kitap|kitabi|kitabindan|bankasi|bankasindan|odev|odevi|eksik|eksikleri|bolum|kisim|part|youtube|tyt|ayt|yks|ydt|ile|devam|devami|basla|baslangic|hoca|hocadan|kanalindan|adet|tane|dk|dakika|saat|deneme|denemesi|brans|yayin|yayinlari|apotemi|limit yayin|ve|ardindan|sonra|sonrasinda|once|oncesinde|ayrica|mutlaka|lutfen|biraz|bugun|yarin|aksam|sabah|\d+|[-–:.,/+&]+)$/;
@@ -130,6 +142,6 @@ var YTS = (function(){
   function uyar(title, o){ return !!title && puan({ title: title, days: 0, views: 0, sec: 1500 }, Object.assign({}, o, { mine: null })).iyi && !BASKA.test(duz(title)); }
   function sorgu(o){ return [(o.x || 'TYT AYT') + ' ' + (o.s || '') + ' ' + (o.k === 'tekrar' && !kokler(o.q).length ? '' : o.q) + (o.e ? ' ' + o.e : '') + (o.k === 'tekrar' ? ' genel tekrar' : o.k === 'soru' ? ' soru çözümü' : ' konu anlatımı') + (o.n > 1 ? ' ' + o.n : '')].map(function(s){ return s.replace(/\s+/g, ' ').trim(); })[0]; }
   function baskasi(t){ return BASKA.test(duz(t)); }
-  return { nolar: nolar, seri: seri, baskasi: baskasi, sirala: sirala, puan: puan, temiz: temiz, uyar: uyar, sorgu: sorgu, kokler: kokler, anahtar: anahtar, ham: ham, duz: duz, ayni: ayni };
+  return { guncel: guncel, nolar: nolar, seri: seri, baskasi: baskasi, sirala: sirala, puan: puan, temiz: temiz, uyar: uyar, sorgu: sorgu, kokler: kokler, anahtar: anahtar, ham: ham, duz: duz, ayni: ayni };
 })();
 if (typeof globalThis !== 'undefined') globalThis.YTS = YTS;

@@ -1,13 +1,98 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __pow = Math.pow;
 const PAGE_W = 1e3, PAGE_H = 1414;
 const INKS = ["#1F1A2E", "#2F5BEA", "#D7263D", "#1E9E5A", "#7C4DFF"];
 const MARKS = ["#FFE45C", "#FF9EC0", "#9BE7FF"];
-const SIZES = { pen: [4, 7, 12], mark: [22, 32, 44], sil: [12, 22, 40] };
-const PAD = { tool: "pen", ink: 0, mark: 0, own: "#E8710A", size: 1, finger: null, penSeen: false, tab: null };
+const PAD = { tool: "pen", finger: null, penSeen: false, tab: null };
 const PENS = {};
 let penSon = "";
-const penInk = () => PAD.ink === INKS.length ? PAD.own : INKS[PAD.ink];
+const PT_UC = { pen: "Tükenmez", dolma: "Dolma kalem", ince: "İnce uç", mark: "Fosforlu", erase: "Silgi" };
+const PT_KAL = { pen: [2, 4, 8], dolma: [3, 6, 11], ince: [1, 2, 3], mark: [16, 26, 40], erase: [8, 18, 36] };
+const PT_KEY = "do-kalem-2";
+const PT_A = {
+  uc: "pen",
+  gen: { pen: 4, dolma: 6, ince: 2, mark: 26, erase: 18 },
+  renk: { pen: INKS[0], dolma: INKS[1], ince: INKS[2], mark: MARKS[0] },
+  yum: 35,
+  sekil: true,
+  cetvel: false,
+  parca: false,
+  ayar: false,
+  fav: []
+};
+function ptKaydet() {
+  try {
+    const { uc, gen, renk, yum, sekil, parca, fav } = PT_A;
+    localStorage.setItem(PT_KEY, JSON.stringify({ uc: uc === "erase" ? "pen" : uc, gen, renk, yum, sekil, parca, fav, finger: PAD.finger }));
+  } catch (e) {
+  }
+}
+function ptUc(uc) {
+  PT_A.uc = uc;
+  PAD.tool = uc === "erase" || uc === "mark" ? uc : "pen";
+}
+function ptYukle() {
+  const renk = (x) => typeof x === "string" && /^#[\da-f]{6}$/i.test(x);
+  const uc = (x) => Object.keys(PT_KAL).includes(x);
+  const gen = (u, x) => Number.isFinite(x) && x >= 1 && x <= (u === "mark" || u === "erase" ? 60 : 20);
+  try {
+    const a = JSON.parse(localStorage.getItem(PT_KEY));
+    if (!a) return;
+    for (const k of Object.keys(PT_KAL)) {
+      if (a.gen && gen(k, a.gen[k])) PT_A.gen[k] = a.gen[k];
+      if (k !== "erase" && a.renk && renk(a.renk[k])) PT_A.renk[k] = a.renk[k];
+    }
+    if (uc(a.uc)) ptUc(a.uc);
+    if (Number.isFinite(a.yum)) PT_A.yum = Math.max(0, Math.min(90, a.yum));
+    PT_A.sekil = a.sekil !== false;
+    PT_A.parca = !!a.parca;
+    if (typeof a.finger === "boolean") PAD.finger = a.finger;
+    if (Array.isArray(a.fav)) PT_A.fav = a.fav.filter((v) => v && uc(v.uc) && v.uc !== "erase" && gen(v.uc, v.w) && renk(v.c)).slice(0, 5);
+  } catch (e) {
+  }
+}
+ptYukle();
+const ptUcu = () => PAD.tool === "pen" && ["mark", "erase"].includes(PT_A.uc) ? "pen" : PT_A.uc;
+function ptBasin(u, pr) {
+  if (u === "ince") return 55;
+  if (u === "dolma") return Math.min(100, Math.max(0, Math.round((pr - 48) * 1.65 + 52)));
+  return pr;
+}
+function ptKes(s, x, y, r) {
+  const p = s.p, rr = __pow(r + s.w / 2, 2), out = [];
+  let parca = [];
+  const ek = (a, b, pr) => {
+    if (!parca.length || a !== parca[parca.length - 3] || b !== parca[parca.length - 2]) parca.push(a, b, pr);
+  };
+  const kes = () => {
+    if (parca.length >= 6) out.push(Object.assign({}, s, { p: parca }));
+    parca = [];
+  };
+  for (let j = 3; j < p.length; j += 3) {
+    const ax = p[j - 3], ay = p[j - 2], dx = p[j] - ax, dy = p[j + 1] - ay, a = dx * dx + dy * dy;
+    if (!a) continue;
+    const b = (ax - x) * dx + (ay - y) * dy, d = b * b - a * (__pow(ax - x, 2) + __pow(ay - y, 2) - rr);
+    const nokta = (t) => ek(ax + t * dx, ay + t * dy, Math.round(p[j - 1] + t * (p[j + 2] - p[j - 1])));
+    const lo = d > 0 ? Math.max(0, (-b - Math.sqrt(d)) / a) : 1, hi = d > 0 ? Math.min(1, (-b + Math.sqrt(d)) / a) : 0;
+    if (hi <= lo) {
+      nokta(0);
+      nokta(1);
+      continue;
+    }
+    if (lo > 0) {
+      nokta(0);
+      nokta(lo);
+    }
+    kes();
+    if (hi < 1) {
+      nokta(hi);
+      nokta(1);
+    }
+  }
+  kes();
+  return out;
+}
 function wFor(pr) {
   return 0.45 + pr / 100 * 0.9;
 }
@@ -149,6 +234,7 @@ function penStack(key, o) {
     c.width = c.height = 1;
     delete CTX[i];
     if (o.alt) {
+      if (o.bosalt) o.bosalt(i);
       const b = els[i].querySelector(".pg-b");
       if (b) {
         b.width = b.height = 1;
@@ -178,14 +264,18 @@ function penStack(key, o) {
     e.isIntersecting ? ac(i) : kapat(i);
   }), { root: o.pane ? kut : null, rootMargin: "60% 0px" }) : null;
   els.forEach((el, i) => goz ? goz.observe(el) : ac(i));
-  let rt = 0;
+  let rt = 0, rf = 0;
   const ro = new ResizeObserver(() => {
-    if (dead || !kut.clientWidth) return;
-    const w0 = W;
-    boy();
-    if (Math.abs(W - w0) < 1) return;
-    clearTimeout(rt);
-    rt = setTimeout(tazele, w0 ? 140 : 0);
+    if (dead || rf) return;
+    rf = requestAnimationFrame(() => {
+      rf = 0;
+      if (dead || !kut.clientWidth) return;
+      const w0 = W;
+      boy();
+      if (Math.abs(W - w0) < 1) return;
+      clearTimeout(rt);
+      rt = setTimeout(tazele, w0 ? 140 : 0);
+    });
   });
   ro.observe(kut);
   const kaydir = (dx, dy) => {
@@ -293,8 +383,18 @@ function penStack(key, o) {
     }
   }
   function sil(e) {
-    const r = SIZES.sil[PAD.size] / z, q = yer(e, cur.r), i = cur.i, l = o.strokes(), kal = l.filter((s) => (s.g || 0) !== i || o.silinir && !o.silinir(s) || !strokeNear(s, q[0], q[1], r) || !(cur.gone.push(s) > 0));
-    if (kal.length !== l.length) {
+    const r = PT_A.gen.erase / z, q = yer(e, cur.r), i = cur.i, l = o.strokes(), kal = [];
+    let degisti2 = false;
+    for (const s of l) {
+      if ((s.g || 0) !== i || o.silinir && !o.silinir(s) || !strokeNear(s, q[0], q[1], r)) {
+        kal.push(s);
+        continue;
+      }
+      degisti2 = true;
+      if (cur.once) kal.push(...ptKes(s, q[0], q[1], r));
+      else cur.gone.push(s);
+    }
+    if (degisti2) {
       o.set(kal);
       ciz(i);
     }
@@ -313,17 +413,25 @@ function penStack(key, o) {
     penSon = key;
     if (silgi) {
       cur.sil = true;
+      if (PT_A.parca && !o.yay) cur.once = o.strokes().slice();
       sil(e);
       return;
     }
-    cur.s = { g: i, t: mark ? "mark" : "pen", c: mark ? MARKS[PAD.mark] : penInk(), w: SIZES[mark ? "mark" : "pen"][PAD.size], p: yer(e, cur.r) };
+    const u = cur.uc = ptUcu(), ilk = yer(e, cur.r);
+    ilk[2] = ptBasin(u, ilk[2]);
+    cur.s = { g: i, t: mark ? "mark" : "pen", c: PT_A.renk[u], w: PT_A.gen[u], p: ilk };
+    if (PT_A.cetvel) {
+      cur.sek = "line";
+      ilk.push(...ilk);
+    }
     katman(el, i, cur.s);
     buyut();
     if (o.yay) o.yay("bas", cur.s);
   }
   function surdur(e) {
     if (cur.sil) {
-      (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(sil);
+      const seri = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      (seri.length ? seri : [e]).forEach(sil);
       return;
     }
     const p = cur.s.p, l = e.getCoalescedEvents ? e.getCoalescedEvents() : [], en = 4 / (z * z);
@@ -338,17 +446,17 @@ function penStack(key, o) {
       return;
     }
     (l.length ? l : [e]).forEach((ev) => {
-      const q = yer(ev, cur.r), dx = q[0] - p[p.length - 3], dy = q[1] - p[p.length - 2];
-      if (dx * dx + dy * dy >= en) {
-        p.push(q[0], q[1], q[2]);
-        ek = true;
-      }
+      const q = yer(ev, cur.r), dx = q[0] - p[p.length - 3], dy = q[1] - p[p.length - 2], d2 = dx * dx + dy * dy;
+      if (d2 < en) return;
+      const a = 1 - PT_A.yum / 100 * Math.min(0.82, 14 / Math.sqrt(d2));
+      p.push(Math.round((q[0] - dx * (1 - a)) * 10) / 10, Math.round((q[1] - dy * (1 - a)) * 10) / 10, ptBasin(cur.uc, q[2]));
+      ek = true;
     });
     if (!ek) return;
     buyut();
     if (o.yay) o.yay("sur", cur.s);
     clearTimeout(cur.h);
-    cur.h = setTimeout(duzelt, 520);
+    if (PT_A.sekil) cur.h = setTimeout(duzelt, 520);
   }
   function bitir(iptal) {
     const c = cur;
@@ -356,6 +464,20 @@ function penStack(key, o) {
     if (!c) return;
     clearTimeout(c.h);
     halka.hidden = true;
+    if (c.once) {
+      const son = o.strokes().slice();
+      if (son.length === c.once.length && son.every((s, i) => s === c.once[i])) return;
+      if (iptal) {
+        o.set(c.once);
+        ciz(c.i);
+        return;
+      }
+      H.undo.push({ t: "kes", i: c.i, once: c.once, son });
+      if (H.undo.length > 200) H.undo.shift();
+      H.redo.length = 0;
+      degisti();
+      return;
+    }
     if (c.sil) {
       if (c.gone.length) {
         H.undo.push({ t: "erase", s: c.gone });
@@ -390,6 +512,7 @@ function penStack(key, o) {
       if (!PAD.penSeen) {
         PAD.penSeen = true;
         PAD.finger = false;
+        ptKaydet();
         penBarState();
       }
       if (cur && !cur.pen) bitir(true);
@@ -475,6 +598,14 @@ function penStack(key, o) {
     if (cur && cur.id === e.pointerId) {
       if (cur.pen) penAt = Date.now();
       parmak.delete(e.pointerId);
+      if (cur.s && e.type === "pointerup" && (!cur.sek || cur.sek === "line")) {
+        const p = cur.s.p, q = yer(e, cur.r);
+        if (cur.sek === "line") {
+          p[3] = q[0];
+          p[4] = q[1];
+          if (p[0] === q[0] && p[1] === q[1]) p.length = 3;
+        } else if (Math.hypot(q[0] - p[p.length - 3], q[1] - p[p.length - 2]) >= 1 / z) p.push(q[0], q[1], p[p.length - 1]);
+      }
       bitir(e.type === "pointercancel" && !cur.pen && Date.now() - cur.at < 300);
       return;
     }
@@ -493,6 +624,12 @@ function penStack(key, o) {
   const din = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["touchmove", dur, { passive: false }], ["wheel", teker, { passive: false }], ["contextmenu", dur]];
   din.forEach(([t, f, x]) => wrap.addEventListener(t, f, x));
   const uygula = (a, geri) => {
+    if (a.t === "kes") {
+      o.set((geri ? a.once : a.son).slice());
+      ciz(a.i);
+      degisti();
+      return;
+    }
     const l = o.strokes(), add = a.t === "add" !== geri;
     o.set(add ? l.concat(a.s) : l.filter((s) => !a.s.includes(s)));
     if (o.yay) o.yay(add ? "ekle" : "sil", a.s);
@@ -503,6 +640,7 @@ function penStack(key, o) {
     H,
     ciz,
     tazele,
+    kesebilir: !o.yay,
     get z() {
       return z;
     },
@@ -544,8 +682,10 @@ function penStack(key, o) {
       clearTimeout(zt);
       clearTimeout(rt);
       clearTimeout(gt);
+      cancelAnimationFrame(rf);
       ro.disconnect();
       if (goz) goz.disconnect();
+      Object.keys(CTX).forEach((i) => kapat(Number(i)));
       kaynak.removeEventListener("scroll", onScroll);
       din.forEach(([t, f, x]) => wrap.removeEventListener(t, f, x));
       live.width = live.height = 1;
@@ -564,24 +704,40 @@ const P_IC = {
   zi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
   zo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>'
 };
+const ptSvg = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'.concat(path, '"/></svg>');
 function penBar(o) {
   o = o || {};
-  const m = PAD.tool === "mark", c = m ? MARKS : INKS, sec = m ? PAD.mark : PAD.ink;
+  const u = ptUcu(), sil = u === "erase", m = u === "mark", c = m ? MARKS : INKS;
+  const w = PT_A.gen[u], renk = PT_A.renk[u], max = m || sil ? 60 : 20;
   if (PAD.finger === null) PAD.finger = matchMedia("(pointer: coarse)").matches;
-  return '<div class="pad-tools" role="toolbar" aria-label="Kalem araçları">\n    '.concat([["pen", "Kalem", I.pen], ["mark", "Fosforlu kalem", I.marker], ["erase", "Silgi", I.eraser]].map(([k, l, ic]) => '<button class="pt'.concat(PAD.tool === k ? " on" : "", '" data-act="pt-tool" data-t="').concat(k, '" aria-label="').concat(l, '" title="').concat(l, '" aria-pressed="').concat(PAD.tool === k, '">').concat(ic, "</button>")).join(""), '\n    <span class="pt-sep"></span>\n    ').concat(c.map((x, i) => '<button class="pt-c'.concat(sec === i ? " on" : "", '" data-act="pt-color" data-i="').concat(i, '" style="--k:').concat(x, '" aria-label="Renk ').concat(i + 1, '"></button>')).join("")).concat(m ? "" : '<label class="pt-c own'.concat(PAD.ink === INKS.length ? " on" : "", '" style="--k:').concat(PAD.own, '" title="Kendi rengin"><input type="color" id="pt-own" value="').concat(PAD.own, '" aria-label="Kendi rengin"></label>'), '\n    <span class="pt-sep"></span>\n    ').concat([0, 1, 2].map((i) => '<button class="pt-s'.concat(PAD.size === i ? " on" : "", '" data-act="pt-size" data-i="').concat(i, '" aria-label="').concat(["İnce", "Orta", "Kalın"][i], '"><span style="--d:').concat(4 + i * 4, 'px"></span></button>')).join(""), '\n    <span class="pt-sep"></span>\n    <button class="pt" data-act="pt-undo" aria-label="Geri al" title="Geri al">').concat(I.undo, '</button><button class="pt" data-act="pt-redo" aria-label="Yinele" title="Yinele">').concat(I.redo, '</button>\n    <button class="pt').concat(PAD.finger ? " on" : "", '" data-act="pt-finger" aria-pressed="').concat(!!PAD.finger, '" aria-label="Parmakla çiz" title="').concat(PAD.finger ? "Parmakla çizim açık; iki parmakla kaydır" : "Parmak kaydırır, kalem çizer", '">').concat(I.hand, "</button>\n    ").concat(o.zoom === false ? "" : '<span class="pt-zoom"><button class="pt" data-act="pt-zoom" data-z="0.8" aria-label="Uzaklaştır">'.concat(P_IC.zo, '</button><button class="pt-z" data-act="pt-zoom" data-z="0" aria-label="Sayfaya sığdır">100%</button><button class="pt" data-act="pt-zoom" data-z="1.25" aria-label="Yaklaştır">').concat(P_IC.zi, "</button></span>"), "\n  </div>");
+  const btn = (a, label, ic, on, attrs = "") => '<button type="button" class="pt'.concat(on ? " on" : "", '" data-act="pt-').concat(a, '" aria-label="').concat(label, '" title="').concat(label, '" ').concat(on == null ? "" : 'aria-pressed="' + !!on + '"', " ").concat(attrs, ">").concat(ic, "</button>");
+  const icons = { pen: I.pen, dolma: ptSvg("M3 21l3-11 9-6 5 5-6 9-11 3Zm0 0 7-7m3-2a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0M15 4l2-2 5 5-2 2"), ince: ptSvg("M5 15l11-12 5 5-12 11H5Zm0 4-2 2M13 6l5 5M6 14l4 4"), mark: I.marker, erase: I.eraser };
+  const ayar = ptSvg("M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4v4h4V4ZM14 10v4h4v-4ZM7 16v4h4v-4Z");
+  const cetvel = ptSvg("M2 16 16 2l6 6L8 22Zm4-4 2 2m1-5 3 3m0-6 2 2");
+  const fav = PT_A.fav.map((f, i) => btn(
+    "fav",
+    PT_UC[f.uc] + " · " + f.w + " · Favori " + (i + 1),
+    '<i style="--k:'.concat(f.c, '">').concat(icons[f.uc], "</i>"),
+    f.uc === u && w === f.w && renk === f.c,
+    'data-i="'.concat(i, '"')
+  )).join("");
+  const kayitli = PT_A.fav.some((f) => f.uc === u && w === f.w && renk === f.c);
+  return '<div class="pad-tools pt-panel" role="toolbar" aria-label="Kalem araçları">\n    <div class="pt-strip">\n      '.concat(btn("undo", "Geri al", I.undo)).concat(btn("redo", "Yinele", I.redo), '<span class="pt-sep"></span>\n      ').concat(Object.keys(icons).map((k) => btn("tool", PT_UC[k], icons[k], k === u, 'data-t="' + k + '"')).join(""), "\n      ").concat(btn("options", "Kalem ayarları", ayar, PT_A.ayar), "\n      ").concat(btn("line", "Cetvel", cetvel, PT_A.cetvel), "\n      ").concat(btn("finger", "Parmakla çiz", I.hand, !!PAD.finger), "\n      ").concat(fav ? '<span class="pt-sep"></span>' + fav : "", "\n      ").concat(o.zoom === false ? "" : '<span class="pt-zoom">'.concat(btn("zoom", "Uzaklaştır", P_IC.zo, null, 'data-z="0.8"'), '<button class="pt-z" data-act="pt-zoom" data-z="0" aria-label="Sayfaya sığdır">100%</button>').concat(btn("zoom", "Yaklaştır", P_IC.zi, null, 'data-z="1.25"'), "</span>"), '\n    </div>\n    <div class="pt-strip pt-palette">\n      ').concat(sil ? '<button class="pt-mode'.concat(!PT_A.parca ? " on" : "", '" data-act="pt-mode" data-i="0">Çizgi sil</button><button class="pt-mode').concat(PT_A.parca ? " on" : "", '" data-act="pt-mode" data-i="1">Kısmi sil</button>') : c.map((x, i) => '<button class="pt-c'.concat(renk === x ? " on" : "", '" data-act="pt-color" data-i="').concat(i, '" style="--k:').concat(x, '" aria-label="Renk ').concat(i + 1, '" aria-pressed="').concat(renk === x, '"></button>')).join("") + '<label class="pt-c own'.concat(c.includes(renk) ? "" : " on", '" style="--k:').concat(renk, '" title="Kendi rengin"><input type="color" class="pt-own" value="').concat(renk, '" aria-label="Kendi rengin"></label>'), '\n      <span class="pt-sep"></span>\n      ').concat(PT_KAL[u].map((v, i) => '<button class="pt-s'.concat(w === v ? " on" : "", '" data-act="pt-size" data-i="').concat(i, '" aria-label="').concat(["İnce", "Orta", "Kalın"][i], '" aria-pressed="').concat(w === v, '"><span style="--d:').concat(4 + i * 4, 'px"></span></button>')).join(""), '\n      <label class="pt-range"><input type="range" aria-label="Kalınlık" data-pen-range="width" min="1" max="').concat(max, '" value="').concat(w, '"><output>').concat(w, "</output></label>\n      ").concat(sil ? "" : btn("star", kayitli ? "Favorilerden çıkar" : "Favorilere ekle", ptSvg("M12 2l3 6.6 7 .9-5.1 5 .9 7L12 18l-6.2 3.5.9-7-5.1-5 7.4-.9Z"), kayitli), "\n    </div>\n    ").concat(PT_A.ayar ? '<div class="pt-strip pt-config"><strong>'.concat(PT_UC[u], '</strong><label class="pt-range">Yumuşatma <input type="range" data-pen-range="smooth" min="0" max="90" value="').concat(PT_A.yum, '"><output>').concat(PT_A.yum, '</output></label>\n      <button class="pt-mode').concat(PT_A.sekil ? " on" : "", '" aria-pressed="').concat(PT_A.sekil, '" data-act="pt-shape">Basılı tutunca şekle çevir</button></div>') : "", "\n  </div>");
 }
 function penBarPaint() {
   const a = document.activeElement, k = a && a.dataset && a.dataset.act && a.closest(".pad-tools") ? '[data-act="'.concat(a.dataset.act, '"]').concat(a.dataset.i ? '[data-i="'.concat(a.dataset.i, '"]') : "").concat(a.dataset.t ? '[data-t="'.concat(a.dataset.t, '"]') : "") : "";
+  ptKaydet();
   $$(".pad-tools").forEach((el) => {
-    const h = el.closest("[data-pen]"), sag = el.scrollLeft;
-    el.outerHTML = penBar();
-    if (h) {
-      const y = $(".pad-tools", h);
-      y.scrollLeft = sag;
-      if (k) {
-        const b = $(k, y);
-        if (b) b.focus({ preventScroll: true });
-      }
+    const yeni = document.createElement("div"), odak = el.contains(a), sol = $$(".pt-strip", el).map((y) => y.scrollLeft);
+    yeni.innerHTML = penBar();
+    const panel = yeni.firstElementChild;
+    el.replaceWith(panel);
+    $$(".pt-strip", panel).forEach((y, i) => {
+      y.scrollLeft = sol[i] || 0;
+    });
+    if (odak && k) {
+      const b = $(k, panel);
+      if (b) b.focus({ preventScroll: true });
     }
   });
   penBarState();
@@ -598,7 +754,16 @@ function penBarState() {
     const z = $(".pt-z", h);
     if (z) z.textContent = Math.round(st.z * 100) + "%";
     const f = $('[data-act="pt-finger"]', h);
-    if (f) f.classList.toggle("on", !!PAD.finger);
+    if (f) {
+      f.classList.toggle("on", !!PAD.finger);
+      f.setAttribute("aria-pressed", String(!!PAD.finger));
+    }
+    const parca = $('[data-act="pt-mode"][data-i="1"]', h);
+    if (parca && !st.kesebilir) {
+      parca.hidden = true;
+      const tam = $('[data-act="pt-mode"][data-i="0"]', h);
+      if (tam) tam.classList.add("on");
+    }
   });
 }
 const penOf = (el) => {
@@ -607,23 +772,54 @@ const penOf = (el) => {
 };
 Object.assign(ACT, {
   "pt-tool": (el) => {
-    PAD.tool = el.dataset.t;
+    ptUc(el.dataset.t);
     penBarPaint();
   },
   "pt-color": (el) => {
-    if (PAD.tool === "mark") PAD.mark = Number(el.dataset.i);
-    else {
-      PAD.ink = Number(el.dataset.i);
-      PAD.tool = "pen";
-    }
+    const u = ptUcu();
+    PT_A.renk[u] = (u === "mark" ? MARKS : INKS)[Number(el.dataset.i)];
     penBarPaint();
   },
   "pt-size": (el) => {
-    PAD.size = Number(el.dataset.i);
-    $$(".pt-s").forEach((b) => b.classList.toggle("on", b.dataset.i === el.dataset.i));
+    const u = ptUcu();
+    PT_A.gen[u] = PT_KAL[u][Number(el.dataset.i)];
+    penBarPaint();
+  },
+  "pt-options": () => {
+    PT_A.ayar = !PT_A.ayar;
+    penBarPaint();
+  },
+  "pt-line": () => {
+    PT_A.cetvel = !PT_A.cetvel;
+    penBarPaint();
+  },
+  "pt-shape": () => {
+    PT_A.sekil = !PT_A.sekil;
+    penBarPaint();
+  },
+  "pt-mode": (el) => {
+    PT_A.parca = el.dataset.i === "1";
+    penBarPaint();
+  },
+  "pt-star": () => {
+    const uc = ptUcu(), c = PT_A.renk[uc], w = PT_A.gen[uc];
+    const i = PT_A.fav.findIndex((f) => f.uc === uc && f.c === c && f.w === w);
+    if (i >= 0) PT_A.fav.splice(i, 1);
+    else if (PT_A.fav.length === 5) return toast("Beş favorin var. Önce birini yıldız ile kaldır.");
+    else PT_A.fav.push({ uc, c, w });
+    penBarPaint();
+  },
+  "pt-fav": (el) => {
+    const f = PT_A.fav[Number(el.dataset.i)];
+    if (!f) return;
+    ptUc(f.uc);
+    PT_A.renk[f.uc] = f.c;
+    PT_A.gen[f.uc] = f.w;
+    penBarPaint();
   },
   "pt-finger": () => {
     PAD.finger = !PAD.finger;
+    ptKaydet();
     penBarState();
     toast(PAD.finger ? "Parmakla çizim açık; iki parmakla kaydır" : "Parmak kaydırır, kalem çizer");
   },
@@ -641,14 +837,28 @@ Object.assign(ACT, {
   }
 });
 document.addEventListener("input", (e) => {
-  if (e.target.id !== "pt-own") return;
-  PAD.own = e.target.value;
-  PAD.ink = INKS.length;
-  PAD.tool = "pen";
-  e.target.parentElement.style.setProperty("--k", PAD.own);
+  const t = e.target;
+  if (t.matches(".pt-own")) {
+    PT_A.renk[ptUcu()] = t.value;
+    t.parentElement.style.setProperty("--k", t.value);
+    t.parentElement.classList.add("on");
+  } else if (t.dataset.penRange) {
+    const n = Number(t.value);
+    if (t.dataset.penRange === "smooth") PT_A.yum = n;
+    else PT_A.gen[ptUcu()] = n;
+    t.nextElementSibling.textContent = n;
+  }
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "pt-own") penBarPaint();
+  const t = e.target;
+  if (!t.matches(".pt-own,[data-pen-range]")) return;
+  const el = t.closest(".pad-tools"), s = t.matches(".pt-own") ? ".pt-own" : '[data-pen-range="' + t.dataset.penRange + '"]';
+  const parent = el.parentElement, odak = document.activeElement === t;
+  penBarPaint();
+  if (odak) {
+    const input = $(s, parent);
+    if (input) input.focus({ preventScroll: true });
+  }
 });
 document.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || !/^[zy]$/i.test(e.key) || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || "")) return;

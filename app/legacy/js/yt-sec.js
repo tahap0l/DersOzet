@@ -222,7 +222,10 @@ var YTS = function() {
     else if (sn > 9e3) p -= 1.4;
     if (v.live) p -= 3;
     if (o.mine && o.mine(v)) p += uy >= 0.5 ? 9 : 1;
-    return { p, uy, iyi: d >= 0 && !baska && !BOSV.test(t) && (tek ? GENEL.test(t) || /tekrar/.test(t) : uy >= 0.6 && !(GENEL.test(t) && uy < 1)) };
+    var uygun = !(o.x === "TYT" && ayt && !tyt || o.x === "AYT" && tyt && !ayt) && !(o.k === "konu" && (SORU.test(t) || /\btekrar(i)?\b/.test(t)) && !/konu anlat/.test(t)) && !(o.k === "soru" && !SORU.test(t) && !/soru|cozum|test/.test(t));
+    var numara = nolar(t, k);
+    var bolumUy = is > 1 ? [numara.video, numara.ders, numara.gun].indexOf(is) >= 0 : !b || b === 1;
+    return { p, uy, bolumUy, iyi: uygun && d >= 0 && !baska && !BOSV.test(t) && (tek ? GENEL.test(t) || /tekrar/.test(t) : uy >= 0.6 && !(GENEL.test(t) && uy < 1)) };
   }
   function bolum(t, k) {
     var m, re = /([a-z)]{3,})\s*[-–(#]?\s*#?(\d{1,2})\b(?!\.? ?(gun|sinif|hafta|unite|tema|ders|saat|dakika|dk|soru|net|\/|\.|yy|yuzyil|da\b|de\b))/g;
@@ -271,12 +274,15 @@ var YTS = function() {
       return !en.v[n];
     }) } : null;
   }
+  function guncel(v) {
+    return !!v && typeof v.days === "number" && v.days >= 0 && v.days < 365;
+  }
   function sirala(list, o) {
     return list.map(function(v) {
       var r = puan(v, o);
-      return Object.assign({}, v, { score: Math.round(r.p * 100) / 100, uy: Math.round(r.uy * 100) / 100, iyi: r.iyi });
+      return Object.assign({}, v, { score: Math.round(r.p * 100) / 100, uy: Math.round(r.uy * 100) / 100, bolumUy: r.bolumUy, iyi: r.iyi });
     }).sort(function(a, b) {
-      return b.iyi - a.iyi || b.score - a.score;
+      return b.iyi - a.iyi || guncel(b) - guncel(a) || b.bolumUy - a.bolumUy || b.uy - a.uy || (a.days == null ? Infinity : a.days) - (b.days == null ? Infinity : b.days) || b.score - a.score;
     });
   }
   var ATIL = /^(izle|izlenecek|dinle|hallet|bitir|calis|calisma|calismasi|yap|yapilacak|coz|cozumu|cozulecek|oku|tekrar|tekrari|et|genel|video|videosu|videolari|konu|konusu|konusunu|konulari|konularini|konular|anlatimi|anlatim|anlatimini|anlatimli|ders|dersi|dersleri|dershane|okul|not|notlari|cikar|soru|sorulari|sorusu|test|testi|testleri|sayfa|sf|foy|fasikul|kitap|kitabi|kitabindan|bankasi|bankasindan|odev|odevi|eksik|eksikleri|bolum|kisim|part|youtube|tyt|ayt|yks|ydt|ile|devam|devami|basla|baslangic|hoca|hocadan|kanalindan|adet|tane|dk|dakika|saat|deneme|denemesi|brans|yayin|yayinlari|apotemi|limit yayin|ve|ardindan|sonra|sonrasinda|once|oncesinde|ayrica|mutlaka|lutfen|biraz|bugun|yarin|aksam|sabah|\d+|[-–:.,/+&]+)$/;
@@ -311,6 +317,6 @@ var YTS = function() {
   function baskasi(t) {
     return BASKA.test(duz(t));
   }
-  return { nolar, seri, baskasi, sirala, puan, temiz, uyar, sorgu, kokler, anahtar, ham, duz, ayni };
+  return { guncel, nolar, seri, baskasi, sirala, puan, temiz, uyar, sorgu, kokler, anahtar, ham, duz, ayni };
 }();
 if (typeof globalThis !== "undefined") globalThis.YTS = YTS;

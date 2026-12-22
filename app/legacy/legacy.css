@@ -510,6 +510,8 @@
 .nogap .sd-eu span>*+*{margin-left:8px}
 .nogap .sd-eq>*+*{margin-top:18px}
 @media (max-width:560px){.nogap .sd-eq>*+*{margin-top:8px}}
+.nogap .pt-strip>*+*{margin-left:3px}
+.nogap .pt-range>*+*{margin-left:6px}
 @supports not (display:grid){
 .two{display:flex;flex-wrap:wrap;flex-direction:row}
 .two>*{width:50.0000%;flex:0 0 auto;box-sizing:border-box}
@@ -958,6 +960,7 @@ body.odm-tam .odm-k{width:calc(100vw - 28px);max-width:460px}
 .sd-eq .qr{width:24vw;max-width:100%}
 .sd-eq p{font-size:15px}
 @media (max-width:560px){.sd-eq .qr{width:44vw;max-width:100%}}
+.pk-pw{width:92vw;max-width:380px}
 }
 @supports not (inset:0){
 .check input{top:0;right:0;bottom:0;left:0}

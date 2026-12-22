@@ -775,14 +775,17 @@ function vidSec(el, c, q) {
     if (!o && !q) return;
     let l = [];
     try {
-      l = q ? (yield (yield fetch(apiUrl("/api/yt?q=" + encodeURIComponent(q) + (c.s ? "&s=" + encodeURIComponent(c.s) : "")))).json()).videos || [] : yield YT.list(t);
+      if (q) {
+        const arama = { q, s: c.s || "", tea: [], l: [], k: "konu" };
+        l = YT.rank((yield YT.sor(arama)).videos || [], arama);
+      } else l = yield YT.list(t);
     } catch (x) {
     }
     const ilk = q ? null : YT.of(t);
     if (ilk && !l.some((v) => v.id === ilk.id)) l = [ilk].concat(l);
     const kut = $(".vid-l", el);
     if (!kut || !el.isConnected) return;
-    kut.innerHTML = l.length ? '<ul class="yt-list">'.concat(l.slice(0, 10).map((v, i) => '<li><button class="ytl'.concat(c.v && c.v.id === v.id ? " on" : "", '" data-i="').concat(i, '"><img src="https://i.ytimg.com/vi/').concat(encodeURIComponent(v.id), '/mqdefault.jpg" alt="" loading="lazy" width="120" height="68"><span class="ytl-b"><strong>').concat(esc(v.title), "</strong><span>").concat(esc([v.ch, v.len].filter(Boolean).join(" · ")), "</span></span></button></li>")).join(""), "</ul>") : '<p class="hint">Uygun video bulunamadı. Başka sözcüklerle ara ya da YouTube\'dan bağlantı yapıştır.</p>';
+    kut.innerHTML = l.length ? '<ul class="yt-list">'.concat(l.slice(0, 10).map((v, i) => '<li><button class="ytl'.concat(c.v && c.v.id === v.id ? " on" : "", '" data-i="').concat(i, '"><img src="https://i.ytimg.com/vi/').concat(encodeURIComponent(v.id), '/mqdefault.jpg" alt="" loading="lazy" width="120" height="68"><span class="ytl-b"><strong>').concat(esc(v.title), "</strong><span>").concat(esc([v.ch, v.len, v.age].filter(Boolean).join(" · ")), "</span></span></button></li>")).join(""), "</ul>") : '<p class="hint">Uygun video bulunamadı. Başka sözcüklerle ara ya da YouTube\'dan bağlantı yapıştır.</p>';
     kut.addEventListener("click", (e) => {
       const b = e.target.closest("[data-i]");
       if (b) tak(l[b.dataset.i]);

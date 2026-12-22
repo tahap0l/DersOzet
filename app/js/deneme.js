@@ -119,7 +119,14 @@ function dnmAc(x){ // denemenin çalışma ekranı; listeden düşmüşse yenide
 const dnmBolumGec = j => { if (DNM.op) DNM.op.bolum(j); exGec(Math.min(j, EX().b.length - 1)); sureRepaint(); };
 /* PDF'teki soruların yeri bir kez bulunur; yazısı seçilemeyen (taranmış) PDF'te boş kalır */
 function dnmYerler(x){
-  return DNM.ix[x.pdf] = DNM.ix[x.pdf] || (async () => { await loadJS('js/anahtar.js'); const r = PK.gecici && PK.gecici.id === x.pdf ? PK.gecici : await Kasa.al('pdf', x.pdf); if (!r) throw new Error('yok'); const doc = await pdfAc(r.blob); try { return await ANH.sorular(doc, dnmAnhG(DNM.testler(x)), () => !DNM.al(x.id)); } finally { doc.destroy(); } })().catch(e => { delete DNM.ix[x.pdf]; throw e; });
+  return DNM.ix[x.pdf] = DNM.ix[x.pdf] || (async () => {
+    await loadJS('js/anahtar.js');
+    const r = PK.gecici && PK.gecici.id === x.pdf ? PK.gecici : await Kasa.al('pdf', x.pdf);
+    if (!r || r.u !== pkKim()) throw new Error('yok');
+    const ortak = PK.id === x.pdf && PK.doc, doc = ortak || await pdfAc(r.blob);
+    try { return await ANH.sorular(doc, dnmAnhG(DNM.testler(x)), () => !DNM.al(x.id)); }
+    finally { if (!ortak) await doc.destroy(); }
+  })().catch(e => { delete DNM.ix[x.pdf]; throw e; });
 }
 const dnmYer = (x, i, Y) => { const y = DNM.yer(x, i); return Y && Y[y.j + '.' + (y.no - 1)] || null; };
 async function dnmGit(x, i){ let Y = null; try { Y = await dnmYerler(x); } catch(e){} const k = dnmYer(x, i, Y), p = k ? k.p - 1 : x.pg[i]; if (p == null){ toast('Bu sorunun PDF\'teki yerini bulamadım.'); return; } if (!calEl('pdf')) calTool('pdf', true); if (PENS.pdf) PENS.pdf.git(p); }
@@ -140,7 +147,20 @@ function dnmYeni(o){
   const boya = yeni => { $$('[data-t]', box).forEach(b => { const on = b.dataset.t === S.t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); v('ayt').hidden = S.t !== 'AYT'; v('br').hidden = S.t !== 'ders'; v('dw').hidden = !dMi(); if (S.t === 'ders' && yeni){ const [n, dk] = DNM_BRANS[v('ders').value]; v('n').value = n; v('dk').value = dk; } v('sh').textContent = `${S.t === 'ders' ? v('dk').value || 0 : EX_PLAN[S.t].dk} dakikadan geriye sayar, hangi teste ne kadar harcadığını gösterir.`; };
   box.addEventListener('click', e => { const t = e.target.closest('[data-t]'), p = e.target.closest('[data-p]'); if (t){ S.t = t.dataset.t; boya(true); } if (p){ const ac = S.pdf !== p.dataset.p; S.pdf = ac ? p.dataset.p : ''; S.pad = ac ? p.textContent : ''; pad(); } });
   v('alan').addEventListener('change', () => { S.alan = v('alan').value; boya(); }); v('ders').addEventListener('change', () => boya(true)); v('dk').addEventListener('input', () => boya());
-  v('f').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const r = await pkKoy(f); if (!r || !document.contains(box)) return; S.pdf = r.id; S.pad = r.ad; if (!v('ad').value) v('ad').value = r.ad.slice(0, 60); pad(); });
+  v('f').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const acik = () => document.contains(box);
+    v('go').disabled = v('f').disabled = true;
+    v('es').hidden = true; v('pa').textContent = 'PDF kontrol ediliyor…';
+    try {
+      const r = await pkKoy(f, acik);
+      if (!r || !acik()) return;
+      S.pdf = r.id; S.pad = r.ad;
+      if (!v('ad').value) v('ad').value = r.ad.slice(0, 60);
+    } finally {
+      if (acik()){ v('go').disabled = v('f').disabled = false; v('es').hidden = false; pad(); }
+    }
+  });
   Kasa.hepsi('pdf').then(l => { l = l.filter(r => r.u === pkKim()).sort((a, b) => b.at - a.at).slice(0, 4); if (!document.contains(box) || !l.length) return; v('es').innerHTML = l.map(r => `<button class="fchip" data-p="${esc(r.id)}">${esc(r.ad.slice(0, 32))}</button>`).join(''); const s = l.find(r => r.id === S.pdf); if (s) S.pad = s.ad; pad(); }).catch(() => {});
   v('go').addEventListener('click', () => {
     const y = { ad: v('ad').value.trim(), pdf: S.pdf, sureli: v('su').checked ? 1 : 0 }; if (S.t === 'ders'){ const n = Math.round(Number(v('n').value)), dk = Math.round(Number(v('dk').value)), s = v('ders').value; if (!(n >= 3 && n <= 120)){ v('e').textContent = 'Soru sayısı 3 ile 120 arasında olmalı.'; return; } if (y.sureli && !(dk >= 1 && dk <= 300)){ v('e').textContent = 'Süreyi dakika olarak yaz.'; return; } y.set = ''; y.g = [[s, n, s]]; y.dk = dk || 0; } else y.set = S.t === 'AYT' ? S.alan : S.t; if (dMi() && v('din').checked) y.din = 1;

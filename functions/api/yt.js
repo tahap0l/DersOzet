@@ -90,7 +90,8 @@ async function sayfa(url, ttl = 21600){
   if (!r.ok) throw new Error('yt ' + r.status);
   return r.text();
 }
-const search = async q => parse(await sayfa('https://www.youtube.com/results?hl=tr&gl=TR&search_query=' + encodeURIComponent(q)));
+// YouTube'un bu yıl filtresi tek başına güvenilir değil. Normal aramayı da yap, yaş bilgisini sonuçtan doğrula.
+const search = async (q, recent = false) => parse(await sayfa('https://www.youtube.com/results?hl=tr&gl=TR&search_query=' + encodeURIComponent(q) + (recent ? '&sp=EgIIBQ%253D%253D' : '')));
 
 /* oynatma listesi: ilk sayfa 100 video verir, gerisi devam anahtarıyla gelir */
 async function liste(id){
@@ -139,27 +140,27 @@ export async function onRequestGet({ request }){
   const q = al('q', 120), subj = al('s', 40), x = /^(TYT|AYT|YDT)$/.test(al('x', 3)) ? al('x', 3) : '';
   const teachers = al('t', 160).split('|').map(t => t.trim()).filter(Boolean).slice(0, 3);
   const L = Array.from(new Set(al('l', 60).split(',').map(y => parseInt(y, 10)).filter(y => y > 0 && y < 400))).slice(0, 12), tur = /^(ders|gun)$/.test(al('u', 5)) ? al('u', 5) : 'video';
-  const o = { q, s: subj, x, g: al('g', 6), n: Math.min(30, Math.max(0, parseInt(al('n', 2), 10) || 0)), k: /^(soru|tekrar)$/.test(al('k', 6)) ? al('k', 6) : 'konu', e: al('e', 60) };
+  const o = { q, s: subj, x, g: al('g', 6), n: Math.min(399, Math.max(0, parseInt(al('n', 3), 10) || 0)), k: /^(soru|tekrar)$/.test(al('k', 6)) ? al('k', 6) : 'konu', e: al('e', 60) };
   if (q.length < 2) return json({ error: 'bad_request' }, 400);
   const tn = teachers.map(norm).filter(x => x.length >= 3);
   try {
-    const jobs = [search(Y.sorgu(o))].concat(teachers.map(t => search(`${t} ${x} ${subj} ${q}${o.n > 1 ? ' ' + o.n : ''}`.replace(/\s+/g, ' ').trim())));
+    const jobs = [search(Y.sorgu(o), true), search(Y.sorgu(o))].concat(teachers.map(t => search(`${t} ${x} ${subj} ${q}${o.n > 1 ? ' ' + o.n : ''}`.replace(/\s+/g, ' ').trim())));
     const sonuc = await Promise.allSettled(jobs); if (sonuc.every(r => r.status === 'rejected')) throw sonuc[0].reason;
     const all = new Map(), kat = l => l.forEach(v => { if (!all.has(v.id)) all.set(v.id, v); });
     sonuc.forEach(r => { if (r.status === 'fulfilled') kat(r.value); });
     const sec = () => Y.sirala(Array.from(all.values()).filter(v => v.sec >= 240 && !v.live), Object.assign({}, o, { mine: tn.length ? v => isMine(v, tn) : null }));
     let sirali = sec();
     // hiçbiri konuyla eşleşmediyse başka bir söyleyişle bir kez daha aranır
-    if (!sirali.length || !sirali[0].iyi){ kat(await search(`${q} ${subj} konu anlatımı YKS`.replace(/\s+/g, ' ').trim()).catch(() => [])); sirali = sec(); }
+    if (!sirali.some(v => v.iyi && Y.guncel(v))){ kat(await search(`${q} ${subj} konu anlatımı YKS ${new Date().getFullYear()}`.replace(/\s+/g, ' ').trim()).catch(() => [])); sirali = sec(); }
     // görev birkaç video istiyorsa: aynı kanalın dizisi; eksik numaralar sırayla aranır (YouTube aynı anda gelen istekleri keser)
     let seri = null;
     if (L.length > 1){
-      seri = Y.seri(sirali, o, L, tur); const kim = seri ? seri.ch : (sirali[0] && sirali[0].iyi ? sirali[0].ch : '');
+      seri = Y.seri(sirali.filter(Y.guncel), o, L, tur); const kim = seri ? seri.ch : (sirali[0] && sirali[0].iyi ? sirali[0].ch : '');
       for (let i = 0; kim && i < 3 && (!seri || seri.eksik.length); i++){
         const n = seri ? seri.eksik[0] : L[0], once = seri ? seri.eksik.length : L.length + 1; kat(await search(`${kim} ${q} ${n}${tur === 'gun' ? '. gün' : tur === 'ders' ? '. ders' : ''}`).catch(() => [])); sirali = sec();
-        seri = Y.seri(sirali.filter(v => v.ch === kim), o, L, tur) || seri; if (seri && seri.eksik.length >= once && i) break;
+        seri = Y.seri(sirali.filter(v => Y.guncel(v) && v.ch === kim), o, L, tur) || seri; if (seri && seri.eksik.length >= once && i) break;
       }
-      if (seri) seri = { ch: seri.ch, vs: L.filter(n => seri.v[n]).map(n => { const v = seri.v[n]; return { n, id: v.id, title: v.title, ch: v.ch, len: v.len }; }), eksik: seri.eksik };
+      if (seri) seri = { ch: seri.ch, vs: L.filter(n => seri.v[n]).map(n => { const v = seri.v[n]; return { n, id: v.id, title: v.title, ch: v.ch, len: v.len, days: v.days, age: v.age }; }), eksik: seri.eksik };
     }
     const list = sirali.slice(0, 12).map(v => ({ id: v.id, title: v.title, ch: v.ch, chUrl: v.chUrl, age: v.age, days: v.days, views: v.views, len: v.len, sec: v.sec, uy: v.uy, iyi: v.iyi, mine: tn.length ? isMine(v, tn) : false }));
     return json(seri ? { q, videos: list, seri } : { q, videos: list }, 200, list.length ? 'public, max-age=21600' : 'no-store');

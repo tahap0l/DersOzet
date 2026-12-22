@@ -92,7 +92,7 @@ function planFormHTML(){
     <p class="hint">Bu günlere daha az görev konur.</p>
 
     <h2 class="f-h">Konu videoları</h2>
-    <label class="pm-vid"><input type="checkbox" id="pl-vid"${P.videos !== false ? ' checked' : ''}> Her konuya YouTube'dan yeni ve çok izlenen bir konu anlatımı ekle</label>
+    <label class="pm-vid"><input type="checkbox" id="pl-vid"${P.videos !== false ? ' checked' : ''}> Her konu için YouTube'da son 12 ayda yayımlanan bir ders ara</label>
     ${P.videos !== false ? `<div class="pm-teach"><p class="hint">${(() => { const l = P.subjects.map(s => YT.teachers(s).map(n => n + ' (' + s + ')')).flat(); return l.length ? 'Önce şu hocaların videoları gelir: ' + esc(l.join(', ')) : 'Sevdiğin hocaları seçersen önce onların videoları gelir.'; })()}</p><button class="btn sm" data-act="yt-teach">${YT_IC}Hocalarını seç</button></div>` : ''}
 
     <h2 class="f-h">Haftada kaç deneme?</h2>

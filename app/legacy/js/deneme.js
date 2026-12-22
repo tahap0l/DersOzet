@@ -445,12 +445,12 @@ function dnmYerler(x) {
   return DNM.ix[x.pdf] = DNM.ix[x.pdf] || (() => __async(this, null, function* () {
     yield loadJS("js/anahtar.js");
     const r = PK.gecici && PK.gecici.id === x.pdf ? PK.gecici : yield Kasa.al("pdf", x.pdf);
-    if (!r) throw new Error("yok");
-    const doc = yield pdfAc(r.blob);
+    if (!r || r.u !== pkKim()) throw new Error("yok");
+    const ortak = PK.id === x.pdf && PK.doc, doc = ortak || (yield pdfAc(r.blob));
     try {
       return yield ANH.sorular(doc, dnmAnhG(DNM.testler(x)), () => !DNM.al(x.id));
     } finally {
-      doc.destroy();
+      if (!ortak) yield doc.destroy();
     }
   }))().catch((e) => {
     delete DNM.ix[x.pdf];
@@ -529,12 +529,23 @@ function dnmYeni(o) {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
-    const r = yield pkKoy(f);
-    if (!r || !document.contains(box)) return;
-    S.pdf = r.id;
-    S.pad = r.ad;
-    if (!v("ad").value) v("ad").value = r.ad.slice(0, 60);
-    pad();
+    const acik = () => document.contains(box);
+    v("go").disabled = v("f").disabled = true;
+    v("es").hidden = true;
+    v("pa").textContent = "PDF kontrol ediliyor…";
+    try {
+      const r = yield pkKoy(f, acik);
+      if (!r || !acik()) return;
+      S.pdf = r.id;
+      S.pad = r.ad;
+      if (!v("ad").value) v("ad").value = r.ad.slice(0, 60);
+    } finally {
+      if (acik()) {
+        v("go").disabled = v("f").disabled = false;
+        v("es").hidden = false;
+        pad();
+      }
+    }
   }));
   Kasa.hepsi("pdf").then((l) => {
     l = l.filter((r) => r.u === pkKim()).sort((a, b) => b.at - a.at).slice(0, 4);
