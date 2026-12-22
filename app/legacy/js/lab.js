@@ -20,15 +20,33 @@ var __async = (__this, __arguments, generator) => {
     step((generator = generator.apply(__this, __arguments)).next());
   });
 };
-const LAB = { sims: [], stop: null, cur: null, flt: "" };
+const LAB = { sims: [], stop: null, cur: null, flt: "", S: null, inst: null, yol: "", uzakta: false, yeni: 0 };
+const labId = () => String(route.arg || "").split("/")[0], labKod = () => String(route.arg || "").split("/").slice(1).join("/");
+const labOyna = (tur, a, b, c) => {
+  LAB.yeni = 1;
+  if (!LAB.uzakta && typeof dnOyna === "function") dnOyna(tur, a, b, c);
+};
+const labAsp = (s) => typeof s.aspect === "function" ? s.aspect() : s.aspect || (s.d3 ? 0.84 : 0.62);
 function defSim(o) {
   const s = LAB.sims.find((x) => x.id === o.id);
   if (s) Object.assign(s, o);
   else LAB.sims.push(o);
 }
-function simsFor(slug) {
-  return LAB.sims.filter((s) => (s.topics || []).includes(slug));
+let labKonuT = null;
+function labKonuYol(slug) {
+  if (!labKonuT) {
+    labKonuT = /* @__PURE__ */ Object.create(null);
+    Object.keys(TS_LAB).forEach((d) => Object.keys(TS_LAB[d]).forEach((k) => {
+      labKonuT[topicSlug(d, k)] = TS_LAB[d][k];
+    }));
+  }
+  return labKonuT[slug] || "";
 }
+function simsFor(slug) {
+  const y = labKonuYol(slug).split("/")[0], l = LAB.sims.filter((s2) => s2.id !== y && (s2.topics || []).includes(slug)), s = y && LAB.sims.find((s2) => s2.id === y);
+  return s ? [s].concat(l) : l;
+}
+const simHref = (slug, s) => "#/lab/" + (labKonuYol(slug).split("/")[0] === s.id ? labKonuYol(slug) : s.id);
 const LAB_SUBJ = ["Biyoloji", "Kimya", "Fizik", "Matematik", "Geometri", "Coğrafya"];
 const LAB_IC = {
   Fizik: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10Z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>',
@@ -42,39 +60,44 @@ const nf = (x, d) => (Number.isFinite(x) ? x : 0).toLocaleString("tr-TR", { maxi
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 function labCard(s) {
-  const seen = DB.d.labSeen && DB.d.labSeen[s.id];
-  return '<li><a class="lab-card" href="#/lab/'.concat(s.id, '" style="--c:').concat(subjColor(s.subject), '">\n    <span class="lc-pic"><img src="img/lab/').concat(s.id, '.webp" alt="" width="320" height="200" loading="lazy" decoding="async" onerror="this.remove()"><span class="lc-ic" aria-hidden="true">').concat(LAB_IC[s.subject] || I.flask, "</span>").concat(s.d3 ? '<span class="lc-3d">3B</span>' : "").concat(seen ? '<span class="lc-ok" title="Denedin">✓<span class="sr">denendi</span></span>' : "", '</span>\n    <span class="lc-b"><strong>').concat(esc(s.title), "</strong><span>").concat(esc(s.blurb), "</span></span></a></li>");
+  const seen = DB.d.labSeen && DB.d.labSeen[s.id], [tm, tt] = typeof dnSay === "function" ? dnSay(s.id) : [0, 0];
+  return '<li><a class="lab-card" href="#/lab/'.concat(s.id, '" style="--c:').concat(subjColor(s.subject), '">\n    <span class="lc-pic"><img src="img/lab/').concat(s.id, '.webp" alt="" width="320" height="200" loading="lazy" decoding="async" onerror="this.remove()"><span class="lc-ic" aria-hidden="true">').concat(LAB_IC[s.subject] || I.flask, "</span>").concat(s.d3 ? '<span class="lc-3d">3B</span>' : "").concat(tm ? '<span class="lc-ok" title="'.concat(s.kur ? "Görev" : "Tahmin", ": ").concat(tt, " içinden ").concat(tm, ' tamam">').concat(tm >= tt ? "★ " : "").concat(tm, "/").concat(tt, '<span class="sr"> tamam</span></span>') : seen ? '<span class="lc-ok" title="Denedin">✓<span class="sr">denendi</span></span>' : "", '</span>\n    <span class="lc-b"><strong>').concat(esc(s.title), "</strong><span>").concat(esc(s.blurb), "</span></span></a></li>");
 }
 function labListHTML() {
   const f = LAB.flt, n3 = LAB.sims.filter((s) => s.d3).length;
   const order = (l) => l.slice().sort((a, b) => (b.d3 ? 1 : 0) - (a.d3 ? 1 : 0));
-  const groups = f === "3b" ? [["3B modeller", LAB.sims.filter((s) => s.d3)]] : LAB_SUBJ.filter((x) => !f || x === f).map((sub) => [sub, order(LAB.sims.filter((s) => s.subject === sub))]).filter((g) => g[1].length);
-  return '<div class="chips-row" role="group" aria-label="Deney filtresi">\n      '.concat([["", "Tümü"], ["3b", "3B modeller (" + n3 + ")"]].concat(LAB_SUBJ.map((x) => [x, x])).map(([k, l]) => '<button class="fchip'.concat(f === k ? " on" : "", '" data-act="lab-f" data-f="').concat(esc(k), '" aria-pressed="').concat(f === k, '">').concat(esc(l), "</button>")).join(""), "</div>\n    ").concat(groups.map(([sub, list]) => '<section class="lab-sec"><h2>'.concat(esc(sub), '<span class="hint">').concat(list.length, '</span></h2><ul class="lab-grid">').concat(list.map(labCard).join(""), "</ul></section>")).join(""));
+  const kur = LAB.sims.filter((s) => s.kur), ders = LAB_SUBJ.filter((x) => !f || x === f).map((sub) => [sub, order(LAB.sims.filter((s) => s.subject === sub && (f || !s.kur)))]).filter((g) => g[1].length);
+  const groups = f === "3b" ? [["3B modeller", LAB.sims.filter((s) => s.d3)]] : f === "kur" ? [["Kendin kur", kur]] : f ? ders : [["Kendin kur", kur]].concat(ders);
+  return '<div class="chips-row" role="group" aria-label="Deney filtresi">\n      '.concat([["", "Tümü"], ["kur", "Kendin kur (" + kur.length + ")"], ["3b", "3B modeller (" + n3 + ")"]].concat(LAB_SUBJ.map((x) => [x, x])).map(([k, l]) => '<button class="fchip'.concat(f === k ? " on" : "", '" data-act="lab-f" data-f="').concat(esc(k), '" aria-pressed="').concat(f === k, '">').concat(esc(l), "</button>")).join(""), "</div>\n    ").concat(groups.map(([sub, list]) => '<section class="lab-sec"><h2>'.concat(esc(sub), '<span class="hint">').concat(list.length, '</span></h2><ul class="lab-grid">').concat(list.map(labCard).join(""), "</ul></section>")).join(""));
 }
 function labView() {
+  if (labId() === "defter") return dnDefterView();
   if (route.arg) return simView();
   const seen = Object.keys(DB.d.labSeen || {}).filter((id) => LAB.sims.some((s) => s.id === id)).length;
-  return '<header class="page-head"><h1>Laboratuvar</h1></header>\n    <p class="sub">Modeli parmağınla döndür, kaydırıcıyla değiştir, ne olduğunu izle. '.concat(LAB.sims.length, " deney").concat(seen ? "; ".concat(seen, " tanesini denedin") : "", '.</p>\n    <div id="lab-list">').concat(labListHTML(), "</div>");
+  return '<header class="page-head"><h1>Laboratuvar</h1></header>\n    <p class="sub">Önce tahmin et, sonra deneyi yap, ne olduğunu gör. '.concat(LAB.sims.length, " deney").concat(seen ? "; ".concat(seen, " tanesini denedin") : "", ".</p>\n    ").concat(dnOzet(), '\n    <div id="lab-list">').concat(labListHTML(), "</div>");
 }
 const I_TAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 function simView() {
-  const s = LAB.sims.find((x) => x.id === route.arg);
+  const s = LAB.sims.find((x) => x.id === labId());
   if (!s) return '<header class="page-head slim"><a class="back" href="#/lab">'.concat(I.back, "Laboratuvar</a></header>") + emptyBlock("Deney bulunamadı", "", '<a class="btn" href="#/lab">Laboratuvara dön</a>');
+  return '<header class="page-head slim"><a class="back" href="#/lab">'.concat(I.back, "Laboratuvar</a></header>").concat(simBody(s));
+}
+function simBody(s, bolme) {
   const topic = (s.topics || []).find((t) => sumFor(t));
   const sd = topic && sumFor(topic);
   const same = LAB.sims.filter((x) => x.subject === s.subject), next = same[(same.indexOf(s) + 1) % same.length];
-  return '<header class="page-head slim"><a class="back" href="#/lab">'.concat(I.back, 'Laboratuvar</a></header>\n    <div class="sim-page">\n      <div class="sim-head"><p class="sim-chip">').concat(chip(s.subject)).concat(s.d3 ? '<span class="tag">3B model</span>' : "", "</p>").concat(document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button class="btn sm sim-full" data-act="sim-full">'.concat(I_TAM, "<span>Tam ekran</span></button>") : "", '</div>\n      <h1 class="page-title">').concat(esc(s.title), '</h1>\n      <p class="sub">').concat(esc(s.lead || s.blurb), '</p>\n      <div class="sim-stage').concat(s.d3 ? " d3" : "", '" id="sim-stage" style="--asp:').concat(s.aspect || (s.d3 ? 0.84 : 0.62), '"><canvas id="sim-cv" aria-label="').concat(esc(s.title)).concat(s.d3 ? " üç boyutlu modeli. Ok tuşlarıyla döndür, artı ve eksiyle yaklaştır." : " animasyonu", '" role="img"').concat(s.d3 ? ' tabindex="0"' : "", "></canvas>\n        ").concat(s.d3 ? '<div class="sim-labels" id="sim-labels" aria-hidden="true"></div>\n        <div class="sim-tools"><button class="icon-btn sm" data-act="sim-z" data-z="0.8" aria-label="Yaklaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="icon-btn sm" data-act="sim-z" data-z="1.25" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="icon-btn sm" data-act="sim-home" aria-label="Görünümü sıfırla">'.concat(I.refresh, "</button></div>") : "", '\n        <div class="sim-msg" id="sim-msg" hidden></div></div>\n      <div class="sim-read" id="sim-read" aria-live="polite"></div>\n      <div class="sim-ctl" id="sim-ctl"></div>\n      ').concat(s.tries && s.tries.length ? '<section class="block sim-try"><h2 class="f-h">Bunu dene</h2><ol>'.concat(s.tries.map((t) => "<li>".concat(esc(t), "</li>")).join(""), "</ol></section>") : "", "\n      ").concat(s.note ? '<section class="block"><h2 class="f-h">Akılda kalsın</h2><p>'.concat(s.note, "</p></section>") : "", "\n      ").concat(sd ? '<a class="focus-cta" href="#/konu/'.concat(encodeURIComponent(topic), '"><span class="fc-ic">').concat(I.book, "</span><span><strong>Konu özeti: ").concat(esc(sd.topic || sd.name || s.title), '</strong><span>Formüller, kavramlar ve çözümlü sorular</span></span><span class="fc-go">').concat(I.next, "</span></a>") : "", "\n      ").concat(typeof tsSimLink === "function" ? tsSimLink(s) : "", "\n      ").concat(next && next !== s ? '<a class="sim-next" href="#/lab/'.concat(next.id, '"><span class="hint">Sıradaki deney</span><strong>').concat(esc(next.title), "</strong>").concat(I.next, "</a>") : "", "\n    </div>");
+  return '<div class="sim-page">\n      <div class="sim-head"><p class="sim-chip">'.concat(chip(s.subject)).concat(s.d3 ? '<span class="tag">3B model</span>' : "", "</p>").concat(document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<button class="btn sm sim-full" data-act="sim-full">'.concat(I_TAM, "<span>Tam ekran</span></button>") : "", '</div>\n      <h1 class="page-title">').concat(esc(s.title), '</h1>\n      <p class="sub">').concat(esc(s.lead || s.blurb), '</p>\n      <div class="sim-tah" id="sim-tah"></div>\n      <div class="sim-stage').concat(s.d3 ? " d3" : "").concat(s.kur ? " kur" : "", '" id="sim-stage" style="--asp:').concat(labAsp(s), '"><canvas id="sim-cv" aria-label="').concat(esc(s.title)).concat(s.d3 ? " üç boyutlu modeli. Ok tuşlarıyla döndür, artı ve eksiyle yaklaştır." : " animasyonu", '" role="img"').concat(s.d3 ? ' tabindex="0"' : "", "></canvas>\n        ").concat(s.d3 ? '<div class="sim-labels" id="sim-labels" aria-hidden="true"></div>\n        <div class="sim-tools"><button class="icon-btn sm" data-act="sim-z" data-z="0.8" aria-label="Yaklaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="icon-btn sm" data-act="sim-z" data-z="1.25" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="icon-btn sm" data-act="sim-home" aria-label="Görünümü sıfırla">'.concat(I.refresh, "</button></div>") : "", '\n        <div class="sim-msg" id="sim-msg" hidden></div></div>\n      <div class="sim-arac" id="sim-arac" hidden></div>\n      <div class="sim-read" id="sim-read" aria-live="polite"></div>\n      <div class="sim-ctl" id="sim-ctl"></div>\n      <div class="sim-def" id="sim-def"></div>\n      ').concat(s.tries && s.tries.length ? '<section class="block sim-try"><h2 class="f-h">Bunu dene</h2><ol>'.concat(s.tries.map((t) => "<li>".concat(esc(t), "</li>")).join(""), "</ol></section>") : "", "\n      ").concat(s.note ? '<section class="block"><h2 class="f-h">Akılda kalsın</h2><p>'.concat(s.note, "</p></section>") : "", "\n      ").concat(bolme ? "" : "".concat(sd ? '<a class="focus-cta" href="#/konu/'.concat(encodeURIComponent(topic), '"><span class="fc-ic">').concat(I.book, "</span><span><strong>Konu özeti: ").concat(esc(sd.topic || sd.name || s.title), '</strong><span>Formüller, kavramlar ve çözümlü sorular</span></span><span class="fc-go">').concat(I.next, "</span></a>") : "", "\n      ").concat(typeof tsSimLink === "function" ? tsSimLink(s) : "", "\n      ").concat(next && next !== s ? '<a class="sim-next" href="#/lab/'.concat(next.id, '"><span class="hint">Sıradaki deney</span><strong>').concat(esc(next.title), "</strong>").concat(I.next, "</a>") : ""), "\n    </div>");
 }
 function simLinksHTML(slug) {
   const list = simsFor(slug);
   if (!list.length) return "";
-  return '<div class="sim-links">'.concat(list.map((s) => '<a class="focus-cta" href="#/lab/'.concat(s.id, '" style="--c:').concat(subjColor(s.subject), '"><span class="fc-ic">').concat(I.flask, "</span><span><strong>Deney: ").concat(esc(s.title), "</strong><span>").concat(esc(s.blurb), '</span></span><span class="fc-go">').concat(I.next, "</span></a>")).join(""), "</div>");
+  return '<div class="sim-links">'.concat(list.map((s) => '<a class="focus-cta" href="'.concat(simHref(slug, s), '" style="--c:').concat(subjColor(s.subject), '"><span class="fc-ic">').concat(I.flask, "</span><span><strong>Deney: ").concat(esc(s.title), "</strong><span>").concat(esc(s.blurb), '</span></span><span class="fc-go">').concat(I.next, "</span></a>")).join(""), "</div>");
 }
 labView.after = () => {
-  if (route.arg) simView.after();
+  if (route.arg && labId() !== "defter") simView.after();
 };
 simView.after = () => {
-  const s = LAB.sims.find((x) => x.id === route.arg);
+  const s = LAB.sims.find((x) => x.id === labId());
   if (s) openSim(s);
 };
 const JS_IN = {};
@@ -93,10 +116,12 @@ function loadJS(p) {
 }
 function stopSim() {
   LAB.cur = LAB.fit = null;
+  if (typeof dnDur === "function") dnDur();
   if (LAB.stop) {
     LAB.stop();
     LAB.stop = null;
   }
+  LAB.inst = null;
 }
 function simMsg(html) {
   const m = $("#sim-msg");
@@ -108,6 +133,7 @@ function openSim(def) {
   return __async(this, null, function* () {
     stopSim();
     LAB.cur = def.id;
+    LAB.yol = route.page === "lab" ? route.arg : "";
     const cv = $("#sim-cv");
     const here = () => LAB.cur === def.id && document.contains(cv);
     if (!def.init) {
@@ -121,13 +147,18 @@ function openSim(def) {
       }
       if (here()) {
         LAB.cur = null;
-        render();
+        const b = $("#cal-lab");
+        if (b) {
+          b.innerHTML = simBody(def, true);
+          openSim(def);
+        } else render();
       }
       return;
     }
     simMsg("");
     if (def.d3) yield runSim3(def, here);
     else runSim(def);
+    if (here() && LAB.stop) dnKur(def);
     if (here() && !(DB.d.labSeen = DB.d.labSeen || {})[def.id]) {
       DB.d.labSeen[def.id] = dayKey();
       DB.save();
@@ -156,12 +187,29 @@ function simPalette() {
 }
 function simUI(S, ctl, read) {
   ctl.innerHTML = "";
+  S.kap = null;
+  S.den = {};
+  S.rnd = Math.random;
+  const bar = $("#sim-arac");
+  if (bar) {
+    bar.innerHTML = "";
+    bar.hidden = true;
+  }
+  S.arac = (html) => {
+    bar.hidden = false;
+    bar.innerHTML = html;
+    return bar;
+  };
   const add = (html) => {
     const d = document.createElement("div");
     d.innerHTML = html;
     const el = d.firstElementChild;
-    ctl.appendChild(el);
+    (S.kap || ctl).appendChild(el);
     return el;
+  };
+  const degis = (id) => {
+    if (S.changed) S.changed(id);
+    labOyna("d", id, S.vals[id]);
   };
   S.slider = (id, label, min, max, step, val, fmt) => {
     S.vals[id] = val;
@@ -171,12 +219,17 @@ function simUI(S, ctl, read) {
     inp.addEventListener("input", () => {
       S.vals[id] = Number(inp.value);
       b.textContent = fmt(S.vals[id]);
-      if (S.changed) S.changed(id);
+      degis(id);
     });
     S["set_" + id] = (v) => {
       S.vals[id] = v;
       inp.value = v;
       b.textContent = fmt(v);
+    };
+    S.den[id] = (v) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) return;
+      S["set_" + id](clamp(v, Number(inp.min), Number(inp.max)));
+      if (S.changed) S.changed(id);
     };
     S["max_" + id] = (v) => {
       inp.max = v;
@@ -193,35 +246,54 @@ function simUI(S, ctl, read) {
       const o = opts.find((x) => String(x[0]) === bt.dataset.v);
       S.vals[id] = o[0];
       el.querySelectorAll("[data-v]").forEach((x) => x.classList.toggle("on", x === bt));
-      if (S.changed) S.changed(id);
+      degis(id);
     });
     S["set_" + id] = (v) => {
       S.vals[id] = v;
       el.querySelectorAll("[data-v]").forEach((x) => x.classList.toggle("on", x.dataset.v === String(v)));
+    };
+    S.den[id] = (v) => {
+      if (!opts.some((o) => o[0] === v)) return;
+      S["set_" + id](v);
+      if (S.changed) S.changed(id);
     };
     return el;
   };
   S.toggle = (id, label, val) => {
     S.vals[id] = val;
     const el = add('<label class="st"><input type="checkbox"'.concat(val ? " checked" : "", "><span>").concat(esc(label), "</span></label>"));
-    el.querySelector("input").addEventListener("change", (e) => {
+    const kt = el.querySelector("input");
+    kt.addEventListener("change", (e) => {
       S.vals[id] = e.target.checked;
-      if (S.changed) S.changed(id);
+      degis(id);
     });
+    S["set_" + id] = (v) => {
+      S.vals[id] = !!v;
+      kt.checked = !!v;
+    };
+    S.den[id] = (v) => {
+      if (typeof v !== "boolean") return;
+      S["set_" + id](v);
+      if (S.changed) S.changed(id);
+    };
     return el;
   };
   S.button = (label, fn, primary) => {
-    let row = ctl.querySelector(".sb-row");
+    const kp = S.kap || ctl;
+    let row = kp.querySelector(".sb-row");
     if (!row) {
       row = document.createElement("div");
       row.className = "row sb-row";
-      ctl.appendChild(row);
+      kp.appendChild(row);
     }
     const b = document.createElement("button");
     b.type = "button";
     b.className = "btn" + (primary ? " primary" : "");
     b.textContent = label;
-    b.addEventListener("click", () => fn(b));
+    b.addEventListener("click", () => {
+      if (kp === ctl) labOyna("b", Array.from(row.children).indexOf(b));
+      fn(b);
+    });
     row.appendChild(b);
     return b;
   };
@@ -238,11 +310,14 @@ function runSim(def) {
   const cv = $("#sim-cv");
   if (!cv) return;
   const stage = cv.parentElement, ctl = $("#sim-ctl"), read = $("#sim-read");
-  const VW = 1e3, VH = Math.round(1e3 * (def.aspect || 0.62));
+  const VW = 1e3, VH = Math.round(1e3 * labAsp(def));
   const g = cv.getContext("2d");
   const S = { W: VW, H: VH, g, vals: {}, t: 0, k: 1, ts: 1, changed: null };
+  let taze = true;
   const palette = () => {
     S.c = simPalette();
+    taze = true;
+    LAB.yeni = 1;
   };
   palette();
   const fit = () => {
@@ -252,8 +327,14 @@ function runSim(def) {
     cv.style.height = Math.round(w * VH / VW) + "px";
     S.k = cv.width / VW;
     S.ts = clamp(560 / w, 1, 1.45);
+    taze = true;
+    LAB.yeni = 1;
   };
   fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
+    taze = true;
+    LAB.yeni = 1;
+  });
   simUI(S, ctl, read);
   S.font = (size, weight) => {
     g.font = "".concat(weight || 700, " ").concat(size, 'px Nunito, "Segoe UI", system-ui, sans-serif');
@@ -398,36 +479,95 @@ function runSim(def) {
     const r = Math.round(lerp(59, 240, t)), gg = Math.round(lerp(130, 90, t)), b = Math.round(lerp(246, 71, t));
     return "rgb(".concat(r, ",").concat(gg, ",").concat(b, ")");
   };
-  const inst = def.init(S) || {};
+  LAB.S = S;
+  const inst = LAB.inst = def.init(S) || {};
   const toV = (e) => {
     const r = cv.getBoundingClientRect();
     return [(e.clientX - r.left) * VW / r.width, (e.clientY - r.top) * VH / r.height];
   };
   let dragging = false;
+  const pil = inst.pinch ? /* @__PURE__ */ new Map() : null;
+  let ara = 0;
   if (inst.down) {
     cv.style.touchAction = "none";
     cv.classList.add("draggable");
+    const cift = () => {
+      const a = Array.from(pil.values());
+      return [Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), (a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
+    };
     cv.addEventListener("pointerdown", (e) => {
       const [x, y] = toV(e);
-      if (inst.down(x, y) !== false) {
+      if (pil) {
+        pil.set(e.pointerId, [x, y]);
+        if (pil.size === 2) {
+          if (dragging) {
+            dragging = false;
+            if (inst.up) inst.up(true);
+          }
+          ara = cift()[0];
+          cv.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (pil.size > 2) return;
+      }
+      if (inst.down(x, y, e) !== false) {
         dragging = true;
-        cv.setPointerCapture(e.pointerId);
+        labOyna("p", "d", x, y);
+        try {
+          cv.setPointerCapture(e.pointerId);
+        } catch (z) {
+        }
         e.preventDefault();
+      } else if (pil) try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (z) {
       }
     });
     cv.addEventListener("pointermove", (e) => {
-      if (!dragging || !inst.move) return;
       const [x, y] = toV(e);
-      inst.move(x, y);
+      if (pil && pil.has(e.pointerId)) {
+        pil.set(e.pointerId, [x, y]);
+        if (pil.size === 2) {
+          const c = cift();
+          if (ara && c[0] > 20) inst.pinch(ara / c[0], c[1], c[2]);
+          ara = c[0];
+          return;
+        }
+      }
+      if (!dragging) {
+        if (inst.ust && e.pointerType === "mouse") inst.ust(x, y);
+        return;
+      }
+      if (inst.move) {
+        inst.move(x, y);
+        labOyna("p", "m", x, y);
+      }
     });
-    const up = () => {
+    const up = (e) => {
+      if (pil && e) {
+        pil.delete(e.pointerId);
+        ara = 0;
+      }
       if (dragging) {
         dragging = false;
         if (inst.up) inst.up();
+        labOyna("p", "u");
       }
     };
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
+    if (inst.pinch) cv.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey && !stage.parentElement.classList.contains("tam")) return;
+      e.preventDefault();
+      const [x, y] = toV(e);
+      inst.pinch(Math.exp(clamp(e.deltaY, -60, 60) * 6e-3), x, y);
+    }, { passive: false });
+  }
+  if (inst.tus) {
+    cv.tabIndex = 0;
+    cv.addEventListener("keydown", (e) => {
+      if (inst.tus(e)) e.preventDefault();
+    });
   }
   let raf = 0, last = performance.now(), alive = true, seen = true;
   const io = window.IntersectionObserver ? new IntersectionObserver((es) => {
@@ -436,16 +576,19 @@ function runSim(def) {
   if (io) io.observe(stage);
   const frame = (now) => {
     if (!alive) return;
-    const dt = Math.min(0.05, (now - last) / 1e3);
+    const dt = clamp((now - last) / 1e3, 0, 0.05);
     last = now;
-    if (!document.hidden && seen) {
-      S.t += dt;
+    if (!document.hidden && (seen ? taze || !(inst.durgun && inst.durgun()) : LAB.yeni)) {
+      const gor = seen;
+      if (gor) S.t += dt;
+      taze = !gor;
+      LAB.yeni = 0;
       g.setTransform(S.k, 0, 0, S.k, 0, 0);
       g.clearRect(0, 0, VW, VH);
       g.fillStyle = S.c.bg;
       g.fillRect(0, 0, VW, VH);
       try {
-        if (inst.draw) inst.draw(dt, S.t);
+        if (inst.draw) inst.draw(gor ? dt : 0, S.t);
       } catch (err) {
         console.error(err);
         alive = false;
@@ -465,11 +608,11 @@ function runSim(def) {
     ro.disconnect();
     if (io) io.disconnect();
     mq.removeEventListener("change", onMq);
+    if (inst.bitir) inst.bitir();
   };
-  LAB.S = S;
 }
 window.addEventListener("hashchange", () => {
-  if (route.page !== "lab" || !route.arg) stopSim();
+  if (!/^(lab|calis|oda)$/.test(route.page) || !route.arg) stopSim();
 });
 ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, () => {
   const p = $(".sim-page");
@@ -490,7 +633,7 @@ Object.assign(ACT, {
     $(".chips-row", l).scrollLeft = x;
   },
   "sim-again": () => {
-    const s = LAB.sims.find((x) => x.id === route.arg);
+    const b = $("#cal-lab"), s = LAB.sims.find((x) => x.id === (b ? b.dataset.id : labId()));
     if (s) openSim(s);
   },
   "sim-z": (el) => {
@@ -540,6 +683,24 @@ Object.assign(ACT, {
     ["dalga", "Dalgalar", "Dalga boyu, frekans, hız ve girişim.", []],
     ["harmonik", "Yay ve sarkaç", "Periyot neye bağlı, neye bağlı değil?", ["fizik--is-guc-ve-enerji"]]
   ]],
+  [["js/kur.js", "js/sims-devre.js"], "Fizik", [
+    ["devrekur", "Devre atölyesi", "Pil, lamba, direnç ve ölçü aletleriyle kendi devreni kur.", [], 8]
+  ]],
+  [["js/kur.js", "js/sims-optik.js"], "Fizik", [
+    ["optikmasa", "Optik masası", "Lazer, mercek, ayna ve prizmayı istediğin yere koy.", [], 8]
+  ]],
+  [["js/kur.js", "js/sims-alan.js"], "Fizik", [
+    ["alan", "Serbest deney alanı", "Cisim, eğik düzlem, yay ve ip: deneyini kendin tasarla.", ["fizik--is-guc-ve-enerji"], 8]
+  ]],
+  [["js/kur.js", "js/sims-cekim.js"], "Fizik", [
+    ["cekim", "Kütle çekimi ve yörüngeler", "Gezegen fırlat, Kepler yasalarını sına, yıldız sistemi kur.", [], 7]
+  ]],
+  [["js/kur.js", "js/sims-fonk.js"], "Matematik", [
+    ["fonk", "Grafik çizer", "Kendi fonksiyonunu yaz: kökler, tepe noktası, kesişim, alan.", [], 10]
+  ]],
+  [["js/lab3d.js", "js/sims-3b-vucut.js"], "Biyoloji", [
+    ["vucut", "İnsan vücudu", "Yedi sistem, 55 organ ve kemik: dokun, lokmanın ve kanın yolunu izle.", ["biyoloji--hormonlar"]]
+  ]],
   [["js/sims-ek-fen.js"], "Kimya", [
     ["ph", "Asit, baz ve titrasyon", "Asidin üstüne baz ekle, pH eğrisini çiz.", ["biyoloji--su-asit-ve-baz"]],
     ["hiz", "Tepkime hızı", "Tanecikler çarpışsın: sıcaklık, derişim ve katalizör.", []]
@@ -559,4 +720,4 @@ Object.assign(ACT, {
     ["dogru", "Doğrunun denklemi", "İki noktayı sürükle: eğim, denklem, uzaklık.", []],
     ["cember", "Çemberde açılar", "Merkez açı, çevre açı ve çapı gören açı.", []]
   ]]
-].forEach(([file, subject, list]) => list.forEach(([id, title, blurb, topics]) => defSim({ id, subject, title, blurb, topics, file, d3: file[0] === "js/lab3d.js" })));
+].forEach(([file, subject, list]) => list.forEach(([id, title, blurb, topics, gs]) => defSim({ id, subject, title, blurb, topics, file, gs: gs || 2, d3: file[0] === "js/lab3d.js", kur: file[0] === "js/kur.js" })));

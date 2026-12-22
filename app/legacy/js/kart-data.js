@@ -76,7 +76,7 @@ const KD_WORDS = [
   ["attribute (to)", "-e atfetmek, -e bağlamak"],
   ["available", "mevcut, elde edilebilir"],
   ["beneficial", "yararlı"],
-  ["bias", "önyargı"],
+  ["bias", "ön yargı"],
   ["capacity", "kapasite, yetenek"],
   ["cease", "durmak, son vermek"],
   ["claim", "iddia etmek; iddia"],

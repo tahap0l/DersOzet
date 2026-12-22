@@ -66,16 +66,14 @@ function qzBoardHTML(n){
 }
 
 /* Bugün sayfasındaki kart */
-function qzTodayCard(){
-  if (!Cloud.enabled || isTeacher()) return '';
-  if (!Cloud.uid) return `<a class="qz-today" href="#/yaris"><span class="qz-ic">${QZ_BOLT}</span><span class="qz-tb"><strong>Günün sorusu</strong><span>Her gün bir soru, arkadaşlarınla sıralama ve 5 soruluk düellolar. Giriş yapınca açılır.</span></span>${I.next}</a>`;
-  qzStatus();
-  const s = QZ.st;
-  if (!s) return `<div class="qz-today"><span class="qz-ic">${QZ_BOLT}</span><span class="qz-tb"><strong>Günün sorusu</strong><span>${QZ.err ? esc(QZ.err) : 'Yükleniyor…'}</span></span></div>`;
+/* Bugün sayfasındaki "Günün soruları" kartının yarış satırı (ana.js) */
+function qzGun(){
+  if (!Cloud.enabled) return null; const ad = 'Herkese aynı soru', r = { h: '#/yaris/gunun', ic: QZ_BOLT, du: 1 };
+  if (!Cloud.uid) return { h: '#/yaris', ic: QZ_BOLT, ad, alt: 'Giriş yapınca açılır; günlük sıralama ve düellolar da burada.' };
+  qzStatus(); const s = QZ.st; if (!s) return Object.assign(r, { h: '#/yaris', ad, alt: QZ.err ? esc(QZ.err) : 'Yükleniyor…' });
   const who = s.solvers ? `${s.solvers} kişi çözdü, %${qzPct(s.corrects, s.solvers)} doğru` : 'Henüz kimse çözmedi; ilk sen ol';
-  if (!s.answered) return `<section class="qz-today open"><span class="qz-ic">${QZ_BOLT}</span><span class="qz-tb"><strong>Günün sorusu: ${esc(s.subject)}${s.topic ? ', ' + esc(s.topic) : ''}</strong><span>${who}.${s.streak ? ` Serin <b>${s.streak} gün</b>; bugün de doğru yap, uzasın.` : ''}</span></span>
-    <span class="row"><a class="btn primary sm" href="#/yaris/gunun">${s.started ? 'Soruya dön' : 'Çöz'}</a><button class="btn sm" data-act="du-open">Düello</button></span></section>`;
-  return `<a class="qz-today ${s.correct ? 'win' : 'lose'}" href="#/yaris/gunun"><span class="qz-ic">${s.correct ? '✓' : '✗'}</span><span class="qz-tb"><strong>${s.correct ? `Günün sorusunu ${qzSecs(s.ms)} içinde doğru çözdün` : 'Günün sorusu bu sefer olmadı'}</strong><span>${s.correct && s.streak > 1 ? s.streak + ' günlük seri. ' : ''}${who}. Sıralamaya bak.</span></span>${I.next}</a>`;
+  if (!s.answered) return Object.assign(r, { s: 'acik', ad: ad + (s.subject ? `: ${esc(s.subject)}${s.topic ? ', ' + esc(s.topic) : ''}` : ''), alt: `${who}.${s.streak ? ` Serin <b>${s.streak} gün</b>; bugün de doğru yap, uzasın.` : ''}`, go: s.started ? 'Soruya dön' : 'Çöz' });
+  return Object.assign(r, { s: s.correct ? 'bitti' : 'olmadi', ic: s.correct ? I.check : I.close, ad: s.correct ? `Günün sorusunu ${qzSecs(s.ms)} içinde doğru çözdün` : 'Günün sorusu bu sefer olmadı', alt: `${s.correct && s.streak > 1 ? s.streak + ' günlük seri. ' : ''}${who}. Sıralamaya bak.`, bitti: 1 });
 }
 
 async function qzStart(){
@@ -261,7 +259,7 @@ function duDone(){
   const r = DU.row, me = duMe(), op = me === 1 ? 2 : 1, nm = DU.names || {};
   const opName = firstName((op === 1 ? nm.p1_name : nm.p2_name) || 'Rakibin');
   const ms = r['s' + me], os = r['s' + op], both = r.status === 'done';
-  const top = both ? (ms > os ? ['win', 'Kazandın!', `${esc(opName)}'i ${ms - os} puan farkla geçtin.`] : ms < os ? ['lose', 'Kaybettin', `${esc(opName)} ${os - ms} puan önde bitirdi. Rövanş?`] : ['tie', 'Berabere', 'Puanlar eşit. Rövanşta belli olur.'])
+  const top = both ? (ms > os ? ['win', 'Kazandın!', `${esc(ek(opName, 'i'))} ${ms - os} puan farkla geçtin.`] : ms < os ? ['lose', 'Kaybettin', `${esc(opName)} ${os - ms} puan önde bitirdi. Rövanş?`] : ['tie', 'Berabere', 'Puanlar eşit. Rövanşta belli olur.'])
     : ['wait', 'Sen bitirdin', r.p2 ? `${esc(opName)} ${duN(r, op)}/5 soruda. Bitirince sonuç burada görünür.` : 'Arkadaşın katılıp bitirince sonuç burada görünür.'];
   const res = DU.res || [];
   const mark = (ok, pts, ch) => ch == null ? '<span class="hint">—</span>' : ok ? `<span class="c-ok">✓ ${pts}</span>` : `<span class="c-bad">✗${ch < 0 ? ' süre' : ''}</span>`;

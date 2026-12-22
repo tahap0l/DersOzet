@@ -239,34 +239,42 @@ defSim({
   init(S) {
     S.choice("t", "Deney", [["zar", "Bir zar"], ["iki", "İki zarın toplamı"], ["para", "Üç para: kaç tura?"]], "zar");
     const D = { zar: [[1, 6], (x) => 1 / 6, "geldi"], iki: [[2, 12], (x) => (6 - Math.abs(7 - x)) / 36], para: [[0, 3], (x) => [1, 3, 3, 1][x] / 8] };
-    let cnt = {}, N = 0, last = [], q = 0, wait = 0;
-    const r6 = () => 1 + Math.floor(Math.random() * 6), roll = () => {
+    let cnt = {}, N = 0, last = [], sira = [], si = 0, wait = 0;
+    const r6 = () => 1 + Math.floor(S.rnd() * 6), at = () => {
       const t = S.vals.t;
-      last = t === "zar" ? [r6()] : t === "iki" ? [r6(), r6()] : [0, 1, 2].map(() => Math.random() < 0.5 ? 1 : 0);
+      return t === "zar" ? [r6()] : t === "iki" ? [r6(), r6()] : [0, 1, 2].map(() => S.rnd() < 0.5 ? 1 : 0);
+    };
+    const roll = () => {
+      last = sira[si++];
       const s = last.reduce((a, b) => a + b, 0);
       cnt[s] = (cnt[s] || 0) + 1;
       N++;
+      if (si >= sira.length) {
+        sira = [];
+        si = 0;
+      }
     }, clear = () => {
       cnt = {};
       N = 0;
       last = [];
-      q = 0;
+      sira = [];
+      si = 0;
     };
     [1, 10, 100, 1e3].forEach((n, i) => S.button(n === 1 ? "Bir kez at" : n + " kez", () => {
-      q += n;
+      for (let j = 0; j < n; j++) sira.push(at());
     }, i === 0));
     S.button("Sıfırla", clear);
     S.changed = clear;
     const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
     return {
       draw(dt) {
+        const q = sira.length - si;
         if (q > 0) {
           wait -= dt;
           if (wait <= 0) {
             const n2 = Math.ceil(q / 8);
             for (let i = 0; i < n2; i++) roll();
-            q -= n2;
-            wait = q > 8 ? 0.02 : 0.07;
+            wait = q - n2 > 8 ? 0.02 : 0.07;
           }
         }
         const g = S.g, c = S.c, d = D[S.vals.t], [a, b] = d[0], n = b - a + 1, coin = S.vals.t === "para";

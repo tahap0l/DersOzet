@@ -59,16 +59,17 @@ let route = { page: 'bugun', arg: '' };
 const ui = { week: thisWeek(), day: null, libQ: '', libS: '', plan: null, planDraft: null, busy: false, busyText: '' };
 function parseRoute(){
   if (/access_token=|error_description=|[#&]error=/.test(location.hash)){ route = { page: 'bugun', arg: '' }; return; }
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  let h = location.hash.replace(/^#\/?/, ''); try { h = decodeURIComponent(h); } catch(e){} // yarım kalmış bağlantı
   const i = h.indexOf('/');
   route = i < 0 ? { page: h || 'bugun', arg: '' } : { page: h.slice(0, i), arg: h.slice(i + 1) };
 }
 function go(hash){ if (location.hash === hash) render(); else location.hash = hash; }
 
 let toastT = null;
-function toast(msg){
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600);
+function toast(msg, o){ // o: { label, fn } → yanında düğme
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('act', !!o);
+  if (o){ const b = document.createElement('button'); b.textContent = o.label; b.addEventListener('click', () => { t.classList.remove('show', 'act'); o.fn(); }); t.appendChild(b); }
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show', 'act'), o ? 6500 : 3600);
 }
 window.toast = toast;
 
@@ -116,11 +117,26 @@ function taskRow(wk, t){
   const has = slug && sumFor(slug);
   const link = !t.topic ? '' : has ? `<a class="tlink" href="#/konu/${encodeURIComponent(slug)}">Özeti aç</a>`
     : `<a class="tlink soft" href="#/asistan/ozet/${encodeURIComponent((t.subject || '') + '|' + t.topic)}">Özet çıkar</a>`;
-  return `<li class="task${t.done ? ' done' : ''}" style="--c:${subjColor(t.subject)}">
+  return `<li class="task${t.done ? ' done' : ''}${ui.biten === t.id ? ' yeni' : ''}" style="--c:${subjColor(t.subject)}">
     <label class="check"><input type="checkbox" data-done="${wk}|${esc(t.id)}"${t.done ? ' checked' : ''} aria-label="${esc(t.label || t.text)} tamamlandı"><span class="box" aria-hidden="true"></span></label>
-    <div class="task-b"><p class="task-t">${esc(t.label || sentence(t.text))}</p>${(() => { const vid = typeof taskVideoHTML === 'function' ? taskVideoHTML(wk, t) : ''; return t.subject || link || vid || t.src === 'dershane' ? `<div class="task-m">${chip(t.subject)}${t.src === 'dershane' ? `<span class="from-sc" title="${esc(t.school || 'Dershane')}">${I.school}Dershane</span>` : ''}${link}${vid}</div>` : ''; })()}</div>
+    <div class="task-b"><p class="task-t">${esc(t.label || sentence(t.text))}</p>${(() => { const vid = typeof taskVideoHTML === 'function' ? taskVideoHTML(wk, t) : ''; return (t.subject || link || t.src === 'dershane' || t.mv != null || t.tk ? `<div class="task-m">${chip(t.subject)}${typeof kcTasindi === 'function' ? kcTasindi(t) : ''}${t.src === 'dershane' ? `<span class="from-sc" title="${esc(t.school || 'Dershane')}">${I.school}Dershane</span>` : ''}${link}</div>` : '') + vid; })()}</div>
+    ${t.done || t.tk || typeof calGorev !== 'function' ? '' : `<button class="t-go" data-act="cal-gorev" data-k="${wk}|${esc(t.id)}" aria-label="Çalışmaya başla: ${esc(t.label || t.text)}, yaklaşık ${taskEst(t)} dakika" title="Çalışmaya başla">${SI.play}<span>${dkYaz(taskEst(t))}</span></button>`}
     <button class="icon-btn ghost" data-act="edit" data-k="${wk}|${esc(t.id)}" aria-label="Görevi düzenle">${I.dots}</button>
   </li>`;
+}
+function taskDone(wk, id, on){
+  const task = DB.task(wk, id); if (!task || !!task.done === !!on) return false;
+  task.done = on;
+  if (on){ task.doneOn = dayKey(); bump(task.doneOn, 'tasks', 1); const mk = typeof mufAutoMark === 'function' && mufAutoMark(task); if (mk) setTimeout(() => toast(`Konu takibine eklendi: ${mk.name}`), 900); }
+  else { bump(task.doneOn || dayKey(), 'tasks', -1); delete task.doneOn; }
+  if (task.src === 'dershane' && task.pid) Cloud.queueProgress(task.pid);
+  const bag = task.of || task.tk; if (bag){ const [w2, i2] = bag.split('|'), o = DB.task(w2, i2); if (o && !!o.done !== !!on){ o.done = on; if (on) o.doneOn = dayKey(); else delete o.doneOn; if (o.src === 'dershane' && o.pid) Cloud.queueProgress(o.pid); } } // haftalar arasında taşınan görevin aslı ve kopyası birlikte biter
+  if (on && typeof gzTepki === 'function') gzTepki('gorev');
+  if (on && wk === thisWeek() && task.day === todayIdx()){
+    const ts = DB.week(wk).tasks.filter(x => x.day === todayIdx()), full = DB.d.stats.full = DB.d.stats.full || {};
+    if (ts.every(x => x.done) && !full[dayKey()]){ full[dayKey()] = 1; setTimeout(() => toast('Bugünkü bütün görevlerin bitti' + (DB.d.profile.name ? ', ' + firstName(DB.d.profile.name) : '') + '. Helal olsun!'), 200); }
+  }
+  return true;
 }
 const DAY_NOTES = ['En zor dersi günün ilk çalışma saatine koy; enerjin en yüksekken bitir.', 'Telefonu başka odaya bırakıp bir odak turu dene.', 'Yanlış yaptığın soruları bir kenara yaz; hafta sonu tekrar et.', 'Su iç, kısa bir yürüyüş yap; beynin de mola ister.', 'Bugün bitirdiğin tek görev bile serine bir gün ekler.', 'Konu çalıştıktan hemen sonra aynı konudan soru çöz.', 'Uyku da çalışmanın parçası; geç saate bırakma.'];
 function weatherNote(){
@@ -145,7 +161,7 @@ function emptyBlock(title, text, actions){ return `<div class="empty"><h2>${titl
 function todayView(){
   if (isTeacher()) return teacherToday();
   const p = DB.d.profile, di = todayIdx(), wk = thisWeek(), w = DB.week(wk);
-  const ts = w ? w.tasks.filter(t => t.day === di) : [];
+  const ts = w ? w.tasks.filter(t => t.day === di && !t.tk) : [];
   const done = ts.filter(t => t.done).length;
   const st = streakInfo(), fm = (DB.d.stats.days[dayKey()] || {}).focus || 0;
   const h = new Date().getHours();
@@ -157,9 +173,10 @@ function todayView(){
   const noProg = !(w && w.tasks.length), motto = mottoFor({ allDone, streak: st.cur, left });
   const ins = Cloud.enabled ? installBanner() : '';
   const goalMin = p.dailyFocus || 120, wp = weekProgress(wk), g = p.goal || {};
-  const running = DB.d.timer.running, last = g.dept ? `<p class="goal-line">${I.target}<span>Hedefin: <strong>${g.school ? esc(g.school) + ', ' : ''}${esc(g.dept)}</strong></span></p>` : '';
+  const running = DB.d.timer.running, last = g.dept ? `<a class="goal-line" href="#/ilerleme/hedef">${I.target}<span>Hedefin: <strong>${g.school ? esc(g.school) + ', ' : ''}${esc(g.dept)}</strong></span></a>` : '';
   return `<div class="home2"><div class="h-main">
   ${homeTop()}
+  ${duyuruBant()}
   <section class="hero${allDone ? ' all-done' : ''}">
     <h1 class="greet">${hi}${p.name ? ', ' + esc(firstName(p.name)) : ''}.</h1>
     <p class="lede">YKS'ye <strong class="count">${left} gün</strong> kaldı. ${taskLine}</p>
@@ -173,19 +190,23 @@ function todayView(){
     ${noProg ? '' : `<p class="motto">${motto}</p>`}
   </section>
   ${running ? `<a class="focus-cta" href="#/odak"><span class="fc-ic">${I.timer}</span><span><strong>Odak sürüyor: ${pmFmt(pmLeft())}</strong><span>Sayaca dönmek için dokun.</span></span><span class="fc-go">${I.next}</span></a>` : ''}
+  ${gelenKart()}
   ${quickHTML()}
+  ${typeof calCard === 'function' ? calCard() : ''}
   ${mascotCard(noProg ? [Object.assign(document.createElement('textarea'), { innerHTML: motto }).value] : null)}
   <section class="block">
-    <div class="block-head"><h2>Bugünkü görevler</h2>${ts.length ? '<a href="#/program">Tüm hafta</a>' : ''}</div>
+    <div class="block-head"><h2>Bugünkü görevler</h2>${ts.length > done && typeof taskEst === 'function' ? `<span class="hint kalan" title="Tahmini kalan süre">${kalanYaz(ts.reduce((a, t) => a + (t.done ? 0 : taskEst(t)), 0))}</span>` : ''}${ts.length ? '<a href="#/program">Tüm hafta</a>' : ''}</div>
     ${ts.length ? `<ul class="tasks">${ts.map(t => taskRow(wk, t)).join('')}</ul>`
       : (w && w.tasks.length ? `<p class="hint">Bugün dinlenme günü olabilir. İstersen bir görev ekle.</p><div class="row"><button class="btn" data-act="add">Görev ekle</button></div>`
       : emptyBlock('Haftanı birlikte kuralım', 'Koçunun gönderdiği Excel programını yükle, kendi görevlerini yaz ya da sana göre bir plan oluşturalım.',
         `<button class="btn primary" data-act="upload">Excel yükle</button><a class="btn" href="#/asistan/plan">Plan oluştur</a><button class="btn" data-act="add">Görev yaz</button>`))}
   </section>
+  ${gelTakvim()}
   </div><div class="h-side">
   ${yksNote()}
-  ${typeof tsTodayCard === 'function' ? tsTodayCard() : ''}
-  ${typeof qzTodayCard === 'function' ? qzTodayCard() : ''}
+  ${sinifHedefKart()}
+  ${soruKart()}
+  ${gelisim()}
   ${typeof ktTodayCard === 'function' ? ktTodayCard() : ''}
   ${ins && !DB.d.profile.city ? '' : weatherNote()}
   ${p.why ? `<aside class="why"><p class="why-h">Neden çalışıyorum?</p><p class="why-t">${esc(p.why)}</p></aside>` : ''}
@@ -194,11 +215,11 @@ function todayView(){
   ${guestCard()}
   </div></div>`;
 }
-const homeTop = () => `<header class="top"><p class="top-date">${DAYS[todayIdx()]}, ${fmtDay(new Date())}</p><span class="top-a"><button class="icon-btn" data-act="menu-find" aria-label="Ara">${I.search}</button><a class="avatar" href="#/profil" aria-label="Profil">${esc((DB.d.profile.name || '?').charAt(0).toLocaleUpperCase('tr'))}</a></span></header>`;
+const homeTop = () => `<header class="top"><p class="top-date">${DAYS[todayIdx()]}, ${fmtDay(new Date())}</p><span class="top-a"><button class="icon-btn" data-act="menu-find" aria-label="Ara">${I.search}</button><a class="av-a" href="#/profil" aria-label="Profil">${avBen()}</a></span></header>`;
 /* en sık yapılan dört iş, tek dokunuş uzakta */
 function quickHTML(){
   const n = typeof LAB !== 'undefined' ? LAB.sims.length : 0;
-  return `<nav class="quick" aria-label="Kısayollar">${[['#/test', I.quiz, 'Soru çöz', 'Günün 5 sorusu', '#F8E28F'], ['#/odak', I.timer, 'Odaklan', DB.d.focus.focus + ' dakika', '#D8CBFF'], ['#/lab', I.flask, 'Deney yap', n + ' deney', '#AEE5D9'], ['#/asistan/sor', I.spark, 'Kebelek', 'Soru sor, fotoğraf çek', '#F6C4DA']]
+  return `<nav class="quick" aria-label="Kısayollar">${[['#/test', I.quiz, 'Soru çöz', 'Ders ve konu seç', '#F8E28F'], ['#/odak', I.timer, 'Odaklan', DB.d.focus.focus + ' dakika', '#D8CBFF'], ['#/lab', I.flask, 'Deney yap', n + ' deney', '#AEE5D9'], ['#/asistan/sor', I.spark, mAd(), 'Soru sor, fotoğraf çek', '#F6C4DA']]
     .map(([h, ic, t, s, c]) => `<a href="${h}" style="--c:${c}"><span class="qk-i">${ic}</span><strong>${t}</strong><span class="qk-s">${s}</span></a>`).join('')}</nav>`;
 }
 /* ÖSYM'nin 2027-YKS takvimi: sırası gelen tarihi hatırlat */
@@ -234,11 +255,11 @@ function programView(){
     <div class="wk-mid"><p class="wk-r">${weekRange(wk)}</p><p class="wk-l">${isThis ? 'Bu hafta' : '<button class="link" data-act="wk-now">Bu haftaya dön</button>'}${w && w.label ? ', ' + esc(w.label) : ''}</p></div>
     <button class="icon-btn" data-act="wk" data-d="1" aria-label="Sonraki hafta">${I.next}</button>
   </div>
-  ${(() => { const wp = weekProgress(wk); return wp ? `<div class="wprog" aria-label="Haftanın yüzde ${wp.pct}'i tamam"><div class="wprog-bar"><div style="width:${wp.pct}%"></div></div><span>%${wp.pct}</span></div>` : ''; })()}
+  ${(() => { const wp = weekProgress(wk); return wp ? `<div class="wprog" aria-label="Haftanın yüzde ${ek(wp.pct, 'si')} tamam"><div class="wprog-bar"><div style="width:${wp.pct}%"></div></div><span>%${wp.pct}</span></div>` : ''; })()}
   <div class="days" role="tablist" aria-label="Günler">${chips}</div>
   <section class="block">
     <div class="block-head"><h2>${DAYS[ui.day]}, ${fmtDay(addDays(mon, ui.day))}</h2>${dayTasks.length ? `<span class="hint">${dayTasks.filter(t => t.done).length}/${dayTasks.length}</span>` : ''}</div>
-    ${dayTasks.length ? `<ul class="tasks">${dayTasks.map(t => taskRow(wk, t)).join('')}</ul>` : `<p class="hint">${tasks.length ? 'Bu gün boş.' : 'Bu hafta için program yok. Excel yükle, görev yaz ya da plan oluştur.'}</p>`}
+    ${dayTasks.length ? `<ul class="tasks">${dayTasks.map(t => taskRow(wk, t)).join('')}</ul>` : `<p class="hint">${tasks.length ? 'Bu günde görev yok.' : 'Bu hafta için program yok. Excel yükle, görev yaz ya da plan oluştur.'}</p>`}
   </section>
   <div class="actions">
     <button class="btn primary" data-act="add">Görev ekle</button>
@@ -319,104 +340,8 @@ function topicView(){
     <div class="row">${typeof ttsOk === 'function' && ttsOk() ? `<button class="btn sm" data-act="tts-start"${typeof TTS !== 'undefined' && TTS.on && TTS.slug === slug ? ' hidden' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>` : ''}<button class="btn sm" data-act="topic-pdf">PDF indir</button>${mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : ''}</div></header>
     ${typeof simLinksHTML === 'function' ? simLinksHTML(slug) : ''}
     ${typeof tsKonuLink === 'function' ? tsKonuLink(sd.subject, sd.name) : ''}
-    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="${esc(sd.name || '')}">${I.chat}Bu konuda takıldığın yeri Kebelek'e sor</button></div>
+    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="${esc(sd.name || '')}">${I.chat}Bu konuda takıldığın yeri ${mAd('e')} sor</button></div>
     <div class="reader">${topicDocHTML(tp, Object.assign({ mine }, sd), false)}</div>`;
-}
-
-/* ---------- Odak sayacı ---------- */
-const T = () => DB.d.timer;
-const modeMins = m => m === 'focus' ? DB.d.focus.focus : m === 'brk' ? DB.d.focus.brk : DB.d.focus.long;
-const MODE_NAME = { focus: 'Odak', brk: 'Kısa mola', long: 'Uzun mola' };
-const pmFmt = s => { s = Math.max(0, Math.round(s)); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); };
-const pmLeft = () => T().running ? (T().endAt - Date.now()) / 1000 : T().left;
-let pmTimer = null, audioCtx = null;
-function pmSetMode(m){ const t = T(); t.mode = m; t.left = modeMins(m) * 60; t.running = false; t.endAt = 0; DB.save(true); }
-function pmStart(){
-  const t = T(); t.running = true; t.endAt = Date.now() + t.left * 1000; DB.save(true);
-  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){}
-  pmLoop();
-}
-function pmPause(){ const t = T(); t.left = Math.max(0, Math.round((t.endAt - Date.now()) / 1000)); t.running = false; DB.save(true); pmLoop(); }
-function pmLoop(){ clearInterval(pmTimer); pmTimer = null; if (T().running) pmTimer = setInterval(pmTick, 500); pmPaint(); }
-function beep(){
-  if (DB.d.profile.sound !== false && audioCtx){ try { [0, .3, .6].forEach(s => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 784; g.gain.setValueAtTime(.18, audioCtx.currentTime + s); g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + s + .25); o.start(audioCtx.currentTime + s); o.stop(audioCtx.currentTime + s + .26); }); } catch(e){} }
-  try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch(e){}
-}
-function pmTick(){
-  const t = T();
-  if (!t.running) return pmLoop();
-  if (t.endAt - Date.now() <= 0){
-    const was = t.mode;
-    t.running = false;
-    if (was === 'focus'){
-      const before = (DB.d.stats.days[dayKey()] || {}).focus || 0;
-      bump(dayKey(), 'focus', modeMins('focus'));
-      const goalMin = DB.d.profile.dailyFocus || 120;
-      if (before < goalMin && before + modeMins('focus') >= goalMin) setTimeout(() => toast('Günlük odak hedefine ulaştın: ' + goalMin + ' dakika. Harika!'), 1800);
-      if (t.roundsDay !== dayKey()){ t.roundsDay = dayKey(); t.rounds = 0; }
-      t.rounds++;
-      pmSetMode(t.rounds % 4 === 0 ? 'long' : 'brk');
-      toast('Odak turu bitti. Şimdi mola.');
-    } else { pmSetMode('focus'); toast('Mola bitti. Hazırsan devam.'); }
-    beep(); DB.save(true);
-    if (route.page === 'odak' || route.page === 'bugun') render();
-    return pmLoop();
-  }
-  pmPaint();
-}
-function pmPaint(){
-  const t = T(), left = pmLeft(), total = modeMins(t.mode) * 60;
-  const el = $('#pm-time'); if (el) el.textContent = pmFmt(left);
-  const ring = $('#pm-ring'); if (ring){ const c = 2 * Math.PI * 104; ring.style.strokeDasharray = c; ring.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, left / total))); }
-  const b = $('#pm-go'); if (b) b.textContent = t.running ? 'Duraklat' : (left < total ? 'Devam et' : 'Başlat');
-  const badge = $('#tab-odak-b'); if (badge){ badge.textContent = t.running ? pmFmt(left) : ''; badge.hidden = !t.running; }
-  document.title = t.running ? pmFmt(left) + ' · ' + MODE_NAME[t.mode] : APP.name;
-}
-/* ---------- kronometre ---------- */
-const SW = () => DB.d.sw;
-const swMs = () => SW().acc + (SW().running ? Date.now() - SW().startAt : 0);
-const swFmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600); return (h ? h + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
-let swTimer = null;
-function swLoop(){ clearInterval(swTimer); swTimer = SW().running ? setInterval(swPaint, 500) : null; swPaint(); }
-function swPaint(){
-  const el = $('#sw-time'); if (el) el.textContent = swFmt(swMs());
-  const b = $('#sw-go'); if (b) b.textContent = SW().running ? 'Duraklat' : (SW().acc ? 'Devam et' : 'Başlat');
-  const badge = $('#tab-odak-b'); if (badge && !T().running){ badge.textContent = SW().running ? swFmt(swMs()) : ''; badge.hidden = !SW().running; }
-}
-function swSave(){
-  const min = Math.floor(swMs() / 60000);
-  const w = SW(); w.running = false; w.acc = 0; w.startAt = 0;
-  if (min >= 1){ bump(dayKey(), 'focus', min); toast(min + ' dakika çalışma kaydedildi.'); } else toast('1 dakikadan kısa olduğu için kaydedilmedi.');
-  DB.save(true); swLoop(); render();
-}
-function focusView(){
-  const t = T();
-  if (t.roundsDay !== dayKey()){ t.roundsDay = dayKey(); t.rounds = 0; }
-  const days = [];
-  for (let i = 6; i >= 0; i--){ const d = addDays(new Date(), -i); days.push({ d, m: (DB.d.stats.days[dayKey(d)] || {}).focus || 0 }); }
-  const mx = Math.max(60, ...days.map(x => x.m)), total = days.reduce((a, x) => a + x.m, 0);
-  const swMode = ui.fmode === 'sw';
-  return `
-  <header class="page-head"><h1>Odak</h1>${swMode ? '' : `<button class="icon-btn" data-act="focus-set" aria-label="Süreleri ayarla">${I.gear}</button>`}</header>
-  <div class="seg" role="tablist" aria-label="Sayaç ya da kronometre"><button class="seg-b${!swMode ? ' on' : ''}" data-act="f-mode" data-m="pm" role="tab" aria-selected="${!swMode}">${I.timer}Odak sayacı</button><button class="seg-b${swMode ? ' on' : ''}" data-act="f-mode" data-m="sw" role="tab" aria-selected="${swMode}">${I.watch}Kronometre</button></div>
-  ${swMode ? `<div class="sw-wrap"><p class="sw-time" id="sw-time" role="timer">${swFmt(swMs())}</p><p class="pm-mode">Ne kadar çalıştığını ölç; bitince kaydet, günlük odağına eklensin.</p></div>
-  <div class="pm-ctl"><button class="btn primary lg" data-act="sw-go" id="sw-go">Başlat</button>${SW().acc || SW().running ? '<button class="btn lg" data-act="sw-save">Bitir ve kaydet</button><button class="btn lg ghost" data-act="sw-reset">Sıfırla</button>' : ''}</div>`
-  : `<div class="seg small" role="tablist" aria-label="Sayaç türü">${['focus', 'brk', 'long'].map(m => `<button class="seg-b${t.mode === m ? ' on' : ''}" data-act="pm-mode" data-m="${m}" role="tab" aria-selected="${t.mode === m}"${t.running ? ' disabled' : ''}>${MODE_NAME[m]}</button>`).join('')}</div>
-  <div class="ring-wrap mode-${t.mode}">
-    <svg class="ring" viewBox="0 0 240 240" aria-hidden="true"><circle class="ring-bg" cx="120" cy="120" r="104"/><circle class="ring-fg" id="pm-ring" cx="120" cy="120" r="104"/></svg>
-    <div class="ring-c"><p class="pm-time" id="pm-time" role="timer" aria-live="off">${pmFmt(pmLeft())}</p><p class="pm-mode">${MODE_NAME[t.mode]}, ${modeMins(t.mode)} dk</p></div>
-  </div>
-  <div class="pm-ctl"><button class="btn primary lg" data-act="pm-go" id="pm-go">Başlat</button><button class="btn lg" data-act="pm-reset">Sıfırla</button></div>`}
-  ${typeof SP !== 'undefined' && SP.on ? `<section class="block sp-card mini"><div class="sp-head">${SP_ICON}<div><h2>Spotify</h2></div><a class="link sm" href="#/medya">Listeler</a></div><div id="sp-mini">${spNowHTML(true)}</div></section>` : ''}
-  <a class="focus-cta" href="#/medya"><span class="fc-ic">${I.music}</span><span><strong>${Player.cur ? 'Çalıyor: ' + esc(Player.cur.title || '') : 'Müzik ve video'}</strong><span>YouTube'da ders videosu, Spotify'da çalışma listesi.</span></span><span class="fc-go">${I.next}</span></a>
-  ${Cloud.enabled ? `<a class="focus-cta" href="#/odalar"><span class="fc-ic">${I.rooms}</span><span><strong>Arkadaşlarınla çalış</strong><span>Ortak sayaçlı bir odaya gir; kamera isteğe bağlı.</span></span><span class="fc-go">${I.next}</span></a>` : ''}
-  <p class="hint center">Bugün ${t.rounds} odak turu, ${(DB.d.stats.days[dayKey()] || {}).focus || 0}/${DB.d.profile.dailyFocus || 120} dakika. En az 10 dakikalık odak günlük serine sayılır.</p>
-  ${DB.d.profile.why ? `<aside class="why small"><p class="why-t">${esc(DB.d.profile.why)}</p></aside>` : ''}
-  <section class="block">
-    <div class="block-head"><h2>Son 7 gün</h2><span class="hint">${total} dk</span></div>
-    <div class="bars">${days.map(x => `<div class="bar-c"><div class="bar" style="height:${Math.round(x.m / mx * 100)}%" title="${x.m} dk"></div><span>${DAYS_S[(x.d.getDay() + 6) % 7]}</span></div>`).join('')}</div>
-  </section>
-  <p class="hint">Molada ekrandan uzaklaş: su iç, gözlerini dinlendir, kısa bir yürüyüş yap.</p>`;
 }
 
 /* ---------- Profil ---------- */
@@ -433,9 +358,9 @@ function profileView(){
   </ul>` : '';
   const nb = Object.keys(got).length;
   return `
-  <header class="prof"><div class="avatar lg">${esc((p.name || '?').charAt(0).toLocaleUpperCase('tr'))}</div><div><h1>${esc(p.name || 'Adını ekle')}</h1><p class="sub">${teach ? [whoTag(p)].concat(Cloud.school.filter(m => m.role !== 'student').map(m => m.inst ? m.inst.name : '')).filter(Boolean).map(esc).join(' · ')
+  <header class="prof">${avBen('lg')}<div><h1>${esc(p.name || 'Adını ekle')}</h1><p class="sub">${teach ? [whoTag(p)].concat(Cloud.school.filter(m => m.role !== 'student').map(m => m.inst ? m.inst.name : '')).filter(Boolean).map(esc).join(' · ')
     : [gradeName(p.grade), TRACKS[p.track] ? TRACKS[p.track].name : ''].filter(Boolean).map(esc).join(' · ') + (g.dept ? '<br>' + esc((g.school ? g.school + ', ' : '') + g.dept) + ' hedefliyor' : '')}</p></div></header>
-  ${Cloud.isAdmin ? `<a class="focus-cta admin-cta" href="#/admin"><span class="fc-ic">${I.shield}</span><span><strong>Yönetici paneli</strong><span>Kullanıcılar, dershaneler, odalar ve şikâyetler. Sadece sen görürsün.</span></span><span class="fc-go">${I.next}</span></a>` : ''}
+  ${Cloud.isAdmin ? `<a class="focus-cta admin-cta" href="#/admin"><span class="fc-ic">${I.shield}</span><span><strong>Yönetici paneli</strong><span>Kişiler, dershaneler, odalar, duyurular ve sorular. Sadece sen görürsün.</span></span><span class="fc-go">${I.next}</span></a>` : ''}
   ${guestCard()}
   ${Cloud.uid ? `<h2 class="menu-h">Hesabın</h2>
   <ul class="menu">
@@ -456,9 +381,10 @@ function profileView(){
   </ul>
   <h2 class="menu-h">Ayarlar</h2>
   <ul class="menu">
-    <li><button data-act="p-palette"><span>Tema rengi</span><span class="mv"><span class="sw-mini" style="--a:${paletteOf(p.palette).sw[0]}"></span>${esc(paletteOf(p.palette).name)}</span></button></li>
+    <li><button data-act="p-palette"><span>Tema</span><span class="mv"><span class="sw-mini" style="--a:${paletteOf(p.palette).sw[0]}"></span>${esc(paletteOf(p.palette).name)}</span></button></li>
     <li><button data-act="p-theme"><span>Açık ya da koyu</span><span class="mv">${theme}</span></button></li>
     ${ENV === 'web' && Cloud.uid ? `<li><button data-act="push-open"><span>Bildirimler</span><span class="mv">${typeof PUSH !== 'undefined' && PUSH.row ? (PUSH.row.remind_at ? 'Her gün ' + PUSH.row.remind_at : 'Açık') : 'Hatırlatma ve program haberi'}</span></button></li>` : ''}
+    ${ENV === 'artifact' ? '' : `<li><button data-act="gz-ayar"><span>Gezen maskot</span><span class="mv">${gzAcik() ? 'Açık' : 'Kapalı'}</span></button></li>`}
     <li><button data-act="p-sound"><span>Sayaç sesi</span><span class="mv">${p.sound === false ? 'Kapalı' : 'Açık'}</span></button></li>
     <li><a href="#/asistan/ayar"><span>Yapay zekâ</span><span class="mv">${esc(AI.label())}</span></a></li>
     <li><a href="#/medya"><span>Müzik ve video</span><span class="mv">YouTube, Spotify</span></a></li>
@@ -858,6 +784,7 @@ const VIEWS = {};
 function render(){
   const app = $('#app');
   document.body.classList.toggle('in-room', route.page === 'oda');
+  const cal = route.page === 'calis' && !!route.arg && DB.d.onboarded; document.body.classList.toggle('in-cal', cal);
   if (Cloud.enabled && Cloud.booting){ app.innerHTML = `<div class="boot">${mascotSVG('ok', 72)}<p class="hint">Yükleniyor…</p></div>`; renderNav(false); return; }
   if (!window.__DO_READY){ window.__DO_READY = true; window.__diag && __diag.mark('ready'); }
   if (Cloud.enabled && !Cloud.uid && (!DB.d.guest || route.page === 'giris')){ loginPaint(); renderNav(isGuest() && DB.d.onboarded); return; }
@@ -865,17 +792,21 @@ function render(){
   if (Cloud.uid && DB.d.owner !== Cloud.uid && (DB.d.guest || !DB.d.onboarded)){ app.innerHTML = stateWaitView(); renderNav(false); return; } // hesabın verisi inmeden boş hesap gösterme
   if (!DB.d.onboarded){ app.innerHTML = welcomeView(); renderNav(false); bindWelcome(); syncRadios(app); return; }
   if (route.page === 'oda' && Room.id === route.arg && Room.room && $('#room')){ Room.paintGrid(); Room.paintCtl(); return; }
-  if (route.page === 'lab' && route.arg && LAB.cur === route.arg && $('#sim-cv')){ renderNav(true); return; } // çalışan deney arka plandaki güncellemede baştan başlamasın
+  if (route.page === 'lab' && route.arg && LAB.cur && LAB.yol === route.arg && $('#sim-cv')){ renderNav(true); return; } // çalışan deney arka plandaki güncellemede baştan başlamasın
+  if (route.page === 'gonderi' && SF.pid === route.arg && $('#gn-in') && ($('#gn-in').value.trim() || document.activeElement === $('#gn-in'))){ gnCevapCiz(); renderNav(true); return; } // yazılan cevap silinmesin
+  if (cal && CAL.id === route.arg && $('#cal')){ calHead(); surePaint(); gzPaint(); return; } // açık çalışma ekranı (video, çizim) yeniden kurulmaz
   Object.assign(VIEWS, { bugun: todayView, program: programView, kitaplik: libraryView, konu: topicView, odak: focusView, profil: profileView, asistan: assistantView });
-  const v = VIEWS[route.page] || todayView;
+  const kapali = SOS_SAYFA[route.page] in SOS.kapali, v = kapali ? () => sosYok(SOS_SAYFA[route.page]) : Object.prototype.hasOwnProperty.call(VIEWS, route.page) && VIEWS[route.page] || todayView, yol = route.page + '/' + route.arg;
   app.innerHTML = v();
-  renderNav(route.page !== 'oda');
+  if (render.yol !== yol){ if (render.yol) app.classList.add('gir'); render.yol = yol; clearTimeout(render.t); render.t = setTimeout(() => app.classList.remove('gir'), 420); }
+  renderNav(route.page !== 'oda' && !document.body.classList.contains('in-cal'));
   if (v.after) v.after();
   if (typeof roomMiniPaint === 'function') roomMiniPaint();
+  if (typeof YT !== 'undefined') YT.warm();
   syncRadios(app);
   profileNudge();
   checkBadges();
-  pmPaint(); swPaint();
+  surePaint(); if (typeof gzPaint === 'function') gzPaint();
   if (route.page === 'bugun' && DB.d.profile.city && (!WX.data || Date.now() - WX.data.at > 30 * 60 * 1000) && !WX.loading && !Retry.wait('hava')) wxRefresh();
 }
 function bindWelcome(){
@@ -928,7 +859,8 @@ function applyTheme(){
   else if (ENV !== 'artifact' || root.dataset.doTheme) delete root.dataset.theme;
   if (th !== 'auto') root.dataset.doTheme = '1'; else delete root.dataset.doTheme;
   const pal = paletteOf(DB.d.profile.palette);
-  if (pal.id === 'lavanta') delete root.dataset.palette; else root.dataset.palette = pal.id;
+  if (pal.id === 'lavanta') delete root.dataset.palette; else root.dataset.palette = pal.t ? 'ozel' : pal.id;
+  if (typeof temaYaz === 'function') temaYaz(pal.t, pal);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? pal.dark : pal.theme;
 }
@@ -967,6 +899,7 @@ function taskSheet(wk, t){
     if (del.dataset.armed !== '1'){ del.dataset.armed = '1'; del.textContent = 'Silmek için tekrar bas'; return; }
     const w = DB.week(wk); const old = DB.task(wk, t.id);
     if (old && old.done) bump(old.doneOn || dayKey(), 'tasks', -1);
+    if (old && old.of){ const [w2, i2] = old.of.split('|'), o = DB.task(w2, i2); if (o){ delete o.tk; o.brk = 1; } }
     w.tasks = w.tasks.filter(x => x.id !== t.id); DB.save(); closeSheet(); render(); toast('Görev silindi');
   });
 }
@@ -1060,7 +993,7 @@ function progressCb(p){
 }
 function aiNeed(){
   if (DB.d.ai.engine !== 'bulut'){ toast('Önce yapay zekâyı seç.'); go('#/asistan/ayar'); return; }
-  openSheet('Yapay zekâ için', `<div class="m-head">${mascotSVG('think', 52)}<p>Kebelek'in bulut zekâsı günlük bir hakla çalıştığı için hesap gerekiyor. Hesap ücretsiz; e-posta ve şifre yeter.</p></div>
+  openSheet('Yapay zekâ için', `<div class="m-head">${mascotSVG('think', 52)}<p>${mAd('in')} bulut zekâsı günlük bir hakla çalıştığı için hesap gerekiyor. Hesap ücretsiz; e-posta ve şifre yeter.</p></div>
     <div class="row"><button class="btn primary" data-act="need-login">Giriş yap ya da hesap aç</button><a class="btn" href="#/asistan/ayar">Bu cihazda çalışan modeli kur</a></div>`);
 }
 async function aiRun(prompt, onDone, opts){
@@ -1168,11 +1101,6 @@ const ACT = {
   'lib-s': el => { ui.libS = el.dataset.s; render(); },
   'topic-pdf': () => { const sd = sumFor(route.arg); if (!sd) return; const w = DB.week(thisWeek()); exportPdf([topicDocHTML({ slug: route.arg, subject: sd.subject, name: sd.name, tasks: w ? w.tasks.filter(t => t.topic && topicSlug(t.subject, t.topic) === route.arg) : [] }, sd, true)], safeName((sd.subject ? sd.subject + ' - ' : '') + sd.name) + '.pdf'); },
   'topic-del': el => { if (el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = 'Tekrar bas'; return; } delete DB.d.userSums[route.arg]; DB.save(); go('#/kitaplik'); toast('Özet silindi'); },
-  'pm-go': () => { T().running ? pmPause() : pmStart(); },
-  'f-mode': el => { ui.fmode = el.dataset.m; render(); },
-  'sw-go': () => { const w = SW(); if (w.running){ w.acc += Date.now() - w.startAt; w.running = false; } else { w.running = true; w.startAt = Date.now(); } DB.save(true); swLoop(); render(); },
-  'sw-save': () => swSave(),
-  'sw-reset': el => { if (el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = 'Kaydetmeden sıfırla?'; return; } const w = SW(); w.running = false; w.acc = 0; w.startAt = 0; DB.save(true); swLoop(); render(); },
   'l-google': async () => { loginSay({ busy: true }); try { await Cloud.google(); } catch(e){ loginSay({ err: AUTH_ERR(e) }); } },
   'l-mode': el => { if (login.busy) return; const e = $('#l-e'); if (e) login.email = e.value.trim(); Object.assign(login, { mode: el.dataset.m, err: '', info: '', help: [] }); loginPaint(); },
   'l-eye': el => { const p = $('#l-p'); if (!p) return; const show = p.type === 'password'; p.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', String(show)); el.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster'); el.classList.toggle('on', show); },
@@ -1181,7 +1109,7 @@ const ACT = {
   /* hesap isteyen bir özellikten gelince girişten sonra aynı sayfaya dön */
   'need-login': () => { login.next = location.hash; Object.assign(login, { mode: 'up', err: '', info: '', help: [], sig: '' }); go('#/giris'); },
   'guest-go': () => {
-    if (DB.d.owner){ const th = { theme: DB.d.profile.theme, palette: DB.d.profile.palette }, ai = DB.d.ai; Cloud.park(); DB.d = DB.normalize(DB.blank()); Object.assign(DB.d.profile, th); DB.d.ai = ai; }
+    if (DB.d.owner){ const th = { theme: DB.d.profile.theme, palette: DB.d.profile.palette }, tm = DB.d.temalar, ai = DB.d.ai; Cloud.park(); DB.d = DB.normalize(DB.blank()); Object.assign(DB.d.profile, th); DB.d.temalar = clone(tm || []); DB.d.ai = ai; }
     DB.d.guest = true; DB.save(); login.sig = '';
     if (route.page === 'giris') go('#/bugun'); else render();
     window.scrollTo(0, 0);
@@ -1203,8 +1131,6 @@ const ACT = {
       catch(e){ toast('Silinemedi: ' + e.message); }
     });
   },
-  'pm-reset': () => { pmSetMode(T().mode); pmLoop(); render(); },
-  'pm-mode': el => { if (T().running) return; pmSetMode(el.dataset.m); render(); },
   'focus-set': () => {
     const f = DB.d.focus;
     const box = openSheet('Süreler', `<div class="three">
@@ -1215,7 +1141,7 @@ const ACT = {
       <p class="hint">Her 4 odak turundan sonra uzun mola gelir. 50/10 da sık kullanılan bir düzendir.</p>
       <div class="row"><button class="btn primary" id="fs-go">Kaydet</button><button class="btn" id="fs-50">50 / 10 / 20</button></div>`);
     const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || a)));
-    const saveF = (a, b, c) => { DB.d.profile.dailyFocus = clamp($('#fs-g', box).value, 15, 720); DB.d.focus = { focus: clamp(a, 5, 120), brk: clamp(b, 1, 30), long: clamp(c, 5, 60) }; if (!T().running) pmSetMode(T().mode); DB.save(); closeSheet(); render(); };
+    const saveF = (a, b, c) => { DB.d.profile.dailyFocus = clamp($('#fs-g', box).value, 15, 720); DB.d.focus = { focus: clamp(a, 5, 120), brk: clamp(b, 1, 30), long: clamp(c, 5, 60) }; if (!T().running) pmSetMode(T().mode); DB.save(); closeSheet(); render(); sureRepaint(); };
     $('#fs-go', box).addEventListener('click', () => saveF($('#fs-f', box).value, $('#fs-b', box).value, $('#fs-l', box).value));
     $('#fs-50', box).addEventListener('click', () => saveF(50, 10, 20));
   },
@@ -1242,7 +1168,8 @@ const ACT = {
   },
   'p-goal': () => {
     const g = DB.d.profile.goal || {};
-    const box = openSheet('Hedefin', `<p class="hint">Hedefini yazınca Bugün sayfasında görünür ve sana göre motive edici notlar çıkar.</p>
+    if (!isTeacher() && ENV !== 'artifact' && DB.d.hedef.length){ go('#/ilerleme/hedef'); return; }
+    const box = openSheet('Hedefin', `${ENV === 'artifact' ? '' : `<a class="focus-cta sade" href="#/hedef${g.dept ? '/' + encodeURIComponent((g.dept + ' ' + (g.school || '')).trim()) : ''}"><span class="fc-ic">${I.target}</span><span><strong>Bölüm listesinden seç</strong><span>Taban puanı, sırası ve gereken netlerle</span></span><span class="fc-go">${I.next}</span></a>`}<p class="hint">Ya da kendin yaz; Bugün sayfasında görünür ve sana göre motive edici notlar çıkar.</p>
       <label class="f-h" for="pg-s">Üniversite (isteğe bağlı)</label><input id="pg-s" class="input" maxlength="60" value="${esc(g.school || '')}" placeholder="Örn. Ankara Üniversitesi" autocomplete="off">
       <label class="f-h" for="pg-d">Bölüm</label><input id="pg-d" class="input" maxlength="60" value="${esc(g.dept || '')}" placeholder="Örn. Tıp" autocomplete="off" autofocus>
       <div class="row"><button class="btn primary" id="pg-go">Kaydet</button>${g.dept ? '<button class="btn" id="pg-x">Kaldır</button>' : ''}</div>`);
@@ -1255,12 +1182,7 @@ const ACT = {
       <div class="row"><button class="btn primary" id="pw-go">Kaydet</button></div>`);
     $('#pw-go', box).addEventListener('click', () => { DB.d.profile.why = $('#pw-t', box).value.trim().slice(0, 160); DB.save(); closeSheet(); render(); });
   },
-  'p-palette': () => {
-    const cur = paletteOf(DB.d.profile.palette).id;
-    const box = openSheet('Tema rengi', `<div class="palettes">${PALETTES.map(pl => `<label class="pal${cur === pl.id ? ' on' : ''}"><input type="radio" name="pal" value="${pl.id}"${cur === pl.id ? ' checked' : ''}><span class="pal-sw" style="--a:${pl.sw[0]};--b:${pl.sw[1]}" aria-hidden="true"></span><span><strong>${pl.name}</strong><span>${pl.note}</span></span></label>`).join('')}</div>
-      <p class="hint">Renk telefonda ve bilgisayarda aynı kalır. Açık ya da koyu görünümü ayrıca seçebilirsin.</p>`);
-    box.addEventListener('change', e => { if (e.target.name === 'pal'){ DB.d.profile.palette = e.target.value; DB.save(); applyTheme(); $$('.pal', box).forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); render(); } });
-  },
+  'p-palette': () => go('#/tema'),
   'p-sound': () => { DB.d.profile.sound = DB.d.profile.sound === false; DB.save(); render(); },
   backup: () => backup(),
   restore: () => $('#file-json').click(),
@@ -1276,7 +1198,7 @@ const ACT = {
     const wk = ui.plan.next ? wkKey(addDays(fromKey(thisWeek()), 7)) : thisWeek();
     const w = DB.ensureWeek(wk);
     ui.planDraft.forEach(t => { const x = { id: 'p' + uid(), day: t.day, text: t.text, label: t.text, type: guessTask(t.text).type, subject: t.subject, topic: t.topic, done: false, src: 'plan' };
-      const v = typeof YT !== 'undefined' && ui.plan.videos !== false && YT.wants(x) ? YT.of(x) : null; if (v){ x.vid = v.id; x.vt = v.title; x.vc = v.ch; }
+      const v = typeof YT !== 'undefined' && ui.plan.videos !== false && YT.wants(x) ? YT.of(x) : null; if (v){ x.vid = v.id; x.vt = v.title; x.vc = v.ch; x.vl = v.len || ''; }
       w.tasks.push(x); });
     const n = ui.planDraft.length; ui.planDraft = null; ui.planWhy = ''; DB.d.stats.plans = (DB.d.stats.plans || 0) + 1; DB.save();
     ui.week = wk; ui.day = wk === thisWeek() ? todayIdx() : 0; go('#/program'); toast(n + ' görev programa eklendi');
@@ -1341,20 +1263,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.matches('input[data-done]')){
-    const [wk, id] = t.dataset.done.split('|'); const task = DB.task(wk, id); if (!task) return;
-    task.done = t.checked;
-    if (t.checked){ task.doneOn = dayKey(); bump(task.doneOn, 'tasks', 1); const mk = typeof mufAutoMark === 'function' && mufAutoMark(task); if (mk) setTimeout(() => toast(`Konu takibine eklendi: ${mk.name}`), 900); }
-    else { bump(task.doneOn || dayKey(), 'tasks', -1); delete task.doneOn; }
-    if (task.src === 'dershane' && task.pid) Cloud.queueProgress(task.pid);
-    if (t.checked && wk === thisWeek() && task.day === todayIdx()){
-      const ts = DB.week(wk).tasks.filter(x => x.day === todayIdx());
-      const full = DB.d.stats.full = DB.d.stats.full || {};
-      if (ts.every(x => x.done) && !full[dayKey()]){ full[dayKey()] = 1; setTimeout(() => toast('Bugünkü bütün görevlerin bitti' + (DB.d.profile.name ? ', ' + firstName(DB.d.profile.name) : '') + '. Helal olsun!'), 200); }
-    }
-    DB.save(); render();
-    return;
-  }
+  if (t.matches('input[data-done]')){ const [wk, id] = t.dataset.done.split('|'); if (taskDone(wk, id, t.checked)){ DB.save(); ui.biten = t.checked ? id : ''; render(); ui.biten = ''; } return; }
   if (t.matches('input[data-act="ai-eng"], input[data-act="ai-model"]')){ ACT[t.dataset.act](t); return; }
   if (t.id === 'file-xlsx'){ const fs = Array.from(t.files || []); t.value = ''; if (fs.length) onExcelFiles(fs); return; }
   if (t.id === 'file-json'){ const f = t.files && t.files[0]; t.value = ''; if (f) restore(f); }
@@ -1380,9 +1289,8 @@ function dayTurn(){
 setInterval(dayTurn, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ if (Cloud.uid) Cloud.flushPush(); return; }
-  if (T().running) pmTick();
   if (!dayTurn() && route.page === 'bugun' && !sheetEl) render();
-  if (Cloud.uid && Date.now() - lastRefresh > 3000){ lastRefresh = Date.now(); Cloud.refresh().then(ch => { if (ch && !sheetEl && route.page !== 'oda' && route.page !== 'not') render(); }); }
+  if (Cloud.uid && Date.now() - lastRefresh > 3000){ lastRefresh = Date.now(); Cloud.refresh().then(ch => { if (ch && !sheetEl && !/^(oda|not|calis)$/.test(route.page)) render(); }); }
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
@@ -1406,8 +1314,9 @@ async function boot(){
     await Cloud.start();
     if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/bugun');
     parseRoute(); applyTheme(); render();
+    if (!Cloud.uid) sosAyar();
   }
-  pmLoop(); swLoop();
+  sureLoop(); if (SW().running && SW().gor){ const uz = Date.now() - SW().gor; SW().gor = 0; sureSor(uz); }
   if (typeof SP !== 'undefined' && SP.on){ SP.refresh(); SP.sdk(); SP.startPoll(); }
   if (typeof SP !== 'undefined' && Cloud.enabled) SP.checkAllowed();
   if (ENV === 'web' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)){
@@ -1416,7 +1325,7 @@ async function boot(){
     // sayfa bir kez yenilenir. Kullanırken (yazarken, odadayken) sayfa yenilenip kesilmez.
     const hadSW = !!navigator.serviceWorker.controller; let reloaded = false, fresh = false, touched = false;
     ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
-    const reloadNow = () => { if (reloaded || Room.id || sheetEl) return; reloaded = true; Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload()); };
+    const reloadNow = () => { if (reloaded || Room.id || sheetEl || sosMesgul()) return; reloaded = true; Promise.resolve(Cloud.uid ? Cloud.flushPush() : null).finally(() => location.reload()); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadSW) return; fresh = true;
       if (!touched && performance.now() < 6000) reloadNow();

@@ -216,9 +216,9 @@ defSim({
       btn.textContent = step < 3 ? "Sonraki adım" : "Bitti";
     }, true);
     S.button("Yeni denklem", () => {
-      A = 1 + Math.floor(Math.random() * 4);
-      B = 1 + Math.floor(Math.random() * 7);
-      X = 1 + Math.floor(Math.random() * 5);
+      A = 1 + Math.floor(S.rnd() * 4);
+      B = 1 + Math.floor(S.rnd() * 7);
+      X = 1 + Math.floor(S.rnd() * 5);
       step = 0;
       ts = S.t;
       btn.textContent = "Sonraki adım";

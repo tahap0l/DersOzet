@@ -67,7 +67,7 @@ const KD_WORDS = [
   ['alter', 'değiştirmek'], ['ambiguous', 'belirsiz, iki anlamlı'], ['anticipate', 'önceden tahmin etmek, beklemek'], ['apparent', 'açık, görünürdeki'],
   ['approach', 'yaklaşım; yaklaşmak'], ['appropriate', 'uygun'], ['assess', 'değerlendirmek'], ['assume', 'varsaymak; üstlenmek'],
   ['attain', 'ulaşmak, elde etmek'], ['attribute (to)', '-e atfetmek, -e bağlamak'], ['available', 'mevcut, elde edilebilir'], ['beneficial', 'yararlı'],
-  ['bias', 'önyargı'], ['capacity', 'kapasite, yetenek'], ['cease', 'durmak, son vermek'], ['claim', 'iddia etmek; iddia'],
+  ['bias', 'ön yargı'], ['capacity', 'kapasite, yetenek'], ['cease', 'durmak, son vermek'], ['claim', 'iddia etmek; iddia'],
   ['coherent', 'tutarlı, anlaşılır'], ['coincide', 'aynı zamana denk gelmek'], ['collapse', 'çökmek'], ['comprehensive', 'kapsamlı'],
   ['conceal', 'gizlemek'], ['concept', 'kavram'], ['consequence', 'sonuç'], ['considerable', 'hatırı sayılır, epey'],
   ['consistent', 'tutarlı'], ['constitute', 'oluşturmak'], ['contemporary', 'çağdaş'], ['contribute (to)', 'katkıda bulunmak'],

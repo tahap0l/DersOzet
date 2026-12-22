@@ -1,8 +1,9 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
- * youtube.js: programdaki konulara YouTube ders videosu. Program hazırlanınca her konu için
- * yeni ve çok izlenen bir konu anlatımı bulunur; öğrencinin seçtiği hocaların videoları önce gelir.
- * Görevdeki "YouTube'da izle" düğmesi videoyu doğrudan YouTube'da (telefonda uygulamada) açar.
+ * youtube.js: programdaki konulara YouTube ders videosu. Görevin konusu metinden ve müfredattan
+ * çıkarılır (YT.ask); video ancak başlığı bu konuyla eşleşirse gösterilir (yt-sec.js). Eşleşen yoksa
+ * yanlış video açmak yerine YouTube araması açılır. Hoca seçilmemişse sık çalışılan konular için
+ * önceden seçilmiş videolar (data/videolar.json) kullanılır; öğrencinin seçtiği video hep önce gelir.
  */
 'use strict';
 
@@ -17,51 +18,116 @@ const YT = {
   chans(){ if (!DB.d.ytCh || typeof DB.d.ytCh !== 'object') DB.d.ytCh = {}; return DB.d.ytCh; },
   teachers(subject){ const t = DB.d.profile.teachers || {}; return Array.isArray(t[subject]) ? t[subject] : []; },
   setTeachers(subject, list){ DB.d.profile.teachers = Object.assign({}, DB.d.profile.teachers || {}, { [subject]: list.slice(0, 3) }); DB.save(); },
-  key(t){ const base = t.topic || String(t.label || t.text || '').replace(/\b(izle|dinle|konu (çalış|anlatımı)|video)\b/gi, ''); return ytNorm(t.subject) + '|' + ytNorm(base).slice(0, 60); },
-  query(t){ return (t.topic || String(t.label || t.text || '').replace(/^[^:]{2,20}:\s*/, '').replace(/\b(izle|dinle|konu çalış|video(su)?|tekrar et)\b/gi, '')).replace(/\s+/g, ' ').trim().slice(0, 100); },
+  memo: {}, memoN: 0, kon: {}, tried: {}, hazirP: null,
+  /* dersin bilinen konuları: müfredat + kitaplık, kökleriyle */
+  konular(s){
+    if (this.kon[s]) return this.kon[s];
+    const m = {}, ekle = (ad, x) => { if (/^(genel tekrar|dershane dersleri)$/i.test(ad)) return; const k = ytNorm(ad); if (m[k]){ if (x && !m[k].x.includes(x)) m[k].x.push(x); } else m[k] = { ad, s, x: x ? [x] : [], k: YTS.anahtar(ad), ham: YTS.ham(ad) }; };
+    ['TYT', 'AYT', 'YDT'].forEach(x => ((MUF[x] || {})[s] || []).forEach(ad => ekle(ad, x)));
+    topicsOfSubject(s).forEach(ad => ekle(ad, ''));
+    return this.kon[s] = Object.values(m);
+  },
+  /* metinde geçen bilinen konu; en çok sözü eşleşen kazanır */
+  bul(text, s){
+    const l = YTS.kokler(text), h = YTS.ham(text), var_ = (a, b) => a.length && a.every(k => b.some(w => YTS.ayni(k, w))); let best = null;
+    const bak = d => this.konular(d).forEach(x => { if (var_(x.k, YTS.kokler(x.ad).length ? l : h) && (!best || x.ham.length > best.ham.length || (x.ham.length === best.ham.length && x.x.length && !best.x.length))) best = x; });
+    if (s) bak(s); else Array.from(new Set(Object.keys(MUF.TYT).concat(Object.keys(MUF.AYT)))).forEach(bak);
+    return best;
+  },
+  /* görev ne arıyor: { q konu, s ders, x sınav, n bölüm, g sınıf, k tür, e ek söz, tea hocalar }; belirli bir konu yoksa null */
+  ask(t){
+    const text = String(t.label || t.text || ''), g = String(DB.d.profile.grade || ''), mk = [t.subject, t.topic, text, g, this.teachers(t.subject).join()].join('|');
+    if (mk in this.memo) return this.memo[mk];
+    if (++this.memoN > 400){ this.memo = {}; this.memoN = 0; }
+    return this.memo[mk] = this.askOf(t, text, g);
+  },
+  askOf(t, text, g){
+    let s = t.subject || '', tea = this.teachers(s).slice(), ham = text;
+    // metinde kanal adı geçiyorsa ("Rehber Matematik Üslü Sayılar izle") o kanal aranır
+    const ch = ytNorm(text), kn = tea.concat(YT_SEED[s] || [], Object.keys(this.chans()[s] || {})).find(n => ytNorm(n).length >= 7 && ch.includes(ytNorm(n)));
+    if (kn){ const ks = YTS.duz(kn).split(' '); ham = text.split(/\s+/).filter(w => !ks.includes(YTS.duz(w))).join(' '); tea = [kn].concat(tea.filter(n => n !== kn)).slice(0, 3); }
+    const c = YTS.temiz(ham, s), all = YTS.duz((t.text || '') + ' ' + text), genel = /^(genel tekrar|dershane dersleri)$/i.test(t.topic || '');
+    const k = /(genel|full|son|hizli) tekrar/.test(all) ? 'tekrar' : /soru coz/.test(all) ? 'soru' : 'konu';
+    // kitaplığın bulduğu konu metinde gerçekten geçiyorsa ona, geçmiyorsa metnin kendisine güvenilir
+    let b = c.q ? this.bul(c.q, s) || this.bul(ham, s) : null; if (!b && t.topic && !genel) b = this.bul(t.topic, s) || { ad: t.topic, s, x: [], ham: YTS.ham(t.topic) };
+    if (b && !s) s = b.s;
+    if (!b && !c.q){ if (!s || k !== 'tekrar') return null; return { q: 'Genel tekrar', s, x: this.exam(all, s, null, g), n: 0, g, k, e: '', tea }; }
+    const q = b ? b.ad : c.q, bk = YTS.kokler(q);
+    // konunun yanındaki öbür sözler ("Basınç: Bernoulli ilkesi") aramayı daraltır
+    const e = b ? c.q.split(' ').filter(w => { const y = YTS.kokler(w); return y.length && !y.some(a => bk.some(z => YTS.ayni(a, z))); }).slice(0, 3).join(' ') : '';
+    return { q, s, x: this.exam(all, s, b, g), n: c.n, g, k, e, tea };
+  },
+  exam(all, s, b, g){
+    if (/\bayt\b/.test(all)) return 'AYT'; if (/\btyt\b/.test(all)) return 'TYT'; if (s === 'İngilizce') return 'YDT';
+    if (b && b.x.length === 1) return b.x[0];
+    if (b && !b.x.length){ const u = this.konular(s).find(y => y.x.length === 1 && y.k.length && y.k.every(a => b.ham.some(z => YTS.ayni(a, z)))); if (u) return u.x[0]; } // "Sıvı Basıncı" → Basınç → TYT
+    return g === '9' || g === '10' ? 'TYT' : '';
+  },
+  key(t){ const o = this.ask(t); return o ? ytNorm(o.s) + '|' + ytNorm(o.q + o.e).slice(0, 60) + (o.x ? '|' + o.x : '') + (o.n > 1 ? '|' + o.n : '') + (o.k !== 'konu' ? '|' + o.k : '') : ''; },
+  query(t){ const o = this.ask(t); return o ? o.q + (o.e ? ' ' + o.e : '') : YTS.temiz(t.label || t.text || '', '').q || String(t.label || t.text || '').slice(0, 80); },
   /* bu göreve video uyar mı: konu çalışması ya da izleme görevi; soru, deneme, tekrar değil */
   wants(t){
     if (!t || t.src === 'focus') return false;
-    const ty = t.type || guessTask(t.text || '').type;
+    if (t.vid || this.link(t)) return true;
+    const ty = t.type && t.type !== 'diger' ? t.type : guessTask(t.text || t.label || '').type;
+    if (ty !== 'video' && (ty === 'soru' || /deneme|yanlış defter/i.test(t.text || ''))) return false;
     if (ty === 'video') return true;
-    if (ty === 'soru' || /deneme|yanlış defter/i.test(t.text || '')) return false;
-    if (t.topic) return true;
     // konusu kitaplıkla eşleşmemiş ama "konu anlatımı" yazan görev (dershane Excel'i): dersi biliniyorsa video bulunur
-    return !!t.subject && /konu|anlat/i.test((t.text || '') + ' ' + (t.label || ''));
+    return !!(t.topic || (t.subject && /konu|anlat/i.test((t.text || '') + ' ' + (t.label || '')))) && !!this.ask(t);
   },
-  of(t){ if (t.vid) return { id: t.vid, title: t.vt || '', ch: t.vc || '' }; const e = this.store()[this.key(t)]; return e && e.v ? e.v : null; },
+  /* görev metnine yazılmış YouTube bağlantısı */
+  link(t){ const m = String(t.text || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|live\/|embed\/|shorts\/))([\w-]{11})/); return m ? { id: m[1], title: t.vt || 'Görevdeki video', ch: t.vc || '', len: '' } : null; },
+  tag(o){ return o.tea.map(ytNorm).join(); },
+  fresh(e, o){ return e && e.s === 3 && e.h === this.tag(o) && Date.now() - e.at < (e.v ? 45 : 2) * 864e5; },
+  /* görevin videosu. Kendi seçtiği video (vm) her zaman; eski sürümün kendiliğinden eklediği ise ancak konuya uyuyorsa */
+  of(t){
+    const l = !t.vm && this.link(t); if (l) return l;
+    const o = this.ask(t); if (t.vid && (t.vm || !o || !t.vt || YTS.uyar(t.vt, o))) return { id: t.vid, title: t.vt || '', ch: t.vc || '', len: t.vl || '' };
+    if (!o) return null; const e = this.store()[this.key(t)]; return e && e.s === 3 && e.h === this.tag(o) && e.v || null;
+  },
+  async hazir(){ // önceden seçilmiş videolar: { "TYT|Fizik|Basınç": [kimlik, başlık, kanal, süre] }
+    if (!this.hazirP) this.hazirP = fetch('data/videolar.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { const m = {}; Object.keys(j.v).forEach(k => { const [x, s, ad] = k.split('|'); (m[ytNorm(s) + '|' + ytNorm(ad)] = m[ytNorm(s) + '|' + ytNorm(ad)] || []).push([x].concat(j.v[k])); }); return m; }).catch(() => { this.hazirP = null; return {}; });
+    return this.hazirP;
+  },
+  async seedOf(o){ if (o.k !== 'konu' || o.n > 1) return null; const l = (await this.hazir())[ytNorm(o.s) + '|' + ytNorm(o.q)]; if (!l) return null; const v = l.find(y => y[0] === o.x) || l[0]; return { id: v[1], title: v[2], ch: v[3], len: v[4] }; },
   async find(t, force){
+    const o = this.ask(t); if (!o) return null;
     const k = this.key(t), st = this.store(), e = st[k];
-    if (!force && e && e.v && Date.now() - e.at < 30 * 864e5) return e.v;
+    if (!force && this.fresh(e, o)) return e.v;
     if (this.busy[k]) return this.busy[k];
-    const q = this.query(t); if (q.length < 2) return null;
-    const tea = this.teachers(t.subject);
-    const url = '/api/yt?q=' + encodeURIComponent(q) + (t.subject ? '&s=' + encodeURIComponent(t.subject) : '') + (tea.length ? '&t=' + encodeURIComponent(tea.join('|')) : '');
+    const kaydet = (v, l) => {
+      st[k] = Object.assign({ at: Date.now(), s: 3, h: this.tag(o), v }, l ? { l } : {});
+      // yalnız arama önbelleği: eski sürümün kayıtları ve 150'den fazlası silinir
+      Object.keys(st).forEach(y => { if (st[y].s !== 3) delete st[y]; }); const ks = Object.keys(st); if (ks.length > 150) ks.sort((a, b) => st[a].at - st[b].at).slice(0, ks.length - 150).forEach(y => delete st[y]);
+      DB.save(); return v;
+    };
     this.busy[k] = (async () => {
       try {
-        const r = await fetch(apiUrl(url)); if (!r.ok) return null;
-        const j = await r.json(); const list = j.videos || [];
-        this.learn(t.subject, list);
-        const v = list[0]; if (!v) return null;
-        // ilk video göreve önerilir; listenin tamamı "Diğer videolar" penceresi için saklanır
-        st[k] = { at: Date.now(), v: { id: v.id, title: v.title, ch: v.ch, len: v.len, age: v.age },
-          l: list.slice(0, 8).map(x => ({ id: x.id, title: x.title, ch: x.ch, len: x.len, age: x.age, views: x.views, mine: !!x.mine })) };
-        // en fazla 300 kayıt
-        const ks = Object.keys(st); if (ks.length > 300) ks.sort((a, b) => st[a].at - st[b].at).slice(0, ks.length - 300).forEach(x => delete st[x]);
-        DB.save();
-        return st[k].v;
-      } catch(e){ return null; } finally { delete this.busy[k]; }
+        const hz = await this.seedOf(o);
+        if (hz && !force && !o.tea.length && !o.e) return kaydet(hz);
+        try {
+          const p = Object.entries({ q: o.q, s: o.s, x: o.x, n: o.n > 1 ? o.n : '', g: o.g, k: o.k === 'konu' ? '' : o.k, e: o.e, t: o.tea.join('|') }).filter(y => y[1]).map(y => y[0] + '=' + encodeURIComponent(y[1])).join('&');
+          const r = await fetch(apiUrl('/api/yt?' + p)); if (!r.ok) throw 0;
+          const list = this.rank((await r.json()).videos || [], o); this.learn(o.s, list.filter(v => v.iyi)); this.tried[k] = Date.now();
+          const v = list[0] && list[0].iyi ? list[0] : hz;
+          return kaydet(v ? { id: v.id, title: v.title, ch: v.ch, len: v.len } : null, list.slice(0, 7).map(y => ({ id: y.id, title: y.title.slice(0, 110), ch: y.ch, len: y.len, age: y.age, views: y.views, mine: !!y.mine, iyi: y.iyi })));
+        } catch(x){ this.tried[k] = Date.now(); return hz && !force ? kaydet(hz) : null; }
+      } finally { delete this.busy[k]; }
     })();
     return this.busy[k];
   },
+  rank(list, o){
+    const k = YTS.anahtar(o.q), mine = o.tea.map(ytNorm), sn = v => v.sec || String(v.len || '').split(':').reduce((a, b) => a * 60 + (+b || 0), 0);
+    return YTS.sirala(list.map(v => Object.assign({}, v, { sec: sn(v) })).filter(v => v.sec >= 240), Object.assign({}, o, { mine: mine.length ? v => v.mine || mine.some(m => ytNorm(v.ch).includes(m)) : null, rakip: this.konular(o.s).map(y => y.k).filter(r => r.some(a => !k.some(b => YTS.ayni(a, b)))) }));
+  },
   /* ders ve konuya göre video listesi (en fazla 8) */
   async list(t, force){
-    const k = this.key(t), e = this.store()[k];
-    if (!force && e && e.l && Date.now() - e.at < 30 * 864e5) return e.l;
+    const o = this.ask(t), k = this.key(t), e = this.store()[k]; if (!o) return [];
+    if (!force && e && e.l && this.fresh(e, o)) return e.l;
     await this.find(t, true);
     const e2 = this.store()[k]; return e2 && e2.l ? e2.l : [];
   },
-  searchUrl(t){ return 'https://www.youtube.com/results?search_query=' + encodeURIComponent([this.query(t), t.subject || '', 'konu anlatımı'].join(' ').replace(/\s+/g, ' ').trim()); },
+  searchUrl(t){ const o = this.ask(t); return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(o ? YTS.sorgu(o) : [this.query(t), t.subject || ''].join(' ').trim()); },
   /* aramalarda görülen kanallar hoca önerisi olur */
   learn(subject, list){
     if (!subject || !list.length) return;
@@ -78,44 +144,65 @@ const YT = {
   /* taslaktaki konulara video bul: aynı anda 3 istek */
   async fill(list, onEach){
     const todo = []; const seen = new Set();
-    list.forEach(t => { if (this.wants(t)){ const k = this.key(t); if (!seen.has(k)){ seen.add(k); todo.push(t); } } });
+    list.forEach(t => { if (this.wants(t) && this.ask(t)){ const k = this.key(t); if (!seen.has(k)){ seen.add(k); todo.push(t); } } });
     let i = 0;
     const worker = async () => { while (i < todo.length){ const t = todo[i++]; await this.find(t); if (onEach) onEach(); } };
     await Promise.all([worker(), worker(), worker()]);
+  },
+  /* ekranda görünen ve videosu henüz bilinmeyen görevler sırayla aranır; bulununca yalnız o satır değişir */
+  async warm(){
+    if (this.warming || ENV === 'artifact') return; this.warming = true;
+    try {
+      for (let n = 0; n < 12; n++){
+        const el = document.querySelector('.t-vid[data-yt]'); if (!el) break;
+        const [wk, id] = el.dataset.yt.split('|'), w = DB.week(wk), t = w && w.tasks.find(y => y.id === id);
+        if (t) await this.find(t);
+        document.querySelectorAll('.t-vid[data-yt]').forEach(y => { if (y.dataset.yt === wk + '|' + id) y.outerHTML = t ? taskVideoHTML(wk, t, true) : ''; }); if (typeof taskEstPaint === 'function') taskEstPaint();
+      }
+    } catch(e){} this.warming = false;
   }
 };
 
 const ytUrl = id => 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
-/* görev satırında video düğmesi */
-function taskVideoHTML(wk, t){
+/* görev satırında video: adı, kanalı, süresi; konuya uyan video yoksa YouTube araması */
+function taskVideoHTML(wk, t, son){
   if (ENV === 'artifact' || !YT.wants(t)) return '';
-  const v = YT.of(t);
-  const more = `<button class="tlink soft" data-act="yt-list" data-k="${wk}|${esc(t.id)}">Diğer videolar</button>`;
-  if (v) return `<a class="tlink yt" href="${ytUrl(v.id)}" target="_blank" rel="noopener" title="${esc(v.title + (v.ch ? ' · ' + v.ch : ''))}">${YT_IC}YouTube'da izle</a>${more}`;
-  return `<button class="tlink yt soft" data-act="yt-open" data-k="${wk}|${esc(t.id)}">${YT_IC}YouTube'da aç</button>${more}`;
+  const k = wk + '|' + esc(t.id), v = YT.of(t), o = YT.ask(t), key = YT.key(t);
+  if (v) return `<div class="t-vid"><a class="t-vid-a" href="${ytUrl(v.id)}" target="_blank" rel="noopener" aria-label="YouTube'da izle: ${esc(v.title)}">${YT_IC}<span class="t-vid-t">${esc(v.title || "YouTube'da izle")}</span>${v.ch || v.len ? `<span class="t-vid-m">${esc([v.ch, v.len].filter(Boolean).join(' · '))}</span>` : ''}</a><button class="tlink soft" data-act="yt-list" data-k="${k}">Değiştir</button></div>`;
+  const e = o && YT.store()[key], bekle = o && !son && !YT.fresh(e, o) && Date.now() - (YT.tried[key] || 0) > 6e5;
+  if (bekle) return `<div class="t-vid" data-yt="${k}"><span class="t-vid-w">${YT_IC}Konuya uygun video aranıyor…</span></div>`;
+  return `<div class="t-vid"><a class="t-vid-a" href="${esc(YT.searchUrl(t))}" target="_blank" rel="noopener">${YT_IC}<span class="t-vid-t">YouTube'da ara</span><span class="t-vid-m">${esc(YT.query(t))}</span></a><button class="tlink soft" data-act="yt-list" data-k="${k}">Video seç</button></div>`;
 }
 const YT_IC = '<svg viewBox="0 0 24 24" aria-hidden="true" class="yt-ic"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2 27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8Z" fill="currentColor" stroke="none"/><path d="m10 15 5.2-3L10 9Z" fill="#fff" stroke="none"/></svg>';
 
 /* "Diğer videolar": ders ve konuya göre birkaç video; seçilen göreve kaydedilir */
 const ytViews = n => !n ? '' : n >= 1e6 ? (n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' Mn izlenme' : n >= 1e3 ? Math.round(n / 1e3) + ' B izlenme' : n + ' izlenme';
+function ytPick(t, v){ t.vid = v.id; t.vt = v.title; t.vc = v.ch; t.vl = v.len || ''; t.vm = 1; DB.save(); }
 function ytListSheet(wk, t){
   const title = (t.topic || YT.query(t) || 'Konu videoları') + (t.subject ? ' · ' + t.subject : '');
   const box = openSheet(title, `<div id="ytl"><div class="progress"><span class="spinner" aria-hidden="true"></span><span>Videolar aranıyor…</span></div></div>`);
   const paint = list => {
     const el = $('#ytl', box); if (!el) return;
     const cur = YT.of(t), tea = YT.teachers(t.subject);
-    el.innerHTML = (list.length ? `<p class="hint">Yeni ve çok izlenen konu anlatımları${tea.length ? '; seçtiğin hocaların videoları önce' : ''}. Dokununca YouTube'da açılır ve bu göreve kaydedilir.</p>
+    el.innerHTML = (list.length ? `<p class="hint">${list.some(v => v.iyi) ? 'Başlığı konuyla eşleşen videolar önce' : 'Tam eşleşen video bulunamadı, en yakınları bunlar'}${tea.length ? '; seçtiğin hocalar üstte' : ''}. Dokununca bu göreve kaydedilir ve YouTube'da açılır.</p>
       <ul class="yt-list">${list.map(v => `<li><a class="ytl${cur && cur.id === v.id ? ' on' : ''}" href="${ytUrl(v.id)}" target="_blank" rel="noopener" data-id="${esc(v.id)}">
         <img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt="" loading="lazy" width="120" height="68">
         <span class="ytl-b"><strong>${esc(v.title)}</strong><span>${esc([v.ch, v.len, v.age, ytViews(v.views)].filter(Boolean).join(' · '))}</span>
         ${v.mine || (cur && cur.id === v.id) ? `<span class="ytl-tags">${v.mine ? '<span class="tag">Senin hocan</span>' : ''}${cur && cur.id === v.id ? '<span class="tag t">Görevdeki video</span>' : ''}</span>` : ''}</span></a></li>`).join('')}</ul>`
-      : '<p class="hint">Bu konu için video bulunamadı. Aşağıdan YouTube\'da arayabilirsin.</p>')
+      : '<p class="hint">Bu konu için video bulunamadı. YouTube\'da arayıp bağlantısını aşağıya yapıştırabilirsin.</p>')
+      + `<form class="yt-own" id="yt-own"><label class="lbl" for="yt-own-i">Kendi videon varsa bağlantısını yapıştır</label><div class="row"><input class="input" id="yt-own-i" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"><button class="btn primary">Kaydet</button></div><p class="err" id="yt-own-e" hidden></p></form>`
       + `<div class="row"><a class="btn" href="${YT.searchUrl(t)}" target="_blank" rel="noopener">${YT_IC}YouTube'da ara</a><button class="btn" data-act="yt-teach">Hocalarını seç</button></div>`;
     el.querySelectorAll('a.ytl').forEach(a => a.addEventListener('click', () => {
       const v = list.find(x => x.id === a.dataset.id); if (!v) return;
-      t.vid = v.id; t.vt = v.title; t.vc = v.ch; DB.save();
-      setTimeout(() => { closeSheet(); render(); }, 300);
+      ytPick(t, v); setTimeout(() => { closeSheet(); render(); }, 300);
     }));
+    $('#yt-own', el).addEventListener('submit', async ev => {
+      ev.preventDefault(); const er = $('#yt-own-e', el), m = YT.link({ text: $('#yt-own-i', el).value.trim() }), b = ev.target.querySelector('button');
+      const de = s => { er.hidden = false; er.textContent = s; b.disabled = false; };
+      if (!m) return de('Bu bir YouTube video bağlantısına benzemiyor. Videoda Paylaş, Bağlantıyı kopyala de ve buraya yapıştır.');
+      b.disabled = true; let j = {}; try { const r = await fetch(apiUrl('/api/yt?v=' + m.id)); if (r.status === 404) return de('Bu video bulunamadı. Bağlantıyı kontrol et.'); if (r.ok) j = await r.json(); } catch(x){}
+      ytPick(t, { id: m.id, title: j.title || 'Kendi eklediğim video', ch: j.ch || '', len: '' }); closeSheet(); render(); toast('Video göreve eklendi');
+    });
   };
   YT.list(t).then(paint, () => paint([]));
 }
@@ -155,17 +242,5 @@ Object.assign(ACT, {
     inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
     row.querySelector('.yt-new .btn').addEventListener('click', go);
   },
-  'yt-list': el => { const [wk, id] = el.dataset.k.split('|'), w = DB.week(wk), t = w && w.tasks.find(x => x.id === id); if (t) ytListSheet(wk, t); },
-  /* videosu henüz bulunmamış görev: pencereyi hemen aç, video bulununca oraya yönlendir */
-  'yt-open': async el => {
-    const [wk, id] = el.dataset.k.split('|'), w = DB.week(wk), t = w && w.tasks.find(x => x.id === id);
-    if (!t) return;
-    let win = null; try { win = window.open('about:blank', '_blank'); } catch(e){}
-    el.disabled = true; el.innerHTML = YT_IC + 'Video aranıyor…';
-    const v = await YT.find(t);
-    if (v){ t.vid = v.id; t.vt = v.title; t.vc = v.ch; DB.save(); }
-    const url = v ? ytUrl(v.id) : YT.searchUrl(t);
-    if (win && !win.closed) win.location.href = url; else location.href = url;
-    render();
-  }
+  'yt-list': el => { const [wk, id] = el.dataset.k.split('|'), w = DB.week(wk), t = w && w.tasks.find(x => x.id === id); if (t) ytListSheet(wk, t); }
 });

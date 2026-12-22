@@ -488,7 +488,7 @@ defSim({
   icon: I.book,
   blurb: "Sıcaklık ve pH enzimin hızını nasıl değiştirir?",
   lead: "Enzimler substratı aktif bölgesine alıp ürüne çevirir. Sıcaklığı ve pH'ı değiştir: en hızlı nerede çalışıyor? Çok ısınınca ne oluyor?",
-  tries: ["Sıcaklığı 37 °C'ye getir: tepkime hızı en yüksek mi?", "Sıcaklığı 65 °C'nin üstüne çıkar: enzimin şekli bozuldu mu?", "Pepsini seç ve pH'ı 2 yap: neden asitte çalışıyor?"],
+  tries: ["Sıcaklığı 37 °C'ye getir: tepkime hızı en yüksek mi?", "Sıcaklığı 65 °C'nin üstüne çıkarıp yeniden 37'ye indir: enzim düzeldi mi?", "Pepsini seç ve pH'ı 2 yap: neden asitte çalışıyor?"],
   note: "Enzimler protein yapılı biyolojik katalizörlerdir; tepkimeden değişmeden çıkar ve tekrar kullanılır. Her enzimin bir <b>optimum sıcaklığı ve pH'ı</b> vardır. Yüksek sıcaklık enzimin yapısını bozar (denatürasyon), düşük sıcaklık ise sadece yavaşlatır.",
   aspect: 0.62,
   init(S) {
@@ -498,8 +498,16 @@ defSim({
     S.slider("sub", "Substrat miktarı", 4, 30, 1, 16, (x) => nf(x, 0));
     const enz = [[160, 200], [380, 380], [180, 450], [420, 170]].map(([x, y]) => ({ x, y, a: Math.random() * 6, busy: 0, vx: 0, vy: 0 }));
     const subs = [], prods = [];
-    let made = 0, rate = 0, acc = 0;
+    let made = 0, rate = 0, acc = 0, bozuk = false;
+    S.button("Yeni enzim koy", () => {
+      bozuk = S.vals.T > 62;
+    }, true);
+    S.changed = (id) => {
+      if (id === "e") bozuk = false;
+      if (S.vals.T > 62) bozuk = true;
+    };
     const act = () => {
+      if (bozuk) return 0;
       const T = S.vals.T, opt = S.vals.e === "pepsin" ? 2 : 7;
       const fT = T > 60 ? Math.max(0, 1 - (T - 60) / 8) * Math.exp(-Math.pow((T - 37) / 18, 2)) : Math.exp(-Math.pow((T - 37) / 18, 2));
       const fP = Math.exp(-Math.pow((S.vals.pH - opt) / 1.6, 2));
@@ -507,7 +515,7 @@ defSim({
     };
     return {
       draw(dt, t) {
-        const c = S.c, g = S.g, A = act(), denat = S.vals.T > 62, sp = 25 + S.vals.T * 1.4;
+        const c = S.c, g = S.g, A = act(), denat = bozuk, sp = 25 + S.vals.T * 1.4;
         g.fillStyle = c.bg2;
         S.rr(60, 70, 520, 480, 16);
         g.fill();

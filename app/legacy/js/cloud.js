@@ -138,6 +138,7 @@ const Cloud = {
         if (ev === "SIGNED_OUT") {
           this.school = [];
           this.profile = null;
+          sosCikis();
           render();
           return;
         }
@@ -277,10 +278,10 @@ const Cloud = {
   deleteAccount() {
     return __async(this, null, function* () {
       try {
-        for (let i = 0; i < 20; i++) {
-          const { data } = yield this.sb.storage.from("notes").list(this.uid, { limit: 1e3 });
+        for (const k of SOS.v >= 21 ? ["notes", "forum"] : ["notes"]) for (let i = 0; i < 20; i++) {
+          const { data } = yield this.sb.storage.from(k).list(this.uid, { limit: 1e3 });
           if (!data || !data.length) break;
-          yield this.sb.storage.from("notes").remove(data.map((f) => this.uid + "/" + f.name));
+          yield this.sb.storage.from(k).remove(data.map((f) => this.uid + "/" + f.name));
           if (data.length < 1e3) break;
         }
       } catch (e) {
@@ -348,6 +349,7 @@ const Cloud = {
       }
       this.saveCache();
       if (typeof ntLoad === "function") ntLoad(true);
+      sosBasla();
     });
   },
   /* ---------- kişisel verinin eşitlenmesi ---------- */
@@ -407,6 +409,7 @@ const Cloud = {
       DB.d.owner = me;
       DB.persist();
       if (guest && typeof ntAdopt === "function") ntAdopt(me);
+      if (guest && typeof pkAdopt === "function") pkAdopt(me);
       if (push) yield this.push();
     });
   },
@@ -490,8 +493,10 @@ const Cloud = {
   /* ---------- profil (sınıf arkadaşları ve hocalar adını görür) ---------- */
   profileRow() {
     const p = DB.d.profile, g = p.goal || {}, t = p.kind === "teacher";
-    return { name: (p.name || "").slice(0, 40), kind: t ? "teacher" : "student", branch: t ? String(p.branch || "").slice(0, 30) : "", grade: !t && GRADES.some((r) => r[0] === p.grade) ? p.grade : "", track: String(p.track || "SAY").toLowerCase(), goal: [g.school, g.dept].filter(Boolean).join(", ").slice(0, 80), palette: p.palette || "lavanta", rank_hidden: !!p.rankHidden };
+    return Object.assign(SOS.v >= 21 ? { look: gorBen() } : {}, { name: (p.name || "").slice(0, 40), kind: t ? "teacher" : "student", branch: t ? String(p.branch || "").slice(0, 30) : "", grade: !t && GRADES.some((r) => r[0] === p.grade) ? p.grade : "", track: String(p.track || "SAY").toLowerCase(), goal: [g.school, g.dept].filter(Boolean).join(", ").slice(0, 80), palette: p.palette || "lavanta", rank_hidden: !!p.rankHidden });
   },
+  /* değişti mi diye bakılan özet; sunucu look alanının sırasını değiştirdiği için metin olarak karşılaştırılmaz */
+  profImza: (r) => JSON.stringify([r.name, r.kind || "student", r.branch || "", r.grade || "", r.track, r.goal, r.palette, !!r.rank_hidden, SOS.v >= 21 ? gorImza(r.look) : ""]),
   fetchProfile() {
     return __async(this, null, function* () {
       const { data, error } = yield this.sb.from("profiles").select("*").eq("id", this.uid).maybeSingle();
@@ -507,7 +512,7 @@ const Cloud = {
   applyProfile(data) {
     this.profile = data || null;
     if (data) {
-      this.lastProfile = JSON.stringify({ name: data.name, kind: data.kind || "student", branch: data.branch || "", grade: data.grade || "", track: data.track, goal: data.goal, palette: data.palette, rank_hidden: !!data.rank_hidden });
+      this.lastProfile = this.profImza(data);
       if (DB.d.profile.rankHidden == null && data.rank_hidden) DB.d.profile.rankHidden = true;
       if (!DB.d.profile.kind && DB.d.onboarded && data.kind) {
         DB.d.profile.kind = data.kind;
@@ -521,7 +526,7 @@ const Cloud = {
   pushProfile() {
     return __async(this, null, function* () {
       if (!this.uid || !DB.d.onboarded) return;
-      const row = this.profileRow(), js = JSON.stringify(row);
+      const row = this.profileRow(), js = this.profImza(row);
       if (js === this.lastProfile) return;
       const { error } = yield this.sb.from("profiles").update(row).eq("id", this.uid);
       if (!error) {
@@ -617,14 +622,18 @@ const Cloud = {
         const done = remote[p.id] || {};
         const fresh = (p.tasks || []).map((t, i) => {
           const o = old[i];
-          const isDone = o ? !!o.done : !!done[i];
-          return {
+          const isDone = o ? !!o.done : !!done[i], gun = Math.max(0, Math.min(6, Number(t.day) || 0)), tas = o && o.mv != null && o.mv === gun, yerel = {};
+          if (o) ["dk", "vid", "vt", "vc", "vl", "vm", "tk", "brk"].forEach((k) => {
+            if (o[k] != null) yerel[k] = o[k];
+          });
+          if (tas) yerel.mv = o.mv;
+          return Object.assign({
             id: "d" + p.id.slice(0, 8) + "-" + i,
             pid: p.id,
             pi: i,
             src: "dershane",
             school: inst.name || "",
-            day: Math.max(0, Math.min(6, Number(t.day) || 0)),
+            day: tas ? o.day : gun,
             text: String(t.text || ""),
             label: String(t.label || t.text || ""),
             type: t.type || guessTask(String(t.text || "")).type,
@@ -632,7 +641,7 @@ const Cloud = {
             topic: t.topic || "",
             done: isDone,
             doneOn: o ? o.doneOn : typeof done[i] === "string" ? done[i] : void 0
-          };
+          }, yerel);
         });
         const before = JSON.stringify(w.tasks.filter((t) => t.pid === p.id));
         w.tasks = w.tasks.filter((t) => t.pid !== p.id).concat(fresh);
@@ -688,6 +697,61 @@ function mergeGuest(d, g) {
     const a = d.stats.days[k] = d.stats.days[k] || {};
     Object.keys(gd[k]).forEach((f) => {
       if (typeof gd[k][f] === "number") a[f] = (a[f] || 0) + gd[k][f];
+    });
+  });
+  (g.log || []).forEach((l) => {
+    if (!(d.log = d.log || []).some((y) => y[0] === l[0] && y[3] === l[3])) d.log.push(l);
+  });
+  if (d.log) d.log.sort((a, b) => a[0] - b[0]);
+  (g.cal || []).forEach((c) => {
+    if (!(d.cal = d.cal || []).some((y) => y.id === c.id)) d.cal.push(c);
+  });
+  (g.exT || []).forEach((c) => (d.exT = d.exT || []).push(c));
+  Object.keys(g.qt || {}).forEach((k) => {
+    const a = (d.qt = d.qt || {})[k] = d.qt[k] || [0, 0];
+    a[0] += g.qt[k][0];
+    a[1] += g.qt[k][1];
+  });
+  Object.keys(g.konf || {}).forEach((k) => {
+    const a = (d.konf = d.konf || {})[k];
+    if (!a || a[1] < g.konf[k][1]) d.konf[k] = g.konf[k];
+  });
+  Object.keys(g.hr || {}).forEach((k) => {
+    const a = (d.hr = d.hr || {})[k] = d.hr[k] || [0, 0];
+    a[0] += g.hr[k][0];
+    a[1] += g.hr[k][1];
+  });
+  d.kc = Object.assign({}, g.kc, d.kc);
+  (g.hedef || []).forEach((h) => {
+    if (!(d.hedef = d.hedef || []).some((y) => y.k === h.k)) d.hedef.push(h);
+  });
+  (g.temalar || []).forEach((t) => {
+    if (!(d.temalar = d.temalar || []).some((y) => y.id === t.id) && d.temalar.length < 20) d.temalar.push(t);
+  });
+  if (g.evr) {
+    const e = Object.assign({}, g.evr, d.evr);
+    e.l = Math.max(+(g.evr.l || 0), +((d.evr || {}).l || 0)) || void 0;
+    ["renk", "ad"].forEach((k) => {
+      if (g.evr[k] || (d.evr || {})[k]) e[k] = Object.assign({}, g.evr[k], (d.evr || {})[k]);
+    });
+    d.evr = e;
+  }
+  if (g.dny && typeof g.dny === "object") {
+    if (typeof dnAyikla === "function") g.dny = dnAyikla(g.dny);
+    const a = d.dny = typeof dnAyikla === "function" ? dnAyikla(d.dny) : d.dny || {}, T = a.t = a.t || {};
+    Object.keys(g.dny.t || {}).forEach((k) => {
+      T[k] = Object.assign({}, g.dny.t[k], T[k]);
+    });
+    a.s = Object.assign({}, g.dny.s, a.s);
+    a.k = a.k || [];
+    (g.dny.k || []).forEach((r) => {
+      if (!a.k.some((y) => y.i === r.i) && a.k.length < 40) a.k.push(r);
+    });
+  }
+  Object.keys(g.yn || {}).forEach((k) => {
+    const a = (d.yn = d.yn || {})[k] = d.yn[k] || [0, 0, 0, 0, 0];
+    g.yn[k].forEach((n, i) => {
+      a[i] += n;
     });
   });
   if (d.test && g.test && typeof tsMerge === "function") tsMerge(d.test, g.test);

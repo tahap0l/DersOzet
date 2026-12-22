@@ -73,7 +73,7 @@ async function pushSheet(){
     const b = e.currentTarget; b.disabled = true; err.textContent = '';
     const at = $('#pu-d', box).checked ? $('#pu-t', box).value : null;
     DB.d.profile.remindAt = $('#pu-t', box).value;
-    try { await pushEnable(at, $('#pu-p', box).checked); closeSheet(); toast(at ? `Tamam, her gün ${at}'de hatırlatırım.` : 'Bildirimler açık.'); render(); }
+    try { await pushEnable(at, $('#pu-p', box).checked); closeSheet(); toast(at ? `Tamam, her gün ${ek(at, 'de')} hatırlatırım.` : 'Bildirimler açık.'); render(); }
     catch(x){ b.disabled = false; err.textContent = x && x.message === 'denied' ? 'İzin verilmedi. Tarayıcı sorunca "İzin ver"e bas.' : x && x.message === 'nosw' ? 'Uygulama hazır değil. Sayfayı yenileyip tekrar dene.' : 'Açılamadı. İnternet bağlantını kontrol et.'; }
   });
   const tb = $('#pu-test', box); if (tb) tb.addEventListener('click', async () => {

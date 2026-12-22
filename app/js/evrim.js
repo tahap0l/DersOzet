@@ -1,0 +1,207 @@
+/* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
+ *
+ * evrim.js: çalıştıkça büyüyen yol arkadaşı (#/kebelek).
+ *  - XP ayrı bir sayaç değildir: kayıtlı çalışmadan hesaplanır (odak süresi, soru, görev, deneme, kart, deney, seri).
+ *    Eski çalışmalar da sayılır, iki cihaz aynı sonucu bulur, tıklayarak XP toplanmaz.
+ *  - 100 seviye, altı evre. Evre değişince animasyonu kişi başlatır; çalışırken önüne pencere açılmaz.
+ *  - Gardırop: maskot, renk, kanat, şapka, gözlük, boyun, sırt, el ve profil çerçevesi. Çizimler canli.js'te.
+ * Seçimler DB.d.evr'de durur, hesapla eşitlenir.
+ */
+'use strict';
+
+/* ---------- XP ---------- */
+/* [stats.days alanı, ad, kural, günlük tavan (adet), birim başına XP] */
+const XP_KURAL = [
+  ['focus', 'Odak ve kronometre', 'Dakikası 1 XP', 600, 1, v => fmtMin(v)],
+  ['test', 'Çözülen soru', 'Sorusu 1 XP', 500, 1, v => v + ' soru'],
+  ['tasks', 'Biten görev', 'Görevi 15 XP', 15, 15, v => v + ' görev'],
+  ['kart', 'Ezber kartı', 'İki kartı 1 XP', 100, .5, v => v + ' kart'],
+  ['lab', 'Tamamlanan deney', 'Deneyi 10 XP', 6, 10, v => v + ' deney']
+];
+const XP_DENEME = 100, XP_SERI = 5; // günde en çok iki deneme; seri günü 5 XP'den başlar, beşinci günde 25'te durur
+const sevXp = n => 6 * (n - 1) * (n - 1);
+const sevBul = xp => Math.max(1, Math.min(100, Math.floor(Math.sqrt(Math.max(0, xp) / 6) + 1e-9) + 1));
+
+/* gün → { t: toplam, p: parçalar, a: adetler, seri } */
+function xpGunler(){
+  const S = DB.d.stats.days || {}, E = {}, out = {}, bugun = dayKey(); let onceki = '', seri = 0;
+  (DB.d.exams || []).forEach(x => { if (x && x.on) E[x.on] = (E[x.on] || 0) + 1; });
+  Array.from(new Set(Object.keys(S).concat(Object.keys(E)))).sort().forEach(k => {
+    if (k > bugun) return; const d = S[k] || {}, p = {}, a = {}; let t = 0;
+    XP_KURAL.forEach(([f, , , tv, c]) => { const v = Math.max(0, Math.min(tv, +d[f] || 0)), x = Math.floor(v * c); if (x){ p[f] = x; a[f] = v; t += x; } });
+    if (E[k]){ a.deneme = Math.min(2, E[k]); p.deneme = a.deneme * XP_DENEME; t += p.deneme; }
+    if (dayActive(k)){ seri = onceki && dayKey(addDays(fromKey(onceki), 1)) === k ? seri + 1 : 1; onceki = k; p.seri = Math.min(5, seri) * XP_SERI; a.seri = seri; t += p.seri; }
+    if (t) out[k] = { t, p, a };
+  });
+  return out;
+}
+let mkC = null;
+function mkSev(){
+  const n = Date.now(); if (mkC && mkC.d === DB.d && n - mkC.z < 1500) return mkC;
+  const g = xpGunler(); let xp = 0; Object.keys(g).forEach(k => { xp += g[k].t; });
+  const ogr = isTeacher(), lv = ogr ? 50 : sevBul(xp), bas = sevXp(lv), son = sevXp(lv + 1);
+  return mkC = { d: DB.d, z: n, g, xp, lv, ogr, ev: ogr ? 4 : cnEvre(lv), kal: lv >= 100 ? 0 : son - xp, oran: lv >= 100 ? 1 : Math.max(0, Math.min(1, (xp - bas) / (son - bas))) };
+}
+/* son iki haftanın günlük ortalaması (boş günler dahil) */
+function xpHiz(){ const g = mkSev().g, b = fromKey(dayKey()); let t = 0; for (let i = 1; i <= 14; i++){ const x = g[dayKey(addDays(b, -i))]; if (x) t += x.t; } return t / 14; }
+const gunTahmin = xp => { const h = xpHiz(); return h >= 5 ? Math.max(1, Math.ceil(xp / h)) : 0; };
+
+/* ---------- seçimler ---------- */
+const mkE = () => { const e = DB.d.evr; return e && typeof e === 'object' && !Array.isArray(e) ? e : (DB.d.evr = {}); };
+const mkUst = () => Math.max(mkSev().lv, +mkE().l || 0); // bir kez açılan kapanmaz
+const mkTur = () => { const t = mkE().tur; return CN_TUR[t] && CN_TUR[t].lv <= mkUst() ? t : 'kelebek'; };
+/* bugün evrim geçirdiyse ve daha izlenmediyse eski hâliyle görünür; ertesi gün kendiliğinden değişir */
+const mkBekler = () => { const E = mkE(), s = mkSev(); return !s.ogr && E.s > 0 && E.s < s.ev; };
+function mkForm(){ const E = mkE(), s = mkSev(); if (s.ogr) return CN_EVRE[E.evre] && E.evre <= 4 ? E.evre : 4; if (E.evre > 0 && E.evre < s.ev) return E.evre; return mkBekler() && E.bk === dayKey() ? E.s : 0; }
+const MK_MARKA = { tur: 'kelebek', renk: 'mor', goz: 'yuvarlak', lv: 40, evre: 4, ad: 'Kebelek' };
+function mkAd(){ try { if (!DB.d || !DB.d.onboarded) return 'Kebelek'; const t = mkTur(); return String((mkE().ad || {})[t] || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 16) || CN_TUR[t].ad; } catch(e){ return 'Kebelek'; } }
+/* cümle içinde ad: mAd() → Kebelek, mAd('e') → Kebelek'e */
+const mAd = hal => hal ? ek(mkAd(), hal) : mkAd();
+function mkGor(x){
+  const E = mkE(), s = mkSev(), ust = mkUst(), tur = mkTur(), T = CN_TUR[tur], R = T.r.find(r => r.id === (E.renk || {})[tur] && r.lv <= ust) || T.r[0], al = (L, v) => v && L[v] && L[v].lv <= ust ? v : '';
+  return Object.assign({ tur, renk: R.id, kanat: al(CN_KANAT, E.kanat), bas: al(CN_BAS, E.bas), goz: al(CN_GOZ, E.goz) || 'yuvarlak', boyun: al(CN_BOYUN, E.boyun), sirt: al(CN_SIRT, E.sirt), el: al(CN_EL, E.el), lv: s.lv, evre: tur === 'kelebek' ? mkForm() : 0, ad: mkAd() }, x || {});
+}
+const mkCer = () => { const c = mkE().cer; return CN_CERCEVE[c] && CN_CERCEVE[c].lv <= mkUst() ? c : ''; };
+/* sayfada kullanılmayan, tek başına duran çizim (paylaşım görseli) */
+const mkYalin = (g, mood, size) => cnSvg(g, mood, size).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + Math.round(size * 124 / 120) + '" stroke="#2A1D52" stroke-width="1.7" ').replace('>', '><style>.m-ns{stroke:none}</style>').replace(/var\(--[\w-]+,((?:[^()]|\([^()]*\))+)\)/g, '$1');
+
+/* kişinin baş harfi, seçtiği çerçeveyle */
+const avHarf = n => esc(String(n || '?').charAt(0).toLocaleUpperCase('tr'));
+const avBen = cls => `<span class="av-w${cls ? ' ' + cls : ''}"><span class="avatar${cls ? ' ' + cls : ''}">${avHarf(DB.d.profile.name)}</span>${cnCerceve(mkCer())}</span>`;
+
+/* ---------- seviye atlama ---------- */
+let mkZ = 0;
+function mkDegisti(){ mkC = null; clearTimeout(mkZ); mkZ = setTimeout(mkBak, 700); }
+const mkYeni = (a, b) => [CN_BAS, CN_BOYUN, CN_SIRT, CN_EL, CN_GOZ, CN_KANAT, CN_CERCEVE].reduce((l, L) => l.concat(Object.keys(L).filter(k => L[k].lv > a && L[k].lv <= b).map(k => L[k].ad)), Object.keys(CN_TUR).filter(k => CN_TUR[k].lv > a && CN_TUR[k].lv <= b).map(k => CN_TUR[k].tur + ' maskotu'));
+function mkBak(){
+  if (!DB.d || !DB.d.onboarded || (typeof Cloud !== 'undefined' && Cloud.booting) || isTeacher()) return;
+  mkC = null; const E = mkE(), s = mkSev();
+  if (!E.l){ E.l = s.lv; E.s = s.ev; if (s.lv > 1) E.ilk = 1; DB.save(); if (route.page === 'bugun') render(); return; }
+  if (s.lv <= E.l) return;
+  const eski = E.l, yeni = mkYeni(eski, s.lv); E.l = s.lv; const evrim = s.ev > (E.s || 1); if (evrim) E.bk = dayKey(); DB.save();
+  const bildir = n => { const t = $('#toast'); if (n < 5 && t && t.classList.contains('show')){ setTimeout(() => bildir(n + 1), 2200); return; }
+    if (evrim) toast(`${mkTur() === 'kelebek' ? mAd() : 'Kebelek'} evrim geçiriyor!`, { label: 'İzle', fn: mkIzle }); else toast(`${s.lv}. seviye!${yeni.length ? ' Açıldı: ' + yeni.slice(0, 2).join(', ') + (yeni.length > 2 ? '…' : '') : ''}`, { label: 'Bak', fn: () => go('#/kebelek') }); };
+  if (typeof checkBadges === 'function') checkBadges(); // rozet haberi önce çıksın
+  setTimeout(() => bildir(0), 450); if (route.page === 'bugun' || route.page === 'kebelek') render();
+}
+/* Bugün sayfasındaki balonda haber: { t: cümle, d: düğme } */
+function mkHaber(){
+  const E = mkE(), s = mkSev(); if (s.ogr || mkTur() !== 'kelebek') return null;
+  if (mkBekler()) return { t: 'Bende bir şeyler oluyor… Evrim geçirmek üzereyim!', d: '<button class="mc-btn ana" data-act="kb-izle">Evrimi izle</button>' };
+  if (E.ilk) return { t: `Artık çalıştıkça büyüyorum. Bugüne kadarki çalışman ${s.xp.toLocaleString('tr')} XP etti; ${s.lv}. seviyedeyiz, evremiz ${CN_EVRE[s.ev].ad.toLocaleLowerCase('tr')}.`, d: '<button class="mc-btn ana" data-act="kb-izle">Evrimi izle</button>' };
+  if (s.lv === 1) return { t: `Daha ${CN_EVRE[1].ad.toLocaleLowerCase('tr')}dayım. ${s.kal} dakika çalışırsan ilk seviyeyi atlarız.`, d: '' };
+  return null;
+}
+/* maskotun altındaki ince şerit */
+const mkSerit = () => { const s = mkSev(); return s.ogr ? '' : `<a class="mc-sv" href="#/kebelek" aria-label="${s.lv}. seviye. ${s.kal ? s.kal + ' XP sonra yeni seviye. ' : ''}Ayrıntıyı aç"><b>${s.lv}. seviye</b><i style="--p:${(s.oran * 100).toFixed(1)}%"></i></a>`; };
+
+/* ---------- evrim sahnesi ---------- */
+const evrYavas = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function evrSes(l){
+  if (DB.d.profile.sound === false) return;
+  try {
+    audioWake(); const t = audioCtx.currentTime;
+    l.forEach(([f, s, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(.0001, t + s); g.gain.exponentialRampToValueAtTime(.12, t + s + .02); g.gain.exponentialRampToValueAtTime(.0001, t + s + d); o.start(t + s); o.stop(t + s + d + .05); });
+  } catch(e){}
+}
+/* dizi: art arda gösterilecek evreler, son: bitince çağrılır */
+function evrimOyna(dizi, son){
+  const eskiO = $('.evr'); if (eskiO) eskiO.remove(); closeSheet(); const s = mkSev(), don = document.activeElement;
+  const g = e => mkGor({ tur: 'kelebek', renk: ((mkE().renk || {}).kelebek) || 'mor', kanat: '', evre: e === s.ev ? 0 : e, lv: s.lv }), w = Math.min(230, Math.round(innerWidth * .56)), hedef = dizi[dizi.length - 1], E = CN_EVRE[hedef];
+  const el = document.createElement('div'); el.className = 'evr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Evrim');
+  el.innerHTML = `<div class="evr-r" aria-hidden="true"></div><div class="evr-m"><div class="evr-a">${cnSvg(g(dizi[0]), 'ok', w)}</div><div class="evr-b">${cnSvg(g(dizi[1] || dizi[0]), 'happy', w)}</div></div><div class="evr-y" aria-live="polite"><p>Bir şeyler oluyor…</p></div><div class="evr-d"></div>`;
+  document.body.appendChild(el); document.body.classList.add('evr-ac'); const m = $('.evr-m', el), A = $('.evr-a', el), B = $('.evr-b', el); let bitti = false; const Z = new Set(), bekle = (f, t) => { const z = setTimeout(() => { Z.delete(z); f(); }, t); Z.add(z); };
+  const kapat = git => { Z.forEach(clearTimeout); el.remove(); document.body.classList.remove('evr-ac'); window.removeEventListener('keydown', tus, true); if (son) son(); if (git) go('#/kebelek'); else if (don && document.contains(don)) try { don.focus({ preventScroll: true }); } catch(e){} };
+  const final = () => {
+    if (bitti) return; bitti = true; Z.forEach(clearTimeout); Z.clear(); el.className = 'evr son'; m.className = 'evr-m'; A.hidden = true; B.hidden = false; B.innerHTML = cnSvg(g(hedef), 'happy', w);
+    if (!evrYavas()){ const p = document.createElement('div'); p.className = 'evr-p'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="--a:${(i * 13.85 + (i % 3) * 5).toFixed(0)}deg;--u:${110 + (i * 37) % 120}px;--g:${(i * 29) % 260}ms;--c:${['#FFD75E', '#C9B8FF', '#FF9EC0', '#8FD8FF'][i % 4]}"></i>`).join(''); m.appendChild(p); }
+    evrSes([[523, 0, .35], [659, .11, .35], [784, .22, .4], [1047, .34, .8]]);
+    const yeni = mkYeni(dizi.length > 2 ? 0 : CN_EVRE[dizi[0]].son, s.lv);
+    $('.evr-y', el).innerHTML = `<p class="evr-u">${s.lv}. seviye</p><h2>${esc(E.ad)}</h2><p>${esc(E.soz)}</p>${yeni.length ? `<p class="evr-n">${dizi.length > 2 ? `Çalışmanla ${yeni.length} yeni parça açıldı` : 'Açıldı: ' + esc(yeni.slice(0, 4).join(', '))}</p>` : ''}`;
+    $('.evr-d', el).innerHTML = '<button class="btn primary" data-k="1">Devam</button><button class="btn" data-k="2">Gardıroba bak</button>'; $('[data-k="1"]', el).focus({ preventScroll: true });
+  };
+  const adim = i => { // i: dizi[i] → dizi[i+1]
+    if (i >= dizi.length - 1){ final(); return; } const kisa = dizi.length > 2; A.innerHTML = cnSvg(g(dizi[i]), 'ok', w); B.innerHTML = cnSvg(g(dizi[i + 1]), 'happy', w); A.hidden = false; B.hidden = true; m.className = 'evr-m sars'; $('.evr-y', el).innerHTML = `<p>${kisa ? esc(CN_EVRE[dizi[i]].ad) : 'Bir şeyler oluyor…'}</p>`; evrSes([[196, 0, .5], [220, .35, .5]]);
+    bekle(() => { m.className = 'evr-m sars beyaz'; let ac = false; const D = kisa ? [120, 100, 80, 60] : [230, 210, 180, 150, 120, 95, 75, 60, 50, 45]; const cevir = k => { if (k >= D.length){ if (i + 1 >= dizi.length - 1) final(); else { A.hidden = true; B.hidden = false; m.className = 'evr-m zipla'; bekle(() => adim(i + 1), 520); } return; } ac = !ac; A.hidden = ac; B.hidden = !ac; evrSes([[260 + k * 45, 0, .07]]); bekle(() => cevir(k + 1), D[k]); }; cevir(0); }, kisa ? 650 : 1350);
+  };
+  const tus = e => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); if (bitti) kapat(); else final(); } else if (e.key === 'Tab'){ const l = $$('button', el); if (!l.length){ e.preventDefault(); return; } const i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); } };
+  window.addEventListener('keydown', tus, true); el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) kapat(b.dataset.k === '2'); else if (!bitti) final(); });
+  if (evrYavas() || dizi.length < 2) final(); else adim(0);
+}
+function mkIzle(){
+  const E = mkE(), s = mkSev(), ilk = !!E.ilk, bas = ilk ? 1 : Math.min(s.ev, E.s || 1), dizi = []; for (let i = bas; i <= s.ev; i++) dizi.push(i);
+  evrimOyna(dizi, () => { delete E.ilk; delete E.bk; E.s = s.ev; if (E.evre) E.evre = 0; DB.save(); render(); });
+}
+
+/* ---------- sayfa ---------- */
+const KB = { sek: 'tur', dene: null };
+const KB_SEK = [['tur', 'Maskot'], ['renk', 'Renk'], ['kanat', 'Kanat'], ['bas', 'Şapka'], ['goz', 'Gözlük'], ['boyun', 'Boyun'], ['sirt', 'Sırt'], ['el', 'Elinde'], ['cer', 'Çerçeve']];
+const KB_L = { kanat: CN_KANAT, bas: CN_BAS, goz: CN_GOZ, boyun: CN_BOYUN, sirt: CN_SIRT, el: CN_EL, cer: CN_CERCEVE };
+/* gardıroptaki parçalar: [id, ad, seviye, çizim, seçili mi] */
+function kbListe(sek){
+  const E = mkE(), g = mkGor(), kucuk = x => cnSvg(Object.assign({}, g, x), 'ok', 74), ev = g.tur === 'kelebek' && (g.evre || cnEvre(g.lv)) < 4 ? { evre: 4 } : {};
+  if (sek === 'tur') return Object.keys(CN_TUR).map(t => { const T = CN_TUR[t], r = T.r.find(q => q.id === (E.renk || {})[t]) || T.r[0]; return [t, T.tur, T.lv, cnSvg(Object.assign({}, g, { tur: t, renk: r.id, kanat: '', evre: t === 'kelebek' ? mkForm() : 0 }), 'ok', 74), g.tur === t]; });
+  if (sek === 'renk') return CN_TUR[g.tur].r.map(r => [r.id, r.ad, r.lv, kucuk({ renk: r.id }), g.renk === r.id]);
+  if (sek === 'cer') return Object.keys(CN_CERCEVE).map(k => [k === 'yok' ? '' : k, CN_CERCEVE[k].ad, CN_CERCEVE[k].lv, `<span class="av-w lg"><span class="avatar lg">${avHarf(DB.d.profile.name)}</span>${cnCerceve(k)}</span>`, mkCer() === (k === 'yok' ? '' : k)]);
+  const L = KB_L[sek], bos = sek === 'goz' ? [] : [['', sek === 'kanat' ? (g.tur === 'kelebek' ? 'Kendi kanadı' : 'Kanatsız') : 'Boş', 1, kucuk(Object.assign({ [sek]: '' }, sek === 'kanat' ? ev : {})), !g[sek]]];
+  return bos.concat(Object.keys(L).filter(k => !(sek === 'kanat' && k === 'klasik' && g.tur === 'kelebek' && mkSev().ev < 5)).map(k => [k, L[k].ad, L[k].lv, kucuk(Object.assign({ [sek]: k }, sek === 'kanat' ? ev : {})), g[sek] === k]));
+}
+const kbXp = () => { const x = mkSev().g[dayKey()]; return x || { t: 0, p: {}, a: {} }; };
+function kbSahne(){
+  const g = mkGor(), d = KB.dene, s = mkSev(), don = d ? Object.assign({}, g, d.s === 'tur' ? { tur: d.id, renk: '', evre: 0, kanat: '' } : d.s === 'cer' ? {} : { [d.s]: d.id }, d.s === 'kanat' && g.tur === 'kelebek' && s.ev < 4 ? { evre: 4 } : {}) : g;
+  return `<div class="kb-sahne${d ? ' dene' : ''}" data-e="${don.tur === 'kelebek' ? don.evre || cnEvre(don.lv) : 0}"><button class="kb-mas" data-act="kb-sev" aria-label="${esc(mkAd())}: sevmek için dokun">${cnSvg(don, d ? 'happy' : mascotMood(), d ? 156 : 190)}</button>${d && d.s === 'cer' ? `<span class="kb-cer">${`<span class="av-w lg"><span class="avatar lg">${avHarf(DB.d.profile.name)}</span>${cnCerceve(d.id)}</span>`}</span>` : ''}${d ? `<p class="kb-not"><strong>${esc(d.ad)}</strong> ${d.lv}. seviyede açılır${sevXp(d.lv) > s.xp ? `, ${(sevXp(d.lv) - s.xp).toLocaleString('tr')} XP kaldı` : ''}. <button class="link" data-act="kb-birak">Önizlemeyi kapat</button></p>` : ''}</div>`;
+}
+function kbSeviye(){
+  const s = mkSev(); if (s.ogr) return '<p class="hint kb-ogr">Hoca hesabında 50. seviyeye kadar bütün parçalar açıktır. Öğrencilerin kendi maskotlarını çalışarak büyütür.</p>';
+  const E = CN_EVRE[s.ev], N = CN_EVRE[s.ev + 1], kx = N ? sevXp(N.bas) - s.xp : 0, gn = N ? gunTahmin(kx) : 0, x = kbXp(), pr = Object.keys(x.p).map(k => { const r = XP_KURAL.find(q => q[0] === k); return `<li><span>${r ? esc(r[5](x.a[k])) : k === 'seri' ? `Seri, ${x.a.seri}. gün` : `${x.a.deneme} deneme`}</span><b>+${x.p[k]}</b></li>`; });
+  return `<div class="kb-sv"><p class="kb-s1"><strong>${s.lv}. seviye</strong><span>${esc(E.ad)}</span><b>${s.xp.toLocaleString('tr')} XP</b></p><div class="kb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.oran * 100)}" aria-label="Seviye ilerlemesi"><i style="width:${(s.oran * 100).toFixed(1)}%"></i></div>
+    <p class="hint">${s.kal ? `${s.lv + 1}. seviyeye ${s.kal.toLocaleString('tr')} XP kaldı.` : 'En yüksek seviyedesin.'}${N ? ` Sonraki evre ${esc(N.ad)}: ${N.bas}. seviye${gn ? `, bu hızla yaklaşık ${gn} gün` : ''}.` : ''}</p>
+    <div class="kb-bg"><p><strong>Bugün</strong><b>+${x.t} XP</b></p>${pr.length ? `<ul>${pr.join('')}</ul>` : '<p class="hint">Henüz XP yok. Bir görev bitir, soru çöz ya da sayacı başlat.</p>'}</div></div>`;
+}
+function kebelekView(){
+  if (KB.sek !== 'tur' && !KB_SEK.some(x => x[0] === KB.sek)) KB.sek = 'tur';
+  const s = mkSev(), E = mkE(), g = mkGor(), ust = mkUst(), L = kbListe(KB.sek), bekler = mkBekler() || (E.ilk && !s.ogr), ac = L.filter(x => x[2] <= ust).length, sr = L.filter(x => x[2] > ust).sort((a, b) => a[2] - b[2])[0], simdi = g.tur === 'kelebek' ? g.evre || cnEvre(g.lv) : 0;
+  const b = fromKey(dayKey()), gx = Array.from({ length: 14 }, (_, i) => { const d = addDays(b, i - 13), k = dayKey(d), v = s.g[k] ? s.g[k].t : 0; return { ad: String(d.getDate()), v, on: i === 13, tip: `${v} XP|${fmtDay(d)} ${DAYS[(d.getDay() + 6) % 7]}` }; });
+  return `<header class="page-head"><h1>${esc(mkAd())}</h1><button class="btn sm" data-act="kb-ad">${I.pen}Adını değiştir</button></header>
+  <div class="kb"><div class="kb-sol">${kbSahne()}${kbSeviye()}</div>
+  <div class="kb-sag">
+    <section class="block"><div class="block-head"><h2>Gardırop</h2><button class="link" data-act="kb-zar">Karıştır</button></div>
+      <div class="kb-sek" role="tablist" aria-label="Gardırop">${KB_SEK.map(([k, n]) => `<button class="fchip${KB.sek === k ? ' on' : ''}" role="tab" aria-selected="${KB.sek === k}" data-act="kb-sek" data-k="${k}">${n}</button>`).join('')}</div>
+      <p class="hint">${ac}/${L.length} açık${sr ? `. Sıradaki: ${esc(sr[1])}, ${sr[2]}. seviye` : ''}.${KB.sek === 'kanat' && g.tur === 'kelebek' && simdi < 4 ? ' Kanatlar kebelek olunca görünür.' : ''}${KB.sek === 'cer' ? ' Çerçeven profilinde ve adının yanında görünür.' : ''}</p>
+      <div class="kb-g">${L.map(([id, ad, lv, c, on]) => { const k = lv > ust; return `<button class="kb-o${on ? ' on' : ''}${k ? ' kilit' : ''}" data-act="kb-giy" data-s="${KB.sek}" data-id="${id}" data-lv="${lv}" data-ad="${esc(ad)}" aria-pressed="${on}"${k ? ` aria-label="${esc(ad)}, ${lv}. seviyede açılır, önizle"` : ''}><span class="kb-r">${c}</span><strong>${esc(ad)}</strong>${k ? `<span class="kb-k">${lv}. seviye</span>` : ''}</button>`; }).join('')}</div>
+    </section>
+    <section class="block"><div class="block-head"><h2>Kebelek'in evrimi</h2>${bekler ? '<button class="btn sm primary" data-act="kb-izle">Evrimi izle</button>' : ''}</div>
+      <ol class="kb-ev">${CN_EVRE.slice(1).map((e, i) => { const n = i + 1, vr = s.ogr ? n <= 4 : n <= s.ev, on = simdi === n; return `<li><button class="kb-o${on ? ' on' : ''}${vr ? '' : ' golge'}" data-act="kb-evre" data-n="${n}" aria-pressed="${on}"${vr ? '' : ` aria-label="${esc(e.ad)}, ${e.bas}. seviyede"`}><span class="kb-r">${cnSvg({ tur: 'kelebek', renk: (E.renk || {}).kelebek, goz: g.goz, evre: n, lv: 1, ad: e.ad }, 'ok', 74)}</span><strong>${esc(e.ad)}</strong><span class="kb-k">${e.bas}–${e.son}</span></button></li>`; }).join('')}</ol>
+      <p class="hint">${s.ogr ? 'Göstermek istediğin evreye dokun.' : s.ev > 1 ? 'Geçtiğin bir evreye dokunursan o hâliyle görünür.' : 'Çalıştıkça sıradaki evreler açılır.'}</p></section>
+  </div></div>
+  ${s.ogr ? '' : `<section class="block"><div class="block-head"><h2>Son 14 gün</h2><span class="hint">günlük XP</span></div>${grSutun(gx, { ad: 'Son 14 günün XP toplamları', boy: 120, bas: ['Gün', 'XP'], y: v => v % 1 ? '' : v.toLocaleString('tr') })}
+    <details class="kb-kural"><summary>XP nasıl kazanılır?</summary><ul>${XP_KURAL.map(r => `<li><strong>${r[1]}</strong><span>${r[2]}, günde en çok ${Math.floor(r[3] * r[4])}</span></li>`).join('')}<li><strong>Deneme sonucu</strong><span>Denemesi ${XP_DENEME} XP, günde en çok ${2 * XP_DENEME}</span></li><li><strong>Seri</strong><span>Üst üste çalıştığın her gün 5, 10, 15, 20, sonra hep 25 XP</span></li></ul><p class="hint">XP ayrı bir sayaç değil, kayıtlı çalışmandan hesaplanır. Bir görevi geri açarsan XP'si de geri alınır.</p></details>
+    <div class="row"><button class="btn" data-act="kb-paylas">${I.share}Maskotunu paylaş</button></div></section>`}`;
+}
+VIEWS.kebelek = kebelekView;
+function kbCiz(sec){ const y = scrollY, sk = $('.kb-sek'), x = sk ? sk.scrollLeft : 0; render(); const s2 = $('.kb-sek'); if (s2) s2.scrollLeft = x; window.scrollTo(0, y); const e = sec && $(sec); if (e) e.focus({ preventScroll: true }); }
+
+/* ---------- paylaşım görseli ---------- */
+async function kbGorsel(){
+  await document.fonts.ready; const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), P = paletteOf(DB.d.profile.palette), s = mkSev(), G = mkGor(), T = G.tur === 'kelebek' ? CN_EVRE[G.evre || cnEvre(G.lv)].ad : CN_TUR[G.tur].tur, cs = getComputedStyle(document.documentElement), F = cs.getPropertyValue('--font').trim() || 'Nunito, sans-serif', B = cs.getPropertyValue('--font-h').trim() || F, r = P.sw[0];
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, r); bg.addColorStop(1, '#1D1436'); g.fillStyle = bg; g.fillRect(0, 0, W, H); const h = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 470); h.addColorStop(0, 'rgba(255,255,255,.95)'); h.addColorStop(.62, 'rgba(255,255,255,.72)'); h.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = h; g.fillRect(0, 0, W, 1080);
+  await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, W / 2 - 290, 260, 580, 600); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mkYalin(G, 'happy', 580)); });
+  const yaz = (t, y, f, o) => { g.font = f; g.globalAlpha = o || 1; g.fillText(t, W / 2, y); g.globalAlpha = 1; }; g.fillStyle = '#fff'; g.textAlign = 'center';
+  yaz(mkAd(), 170, '800 92px ' + B); yaz(s.ogr ? T : `${s.lv}. seviye · ${T}`, 1000, '800 64px ' + B); if (!s.ogr) yaz(`${s.xp.toLocaleString('tr')} XP, hepsi çalışarak`, 1074, '700 40px ' + F, .85); yaz('Ders Özetim', 1230, '800 44px ' + B); yaz(SHARE_URL.replace(/^https?:\/\/|\/app\/.*$/g, '') + ' · ücretsiz', 1286, '700 34px ' + F, .75); return c;
+}
+
+/* ---------- eylemler ---------- */
+Object.assign(ACT, {
+  'kb-sek': el => { KB.sek = el.dataset.k; KB.dene = null; kbCiz(`[data-act="kb-sek"][data-k="${KB.sek}"]`); },
+  'kb-giy': el => {
+    const { s, id, lv, ad } = el.dataset, E = mkE(), sec = `[data-act="kb-giy"][data-s="${s}"][data-id="${id}"]`; if (Number(lv) > mkUst()){ KB.dene = KB.dene && KB.dene.id === id && KB.dene.s === s ? null : { s, id, lv: Number(lv), ad }; kbCiz(sec); const h = $('.kb-sahne'); if (h && KB.dene){ const r = h.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) h.scrollIntoView({ block: 'center', behavior: evrYavas() ? 'auto' : 'smooth' }); } return; }
+    KB.dene = null; if (s === 'tur'){ E.tur = id; E.kanat = ''; } else if (s === 'renk'){ E.renk = E.renk || {}; E.renk[mkTur()] = id; } else E[s] = id; DB.save(); if (typeof GZ !== 'undefined') GZ.yuz = ''; kbCiz(sec);
+  },
+  'kb-birak': () => { KB.dene = null; kbCiz('.kb-mas'); },
+  'kb-evre': el => { const n = Number(el.dataset.n), s = mkSev(), E = mkE(), e = CN_EVRE[n]; if (n > (s.ogr ? 4 : s.ev)){ toast(`${e.ad} ${e.bas}. seviyede. ${(sevXp(e.bas) - s.xp).toLocaleString('tr')} XP kaldı.`); return; } if (mkBekler() && n === s.ev){ mkIzle(); return; } E.tur = 'kelebek'; E.evre = n === s.ev ? 0 : n; DB.save(); if (typeof GZ !== 'undefined') GZ.yuz = ''; KB.dene = null; kbCiz(`[data-act="kb-evre"][data-n="${n}"]`); },
+  'kb-izle': () => mkIzle(),
+  'kb-zar': () => { const E = mkE(), u = mkUst(), s = a => a[Math.floor(Math.random() * a.length)], al = (L, bos) => { const l = Object.keys(L).filter(k => L[k].lv <= u); return Math.random() < bos || !l.length ? '' : s(l); }, t = mkTur(); E.renk = Object.assign({}, E.renk, { [t]: s(CN_TUR[t].r.filter(r => r.lv <= u)).id }); E.bas = al(CN_BAS, .15); E.goz = al(CN_GOZ, 0); E.boyun = al(CN_BOYUN, .3); E.sirt = al(CN_SIRT, .5); E.el = al(CN_EL, .4); E.kanat = t === 'kelebek' && mkSev().ev < 4 ? '' : al(CN_KANAT, .5); DB.save(); if (typeof GZ !== 'undefined') GZ.yuz = ''; KB.dene = null; kbCiz('[data-act="kb-zar"]'); },
+  'kb-ad': () => { const t = mkTur(), box = openSheet('Adını değiştir', `<form id="kb-af"><label class="fld"><span>Yeni adı</span><input class="input" id="kb-ai" maxlength="16" value="${esc(mkAd())}" autocomplete="off" autofocus></label><p class="hint">Boş bırakırsan ${esc(CN_TUR[t].ad)} olur. Uygulama ondan artık bu adla söz eder.</p><div class="row"><button class="btn primary">Kaydet</button></div></form>`); $('#kb-af', box).addEventListener('submit', e => { e.preventDefault(); const v = $('#kb-ai', box).value.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16), E = mkE(); E.ad = E.ad || {}; if (v && v !== CN_TUR[t].ad) E.ad[t] = v; else delete E.ad[t]; DB.save(); closeSheet(); render(); }); },
+  'kb-sev': el => { if (typeof GZ !== 'undefined' && GZ.dok) void 0; el.classList.remove('zip'); void el.offsetWidth; el.classList.add('zip'); if (evrYavas()) return; for (let i = 0; i < 6; i++){ const k = document.createElement('i'); k.className = 'gz-k'; k.textContent = '♥'; k.style.setProperty('--a', (i * 24 - 60) + 'deg'); k.style.setProperty('--g', i * 45 + 'ms'); el.appendChild(k); setTimeout(() => k.remove(), 1500); } },
+  'kb-paylas': () => shareSheet({ t: 'Maskotunu paylaş', a: 'Arkadaşlarına gönderebileceğin bir görsel hazırladım.', ciz: kbGorsel, ad: 'ders-ozetim-maskotum.png', yazi: `${mkAd()} ${mkSev().lv}. seviyede · Ders Özetim` })
+});

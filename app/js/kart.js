@@ -62,7 +62,7 @@ function ktAnswer(ok){
     s.p[c.id] = [0, t + 1];
     if (!c.missed){ c.missed = true; KT.q.push(c); }   // oturumun sonunda bir kez daha sor
   }
-  KT.done++; KT.i++; KT.show = false;
+  KT.done++; KT.i++; KT.show = false; bump(dayKey(), 'kart', 1);
   DB.save();
   if (KT.i >= KT.q.length && typeof celebrate === 'function') celebrate();
   render();

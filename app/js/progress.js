@@ -1,7 +1,9 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
  * progress.js: İlerleme sayfası.
- *  - Denemeler: TYT/AYT/YDT netleri ders ders girilir; gelişim grafiği ve "netin düşüyor" uyarısı.
+ *  - Analiz: haftalık değerlendirme, yıllık takvim, verimli saat, konu haritası, yanlış nedenleri, soru süresi (koc.js, analiz.js).
+ *  - Hedef: seçilen bölüm ve gereken netler (hedef.js), puan hesabı (puan.js).
+ *  - Denemeler: TYT/AYT/YDT netleri ders ders girilir ya da sonuç belgesinden okunur (belge.js); gelişim grafiği ve "netin düşüyor" uyarısı.
  *  - Konular: müfredattaki konular (mufredat.js); programdaki görev bitince konu kendiliğinden işaretlenir.
  *  - Sıralama: aynı sınıftaki ve aynı arkadaş odasındaki öğrencilerle haftalık odak sıralaması.
  *  - Paylaşım kartı: haftanın özeti Instagram hikâyesi boyutunda görsel olur.
@@ -28,34 +30,54 @@ const EXAM_DEF = {
   YDT: [['İngilizce', 80]]
 };
 const SET_NAME = { TYT: 'TYT', 'AYT-SAY': 'AYT Sayısal', 'AYT-EA': 'AYT Eşit ağırlık', 'AYT-SOZ': 'AYT Sözel', YDT: 'YDT İngilizce' };
+/* çoğu sonuç belgesinde Sosyal ve Fen toplu yazılır: istenirse grup olarak girilir (net grup adıyla saklanır) */
+const EXAM_GRUP = {
+  TYT: { 'Sosyal Bilimler': ['Tarih', 'Coğrafya', 'Felsefe', 'Din Kültürü'], 'Fen Bilimleri': ['Fizik', 'Kimya', 'Biyoloji'] },
+  'AYT-SAY': { 'Fen Bilimleri': ['Fizik', 'Kimya', 'Biyoloji'] },
+  'AYT-EA': { 'Edebiyat ve Sosyal 1': ['Edebiyat', 'Tarih', 'Coğrafya'] },
+  'AYT-SOZ': { 'Edebiyat ve Sosyal 1': ['Edebiyat', 'Tarih', 'Coğrafya'], 'Sosyal 2': ['Tarih-2', 'Coğrafya-2', 'Felsefe', 'Din Kültürü'] }
+};
+/* denemenin satırları [ad, soru]: toplu olan grupların dersleri yerine grubun kendisi */
+function exSatir(set, toplu){
+  const G = EXAM_GRUP[set] || {}, out = []; EXAM_DEF[set].forEach(([s, n]) => { const g = Object.keys(G).find(k => toplu(k) && G[k].includes(s)), o = g && out.find(y => y[0] === g); if (o) o[1] += n; else out.push([g || s, n]); }); return out;
+}
+const exSat = e => exSatir(e.set, k => !!e.nets[k]);
 const kindOf = set => set.split('-')[0];
 const defaultAyt = () => ({ SAY: 'AYT-SAY', EA: 'AYT-EA', SOZ: 'AYT-SOZ' })[DB.d.profile.track] || 'AYT-SAY';
 const myExams = () => (DB.d.exams || []).slice().sort((a, b) => b.on.localeCompare(a.on) || String(b.at || 0).localeCompare(String(a.at || 0)));
 const examsOf = set => myExams().filter(e => e.set === set);
 const netOf = (d, y) => Math.max(-99, (Number(d) || 0) - (Number(y) || 0) / 4);
 
-function examSheet(ex){
-  const isNew = !ex;
+/* ex: düzenlenecek deneme ya da (o.yeni) belgeden okunan taslak. o.not: üstteki açıklama, o.bak: { ders: 'ok' | 'bak' } okuma güveni */
+function examSheet(ex, o){
+  o = o || {}; const isNew = !ex || !!o.yeni;
   ex = ex || { id: newId(), on: dayKey(), set: 'TYT', name: '', nets: {} };
-  let set = ex.set;
-  const rows = () => EXAM_DEF[set].map(([s, n]) => { const v = ex.set === set ? (ex.nets[s] || {}) : {};
-    return `<tr><th scope="row"><span class="dot" style="--c:${subjColor(s.replace(/-2$/, ''))}"></span>${esc(s)}<span class="hint"> ${n}</span></th>
+  let set = ex.set; const toplu = {}; Object.keys(EXAM_GRUP[set] || {}).forEach(g => { if (ex.nets[g]) toplu[g] = 1; });
+  const tablo = () => rows() + Object.keys(EXAM_GRUP[set] || {}).map(g => `<tr class="ex-gr"><td colspan="4"><button type="button" class="link sm" data-grup="${esc(g)}" aria-pressed="${!!toplu[g]}">${toplu[g] ? esc(g) + ' derslerini ayrı ayrı yaz' : esc(ek(g, 'i', 0)) + ' tek satırda yaz'}</button></td></tr>`).join('');
+  const rows = () => exSatir(set, k => toplu[k]).map(([s, n]) => { const v = ex.set === set ? (ex.nets[s] || {}) : {}, bk = ex.set === set && o.bak && o.bak[s];
+    return `<tr${bk ? ` class="ex-${bk}"` : ''}><th scope="row"><span class="dot" style="--c:${subjColor(s.replace(/-2$/, ''))}"></span>${esc(s)}<span class="hint"> ${n}</span>${bk === 'bak' ? '<span class="ex-bk">kontrol et</span>' : ''}</th>
       <td><input class="input sm" type="number" inputmode="numeric" min="0" max="${n}" data-s="${esc(s)}" data-k="d" value="${v.d != null ? v.d : ''}" aria-label="${esc(s)} doğru"></td>
       <td><input class="input sm" type="number" inputmode="numeric" min="0" max="${n}" data-s="${esc(s)}" data-k="y" value="${v.y != null ? v.y : ''}" aria-label="${esc(s)} yanlış"></td>
       <td class="ex-net" data-n="${esc(s)}">${v.d != null ? fmtNet(netOf(v.d, v.y)) : ''}</td></tr>`; }).join('');
-  const box = openSheet(isNew ? 'Deneme ekle' : 'Denemeyi düzenle', `
+  const box = openSheet(o.yeni ? 'Belgeden okunan sonuç' : isNew ? 'Deneme ekle' : 'Denemeyi düzenle', `
+    ${o.not || (isNew && ENV !== 'artifact' ? `<button class="focus-cta sade ex-bel" data-act="ex-belge"><span class="fc-ic">${I.camera}</span><span><strong>Sonuç belgesinden doldur</strong><span>Fotoğraf ya da PDF; sayıları ben okurum</span></span><span class="fc-go">${I.next}</span></button>` : '')}
     <div class="seg small" role="tablist" aria-label="Sınav">${['TYT', 'AYT', 'YDT'].map(k => `<button class="seg-b${kindOf(set) === k ? ' on' : ''}" data-k="${k}" role="tab">${k}</button>`).join('')}</div>
     <div id="ex-ayt"${kindOf(set) === 'AYT' ? '' : ' hidden'}><label class="f-h" for="ex-set">Alan</label><select id="ex-set">${['AYT-SAY', 'AYT-EA', 'AYT-SOZ'].map(k => `<option value="${k}"${set === k ? ' selected' : ''}>${SET_NAME[k]}</option>`).join('')}</select></div>
     <div class="two"><div><label class="f-h" for="ex-on">Tarih</label><input id="ex-on" class="input" type="date" value="${ex.on}" max="${dayKey()}"></div>
       <div><label class="f-h" for="ex-n">Adı <span class="f-opt">isteğe bağlı</span></label><input id="ex-n" class="input" maxlength="80" value="${esc(ex.name || '')}" placeholder="Örn. Dershane TYT-4"></div></div>
-    <div class="ex-tbl-w"><table class="ex-tbl"><thead><tr><th>Ders</th><th>Doğru</th><th>Yanlış</th><th>Net</th></tr></thead><tbody id="ex-rows">${rows()}</tbody>
+    <div class="ex-tbl-w"><table class="ex-tbl"><thead><tr><th>Ders</th><th>Doğru</th><th>Yanlış</th><th>Net</th></tr></thead><tbody id="ex-rows">${tablo()}</tbody>
       <tfoot><tr><th>Toplam</th><td></td><td></td><td id="ex-tot"></td></tr></tfoot></table></div>
     <p class="hint">Net = doğru − yanlış ÷ 4. Boş bıraktığın dersler hesaba katılmaz.</p>
     <p class="err" id="ex-e" role="alert"></p>
     <div class="row"><button class="btn primary" id="ex-go">Kaydet</button>${isNew ? '' : '<button class="btn danger" id="ex-del">Sil</button>'}</div>`);
-  const tot = () => { let t = 0; $$('#ex-rows tr', box).forEach(tr => { const d = $('[data-k=d]', tr).value, y = $('[data-k=y]', tr).value, cell = $('.ex-net', tr);
+  const tot = () => { let t = 0; $$('#ex-rows tr', box).forEach(tr => { if (!$('[data-k=d]', tr)) return; const d = $('[data-k=d]', tr).value, y = $('[data-k=y]', tr).value, cell = $('.ex-net', tr);
     if (d === '' && y === ''){ cell.textContent = ''; return; } const n = netOf(d, y); t += n; cell.textContent = fmtNet(n); }); $('#ex-tot', box).textContent = fmtNet(t); };
-  const swap = s => { set = s; $('#ex-rows', box).innerHTML = rows(); $('#ex-ayt', box).hidden = kindOf(set) !== 'AYT'; tot(); };
+  const swap = s => { if (s !== set) Object.keys(toplu).forEach(k => delete toplu[k]); set = s; $('#ex-rows', box).innerHTML = tablo(); $('#ex-ayt', box).hidden = kindOf(set) !== 'AYT'; tot(); };
+  box.addEventListener('click', e => { // toplu ↔ ders ders: yazılmış öbür satırlar korunur
+    const g = e.target.closest('[data-grup]'); if (!g) return; const y = {}; $$('#ex-rows [data-s]', box).forEach(i => { if (i.value !== '') (y[i.dataset.s] = y[i.dataset.s] || {})[i.dataset.k] = i.value; });
+    const k = g.dataset.grup, D = EXAM_GRUP[set][k], ac = !toplu[k]; if (ac){ toplu[k] = 1; const t = { d: 0, y: 0 }; let v = 0; D.forEach(s => { if (y[s]){ v = 1; t.d += Number(y[s].d) || 0; t.y += Number(y[s].y) || 0; } }); if (v) y[k] = t; } else delete toplu[k];
+    $('#ex-rows', box).innerHTML = tablo(); $$('#ex-rows [data-s]', box).forEach(i => { i.value = y[i.dataset.s] && y[i.dataset.s][i.dataset.k] != null ? y[i.dataset.s][i.dataset.k] : ''; }); tot();
+  });
   box.addEventListener('click', e => { const b = e.target.closest('.seg-b[data-k]'); if (!b) return; $$('.seg-b[data-k]', box).forEach(x => x.classList.toggle('on', x === b)); swap(b.dataset.k === 'AYT' ? $('#ex-set', box).value || defaultAyt() : b.dataset.k); });
   $('#ex-set', box).addEventListener('change', e => swap(e.target.value));
   box.addEventListener('input', e => { if (e.target.matches('[data-k]')) tot(); });
@@ -63,7 +85,7 @@ function examSheet(ex){
   tot();
   $('#ex-go', box).addEventListener('click', () => {
     const err = $('#ex-e', box), nets = {}; let total = 0, any = false;
-    for (const [s, n] of EXAM_DEF[set]){
+    for (const [s, n] of exSatir(set, k => toplu[k])){
       const d = $(`[data-s="${s}"][data-k=d]`, box).value, y = $(`[data-s="${s}"][data-k=y]`, box).value;
       if (d === '' && y === '') continue;
       const dn = Math.max(0, Math.round(Number(d) || 0)), yn = Math.max(0, Math.round(Number(y) || 0));
@@ -72,9 +94,10 @@ function examSheet(ex){
     }
     if (!any){ err.textContent = 'En az bir dersin doğru ve yanlışını yaz.'; return; }
     const on = $('#ex-on', box).value || dayKey();
+    if (ex.yn) Object.keys(ex.yn).forEach(s => { if (!nets[s] || ex.set !== set || ex.yn[s].reduce((a, b) => a + b, 0) > nets[s].y) delete ex.yn[s]; }); // yanlış sayısı değiştiyse nedenleri yeniden sorulur
     Object.assign(ex, { set, on, name: $('#ex-n', box).value.trim().slice(0, 80), nets, total: Math.round(total * 100) / 100, at: ex.at || Date.now() });
     DB.d.exams = (DB.d.exams || []).filter(x => x.id !== ex.id).concat([ex]);
-    DB.save(); exPush(ex); closeSheet(); ui.prog = 'deneme'; render();
+    DB.save(); exPush(ex); closeSheet(); ui.prog = 'deneme'; render(); if (o.sonra) o.sonra(); // belgede ikinci sınav da varsa sırası gelir
     const prev = examsOf(set).filter(x => x.id !== ex.id && x.on <= ex.on)[0];
     toast(prev ? `${SET_NAME[set]} netin ${fmtNet(ex.total)}. Öncekine göre ${ex.total >= prev.total ? '+' : ''}${fmtNet(ex.total - prev.total)}.` : `${SET_NAME[set]} netin ${fmtNet(ex.total)}. Kaydedildi.`);
   });
@@ -96,27 +119,25 @@ async function exSyncAll(){
   try { await Cloud.sb.from('exams').upsert(DB.d.exams.map(ex => ({ id: ex.id, user_id: Cloud.uid, taken_on: ex.on, kind: kindOf(ex.set), name: ex.name || '', nets: Object.assign({ _set: ex.set }, ex.nets), total: ex.total }))); } catch(e){ exSynced = false; }
 }
 
-/* küçük çizgi grafik: denemelerin toplam neti */
-function lineChart(list, max){
-  const pts = list.slice(0, 10).reverse(); if (pts.length < 2) return '';
-  const W = 320, H = 120, P = 14, vals = pts.map(e => e.total);
-  const lo = Math.max(0, Math.floor(Math.min.apply(null, vals) - 3)), hi = Math.min(max, Math.ceil(Math.max.apply(null, vals) + 3));
-  const x = i => P + i * (W - 2 * P) / (pts.length - 1), y = v => H - P - (v - lo) / Math.max(1, hi - lo) * (H - 2 * P);
-  const d = pts.map((e, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(e.total).toFixed(1)).join(' ');
-  return `<svg class="lchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Son ${pts.length} denemenin toplam neti">
-    <path d="${d}" class="lc-l"/>${pts.map((e, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(e.total).toFixed(1)}" r="4" class="lc-p"><title>${trDate(e.on)}: ${fmtNet(e.total)} net</title></circle>`).join('')}
-</svg>`;
+/* denemelerin toplam neti; hedef seçiliyse gereken net kesikli çizgi */
+function lineChart(list, set, kucuk){
+  const l = list.slice(0, 10).reverse(), h = typeof hdGerek === 'function' ? hdGerek(set) : 0; if (l.length < 2) return '';
+  return grCizgi(l.map(e => ({ ad: trDate(e.on), v: e.total, tip: fmtNet(e.total) + ' net|' + trDate(e.on) + (e.name ? ', ' + e.name.replace(/\|/g, ' ') : '') })), { ad: SET_NAME[set] + ' denemelerinin toplam neti', ref: h ? { v: h, ad: 'Hedef ' + fmtNet(h) } : null, bas: ['Deneme', 'Toplam net'], yaz: v => fmtNet(v), boy: kucuk ? 84 : 120, tablo: !kucuk });
 }
 /* ders ders son üç deneme: sürekli düşen ya da yükselen dersleri bul */
 function examTrends(set){
   const l = examsOf(set).slice(0, 3); if (l.length < 3) return [];
   const out = [];
-  EXAM_DEF[set].forEach(([s]) => {
+  exSat(l[0]).forEach(([s]) => {
     const v = l.map(e => e.nets[s] && e.nets[s].n); if (v.some(x => x == null)) return;
     if (v[0] < v[1] && v[1] < v[2]) out.push({ s, down: true, diff: v[0] - v[2] });
     else if (v[0] > v[1] && v[1] > v[2]) out.push({ s, down: false, diff: v[0] - v[2] });
   });
   return out.sort((a, b) => a.diff - b.diff);
+}
+function exGidis(tr){
+  const as = tr.filter(t => t.down), yu = tr.filter(t => !t.down).sort((a, b) => b.diff - a.diff), yaz = l => joinTr(l.map(t => `<strong>${esc(t.s)}</strong> (${t.diff > 0 ? '+' : ''}${fmtNet(t.diff)})`));
+  return (as.length ? `<p class="ex-warn down">${yaz(as)} netin son 3 denemedir düşüyor. Bu hafta programına ${as.length > 1 ? 'bu derslerden birer' : 'bu dersten bir'} tekrar koy.</p>` : '') + (yu.length ? `<p class="ex-warn up">${yaz(yu.slice(0, 4))} netin son 3 denemedir yükseliyor${yu.length > 4 ? `; ${yu.length - 4} derste daha artış var` : ''}. Böyle devam.</p>` : '');
 }
 function examBlock(set){
   const list = examsOf(set); if (!list.length) return '';
@@ -125,15 +146,16 @@ function examBlock(set){
   return `<section class="block ex-block">
     <div class="block-head"><h2>${SET_NAME[set]}</h2><span class="hint">${list.length} deneme</span></div>
     <div class="ex-big"><p><strong>${fmtNet(last.total)}</strong> net<span class="hint"> / ${max}</span></p>${prev ? `<span class="delta ${last.total >= prev.total ? 'up' : 'down'}">${last.total >= prev.total ? '+' : ''}${fmtNet(last.total - prev.total)}</span>` : ''}<span class="hint">${trDate(last.on)}${last.name ? ' · ' + esc(last.name) : ''}</span></div>
-    ${lineChart(list, max)}
-    ${tr.map(t => `<p class="ex-warn ${t.down ? 'down' : 'up'}">${t.down ? `<strong>${esc(t.s)}</strong> netin son 3 denemedir düşüyor (${fmtNet(t.diff)}). Bu hafta programına bu dersten bir tekrar koy.` : `<strong>${esc(t.s)}</strong> netin son 3 denemedir yükseliyor (+${fmtNet(t.diff)}). Böyle devam.`}</p>`).join('')}
-    <div class="ex-subj">${EXAM_DEF[set].filter(([s]) => last.nets[s]).map(([s, n]) => { const v = last.nets[s].n, p = prev && prev.nets[s] ? prev.nets[s].n : null;
+    ${lineChart(list, set)}
+    ${exGidis(tr)}
+    <div class="ex-subj">${exSat(last).filter(([s]) => last.nets[s]).map(([s, n]) => { const v = last.nets[s].n, p = prev && prev.nets[s] ? prev.nets[s].n : null;
       return `<div class="es-r"><span class="es-s"><span class="dot" style="--c:${subjColor(s.replace(/-2$/, ''))}"></span>${esc(s)}</span><span class="minibar" aria-hidden="true"><span style="width:${Math.max(0, Math.round(v / n * 100))}%"></span></span><span class="es-n">${fmtNet(v)}<span class="hint">/${n}</span></span>${p != null ? `<span class="delta sm ${v >= p ? 'up' : 'down'}">${v >= p ? '+' : ''}${fmtNet(v - p)}</span>` : '<span></span>'}</div>`; }).join('')}</div>
+    ${typeof ynSerit === 'function' ? ynSerit(last) : ''}
   </section>`;
 }
 function examsTab(){
   const all = myExams(), sets = Object.keys(EXAM_DEF).filter(s => examsOf(s).length);
-  return `<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button></div>
+  return `<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button>${ENV === 'artifact' ? '' : `<button class="btn" data-act="ex-belge">${I.camera}Belgeden aktar</button>`}</div>
   ${all.length ? sets.map(examBlock).join('') + `<section class="block"><div class="block-head"><h2>Bütün denemeler</h2></div>
     <ul class="plist">${all.map(e => `<li><button class="ex-row" data-act="ex-edit" data-id="${e.id}"><span><strong>${SET_NAME[e.set]}${e.name ? ' · ' + esc(e.name) : ''}</strong><span class="hint">${trDate(e.on)}</span></span><span class="ex-tot">${fmtNet(e.total)} net</span></button></li>`).join('')}</ul></section>`
     : `<div class="empty"><h2>İlk denemeni ekle</h2><p>Her denemeden sonra doğru ve yanlışlarını ders ders yaz; netin kendiliğinden hesaplansın. Birkaç deneme sonra hangi dersin yükseldiğini, hangisinin düştüğünü gösteririm.</p></div>`}`;
@@ -191,23 +213,22 @@ function rankTab(){
   lbLoad();
   const rows = LB.rows, hidden = !!DB.d.profile.rankHidden;
   if (!rows) return LB.err ? `<p class="err">${esc(LB.err)}</p><div class="row"><button class="btn" data-act="lb-reload">Tekrar dene</button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Sıralama yükleniyor…</span></div>';
-  const hasClass = rows.some(r => r.in_class), hasRoom = rows.some(r => r.in_room);
-  let scope = LB.scope; if (scope === 'class' && !hasClass && hasRoom) scope = 'room'; if (scope === 'room' && !hasRoom && hasClass) scope = 'class';
-  const list = rows.filter(r => r.me || (scope === 'class' ? r.in_class : r.in_room));
+  const KAP = [['class', 'Sınıfım', r => r.in_class], ['friend', 'Arkadaşlarım', r => r.in_friend], ['room', 'Oda arkadaşlarım', r => r.in_room]], var1 = KAP.filter(k => rows.some(r => !r.me && k[2](r)));
+  const kap = var1.find(k => k[0] === LB.scope) || var1[0] || KAP[0], scope = kap[0], list = rows.filter(r => r.me || kap[2](r));
   const mx = Math.max(60, ...list.map(r => r.focus_min));
-  return `${hasClass && hasRoom ? `<div class="seg small" role="tablist"><button class="seg-b${scope === 'class' ? ' on' : ''}" data-act="lb-scope" data-s="class">Sınıfım</button><button class="seg-b${scope === 'room' ? ' on' : ''}" data-act="lb-scope" data-s="room">Oda arkadaşlarım</button></div>` : ''}
+  return `${var1.length > 1 ? `<div class="seg small scroll">${var1.map(k => `<button class="seg-b${scope === k[0] ? ' on' : ''}" data-act="lb-scope" data-s="${k[0]}" aria-pressed="${scope === k[0]}">${k[1]}</button>`).join('')}</div>` : ''}
   <p class="hint">Bu haftanın odak süresi (${weekRange(thisWeek())}). Her pazartesi sıfırlanır.</p>
-  ${list.length > 1 ? `<ol class="lb">${list.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lb-n">${i + 1}</span>${avatarFor(r.name)}<span class="lb-b"><strong>${esc(r.name || 'Öğrenci')}${r.me ? ' (sen)' : ''}</strong><span class="minibar"><span style="width:${Math.round(r.focus_min / mx * 100)}%"></span></span></span><span class="lb-v"><strong>${fmtMin(r.focus_min)}</strong><span class="hint">${r.tasks_done} görev${r.streak ? ' · ' + r.streak + ' gün seri' : ''}</span></span></li>`).join('')}</ol>`
+  ${list.length > 1 ? `<ol class="lb">${list.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lb-n">${i + 1}</span>${avKisi(r.me ? Object.assign({}, r, { look: gorBen() }) : r, 'sm')}<span class="lb-b"><strong>${esc(r.name || 'Öğrenci')}${r.me ? ' (sen)' : ''}</strong><span class="minibar"><span style="width:${Math.round(r.focus_min / mx * 100)}%"></span></span></span><span class="lb-v"><strong>${fmtMin(r.focus_min)}</strong><span class="hint">${r.tasks_done} görev${r.streak ? ' · ' + r.streak + ' gün seri' : ''}</span></span></li>`).join('')}</ol>`
     : `<div class="empty"><h2>Sıralamada henüz sadece sen varsın</h2><p>Dershanende bir sınıfa katıl ya da Odalar'dan bir arkadaş odası açıp arkadaşlarını davet et; aynı sınıftaki ve aynı odadaki arkadaşlarınla haftalık sıralaman burada görünür.</p><div class="row"><a class="btn" href="#/odalar">Odalar</a><button class="btn" data-act="sc-join">Sınıf koduyla katıl</button></div></div>`}
   <label class="switch-row"><input type="checkbox" data-act="lb-hide"${hidden ? '' : ' checked'}><span><strong>Sıralamada görün</strong><span class="hint">Kapatırsan arkadaşların seni sıralamada görmez. Hocaların raporunda yine görünürsün.</span></span></label>`;
 }
 
 /* ---------- haftalık özet (sunucuya) ---------- */
 function weekStats(wk){
-  const mon = fromKey(wk); let focus = 0, active = 0;
-  for (let i = 0; i < 7; i++){ const k = dayKey(addDays(mon, i)), d = DB.d.stats.days[k]; if (d) focus += d.focus || 0; if (dayActive(k)) active++; }
+  const mon = fromKey(wk); let focus = 0, active = 0, soru = 0;
+  for (let i = 0; i < 7; i++){ const k = dayKey(addDays(mon, i)), d = DB.d.stats.days[k]; if (d){ focus += d.focus || 0; soru += d.test || 0; } if (dayActive(k)) active++; }
   const w = DB.week(wk), ts = w ? w.tasks : [];
-  return { focus_min: Math.min(10080, Math.round(focus)), tasks_done: Math.min(2000, ts.filter(t => t.done).length), tasks_total: Math.min(2000, ts.length), active_days: active, streak: Math.min(5000, streakInfo().cur), topics_done: Math.min(2000, Object.keys(topicsDone()).length) };
+  return Object.assign(SOS.v >= 21 ? { questions: Math.min(20000, Math.round(soru)) } : {}, { focus_min: Math.min(10080, Math.round(focus)), tasks_done: Math.min(2000, ts.filter(t => t.done).length), tasks_total: Math.min(2000, ts.length), active_days: active, streak: Math.min(5000, streakInfo().cur), topics_done: Math.min(2000, Object.keys(topicsDone()).length) });
 }
 let wsLast = '', wsT = null;
 function pushWeekly(now){
@@ -233,7 +254,7 @@ async function drawShareCard(){
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), x = weekSummary(), p = DB.d.profile, pal = paletteOf(p.palette);
   try { await Promise.all(['800 90px "Bricolage Grotesque"', '800 40px Nunito', '700 40px Nunito'].map(f => document.fonts.load(f))); } catch(e){}
-  const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#6A4BD6'); grad.addColorStop(1, '#2B1B6E');
+  const grad = g.createLinearGradient(0, 0, W, H); grad.addColorStop(0, pal.sw[0]); grad.addColorStop(1, (([l, c, h]) => tmRenk(l * .52, c * .75, h))(tmOku(pal.sw[0])));
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 7; i++){ g.beginPath(); g.arc(120 + i * 170, 260 + (i % 2) * 90, 60 + (i % 3) * 30, 0, 7); g.fill(); }
   const H1 = '"Bricolage Grotesque", Nunito, system-ui, sans-serif', B = 'Nunito, system-ui, sans-serif';
@@ -253,33 +274,40 @@ async function drawShareCard(){
   card(1140, x.st.cur + ' gün', 'seri', x.st.best > x.st.cur ? 'en iyisi ' + x.st.best : 'en iyi serim');
   card(1410, x.last ? fmtNet(x.last.total) : '%' + x.m.pct, x.last ? SET_NAME[x.last.set] + ' neti' : 'konular bitti', x.last ? trDate(x.last.on) : x.m.d + '/' + x.m.n + ' konu');
   // Kebelek
-  const svg = mascotSVG('happy', 220).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--[\w-]+,([^)]+)\)/g, '$1');
+  const svg = mkYalin(mkGor(), 'happy', 240);
   await new Promise(res => { const im = new Image(); im.onload = () => { g.drawImage(im, W - 330, 230, 240, 248); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   g.fillStyle = '#fff'; g.font = '800 44px ' + B; g.fillText(daysLeft() + ' gün sonra YKS', 90, 1760);
   g.font = '700 36px ' + B; g.globalAlpha = .75; g.fillText(SHARE_URL.replace(/^https?:\/\/|\/app\/.*$/g, '') + ' · ücretsiz', 90, 1820); g.globalAlpha = 1;
-  void pal;
   return c;
 }
-async function shareSheet(){
-  const box = openSheet('Haftanı paylaş', `<p class="hint">Instagram hikâyesine uygun bir görsel hazırladım. Paylaş ya da indir.</p><div class="share-prev" id="sh-prev"><span class="spinner" aria-hidden="true"></span></div><div class="row" id="sh-acts"></div>`);
-  const c = await drawShareCard(); if (!document.contains(box)) return;
+/* o: { t başlık, a açıklama, ciz görseli çizen işlev, ad dosya adı, yazi paylaşım metni } */
+async function shareSheet(o){
+  o = o && o.ciz ? o : { t: 'Haftanı paylaş', a: 'Instagram hikâyesine uygun bir görsel hazırladım.', ciz: drawShareCard, ad: 'ders-ozetim-haftam.png', yazi: 'Bu haftam · Ders Özetim' };
+  const box = openSheet(o.t, `<p class="hint">${esc(o.a)} Paylaş ya da indir.</p><div class="share-prev" id="sh-prev"><span class="spinner" aria-hidden="true"></span></div><div class="row" id="sh-acts"></div>`);
+  const c = await o.ciz(); if (!document.contains(box)) return;
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const url = URL.createObjectURL(blob), file = new File([blob], 'ders-ozetim-haftam.png', { type: 'image/png' });
-  $('#sh-prev', box).innerHTML = `<img src="${url}" alt="Haftalık özet görseli">`;
+  const url = URL.createObjectURL(blob), file = new File([blob], o.ad, { type: 'image/png' });
+  $('#sh-prev', box).innerHTML = `<img src="${url}" alt="Paylaşım görseli">`;
   const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-  $('#sh-acts', box).innerHTML = `${canShare ? '<button class="btn primary" id="sh-go">Paylaş</button>' : ''}<a class="btn${canShare ? '' : ' primary'}" href="${url}" download="ders-ozetim-haftam.png">İndir</a>`;
-  const sb = $('#sh-go', box); if (sb) sb.addEventListener('click', async () => { try { await navigator.share({ files: [file], text: 'Bu haftam · Ders Özetim' }); } catch(e){} });
+  $('#sh-acts', box).innerHTML = `${canShare ? '<button class="btn primary" id="sh-go">Paylaş</button>' : ''}<a class="btn${canShare ? '' : ' primary'}" href="${url}" download="${o.ad}">İndir</a>`;
+  const sb = $('#sh-go', box); if (sb) sb.addEventListener('click', async () => { try { await navigator.share({ files: [file], text: o.yazi }); } catch(e){} });
 }
 
 /* ---------- sayfa ---------- */
+function analizTab(){
+  const bu = thisWeek(), v = haftaVeri(bu);
+  return `<a class="focus-cta sade kc-ha" href="#/hafta/${todayIdx() < 1 ? wkKey(addDays(fromKey(bu), -7)) : bu}"><span class="fc-ic">${I.spark}</span><span><strong>Haftalık değerlendirme</strong><span>${haftaKisa(v) ? 'Bu hafta ' + haftaKisa(v) : 'Haftanı sayılar ve önerilerle gör'}</span></span><span class="fc-go">${I.next}</span></a>
+  ${yilTakvim()}${kcSaatHTML()}${isiBlok()}${ynBlok()}${qtBlok()}`;
+}
 function progressView(){
-  const tab = route.arg || ui.prog || 'deneme';
-  const seg = [['deneme', 'Denemeler'], ['puan', 'Puan'], ['konular', 'Konular'], ['siralama', 'Sıralama']];
+  const t0 = route.arg || ui.prog || 'analiz', tab = t0 === 'puan' ? 'hedef' : t0; // eski adres: #/ilerleme/puan
+  const seg = [['analiz', 'Analiz'], ['hedef', 'Hedef'], ['deneme', 'Denemeler'], ['konular', 'Konular'], ['siralama', 'Sıralama']];
   return `<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">${I.share}Haftanı paylaş</button></header>
   <div class="seg" role="tablist" aria-label="İlerleme">${seg.map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/ilerleme/${k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>
-  ${tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : tab === 'puan' && typeof puanTab === 'function' ? puanTab() : examsTab()}`;
+  ${tab === 'analiz' ? analizTab() : tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : tab === 'hedef' ? hedefTab() : examsTab()}`;
 }
 VIEWS.ilerleme = progressView;
+progressView.after = () => { const y = $('.yt-w'); if (y) y.scrollLeft = y.scrollWidth; };
 
 /* Bugün sayfasındaki küçük özet */
 function progressPill(){
@@ -349,6 +377,7 @@ function reportSheet(el){
 /* ---------- işlemler ---------- */
 Object.assign(ACT, {
   'ex-new': () => examSheet(null),
+  'ex-belge': el => { el.disabled = true; loadJS('js/belge.js').then(() => belgeSheet(), () => toast('Okuyucu yüklenemedi. İnternetini kontrol edip tekrar dene.')).then(() => { el.disabled = false; }); },
   'ex-edit': el => { const e = (DB.d.exams || []).find(x => x.id === el.dataset.id); if (e) examSheet(e); },
   'muf-open': el => { const o = ui.mufOpen || (ui.mufOpen = {}); o[el.dataset.k] = !o[el.dataset.k]; render(); },
   'lb-reload': () => lbLoad(true),

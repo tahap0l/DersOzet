@@ -1,7 +1,8 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
- * admin.js: yönetici paneli. Yalnızca sunucudaki app_admins tablosunda olan hesaplar açabilir;
- * her işlem sunucuda yeniden yetki kontrolünden geçer (supabase/migrations/0004_admin.sql).
+ * admin.js: yönetici panelinin girişi. Yalnızca sunucudaki app_admins tablosunda olan hesaplar açabilir; her işlem
+ * sunucuda yeniden yetki kontrolünden geçer. Panelin kendisi yonetim.js'tedir ve yalnız açılınca yüklenir.
+ * Sunucuda 0021_sosyal.sql henüz çalıştırılmadıysa aşağıdaki eski panel açılır (0004_admin.sql).
  */
 'use strict';
 
@@ -20,6 +21,11 @@ const adDate = s => { if (!s) return '-'; const d = new Date(s); return d.getDat
 
 function adminView(){
   if (!Cloud.isAdmin) return emptyBlock('Yetkin yok', 'Bu sayfa yalnızca yöneticiler içindir.', '<a class="btn" href="#/bugun">Bugün\'e dön</a>');
+  if (sosVar()){
+    if (typeof ynView === 'function') return ynView();
+    if (!AD.yuk && !Retry.wait('panel')){ AD.yuk = true; loadJS('js/yonetim.js').then(() => { AD.yuk = false; Retry.ok('panel'); if (route.page === 'admin') render(); }, () => { AD.yuk = false; Retry.fail('panel', /^admin$/, () => render()); }); }
+    return `<header class="page-head"><h1>Yönetici paneli</h1></header>${bekle('Panel açılıyor…')}`;
+  }
   if (!AD.data) adLoad();
   const D = AD.data, c = D ? D.counts : {};
   const tabs = [['ozet', 'Özet'], ['kullanici', 'Kullanıcılar'], ['dershane', 'Dershaneler'], ['oda', 'Odalar'], ['sikayet', 'Şikâyetler' + (c.reports ? ' (' + c.reports + ')' : '')]];
@@ -79,4 +85,5 @@ Object.assign(ACT, {
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'ad-q'){ AD.q = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#ad-q'); if (i){ i.focus(); i.setSelectionRange(pos, pos); } } });
+adminView.after = () => { if (sosVar() && typeof ynView === 'function') ynView.after(); };
 VIEWS.admin = adminView;

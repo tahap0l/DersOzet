@@ -94,15 +94,37 @@ async function runSim3(def, here){
     labels.push(L); return L;
   };
   S.unlabel = () => { labels.slice().forEach(l => l.remove()); };
+  /* etiketin gösterdiği nokta ekranda nerede (tmp) */
+  const yer = L => {
+    const p = typeof L.pos === 'function' ? L.pos() : L.pos; if (!L.on || !p) return false;
+    if (p.isObject3D) p.getWorldPosition(tmp); else if (Array.isArray(p)) S.root.localToWorld(tmp.set(p[0], p[1], p[2])); else tmp.copy(p);
+    tmp.project(cam); return tmp.z < 1;
+  };
+  /* S.sutun (modelin yarı eni): anatomi atlası düzeni. Etiketler iki yana dizilir, ince çizgi yerini gösterir; model örtülmez */
+  let ciz = null, bol = '', bolY = 0;
+  const olc = L => { const el = L.el; el.style.width = ''; L.h = el.offsetHeight; L.w = el.offsetWidth; if (L.h > parseFloat(getComputedStyle(el).fontSize) * 2){ const r = document.createRange(); r.selectNodeContents(el); el.style.width = (L.w = Math.ceil(r.getBoundingClientRect().width / (el.getBoundingClientRect().width / L.w || 1)) + 17) + 'px'; } };
+  const sutunla = () => {
+    const w = stage.clientWidth, h = cv.clientHeight, dug = stage.querySelector('.sim-tools'), gor = labels.filter(L => { const v = yer(L) && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 1; if (v){ L.ax = (tmp.x + 1) / 2 * w; L.ay = (1 - tmp.y) / 2 * h; if (!L.w) olc(L); } else { L.el.style.opacity = 0; L.x = null; } return v; });
+    if (!ciz){ ciz = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ciz.setAttribute('class', 'sl-ciz'); ciz.innerHTML = '<path class="h"/><path class="c"/><path class="n h"/><path class="n c"/>'; lay.prepend(ciz); }
+    /* hangi etiket hangi yanda: dönerken durmadan yer değiştirmesin */
+    const im = gor.map(L => labels.indexOf(L)).join(); if (im !== bol || Math.abs(o.yaw - bolY) > .6 || gor.some(L => L.sag == null)){ bol = im; bolY = o.yaw; const s = gor.slice().sort((a, b) => a.ax - b.ax), n = s.length, k = clamp(s.filter(L => L.ax < w / 2).length, Math.ceil(n / 2) - 1, Math.floor(n / 2) + 1); s.forEach((L, i) => { L.sag = i >= k; }); }
+    const c = ['', ''], yari = Math.max(S.sutun * h / (2 * o.dist * Math.tan(cam.fov * Math.PI / 360)) + 14, ...gor.map(L => Math.abs(L.ax - w / 2) + 44)); let oyna = false; ciz.classList.toggle('sec', gor.some(L => L.first));
+    [false, true].forEach(sag => {
+      const a = gor.filter(L => L.sag === sag).sort((p, q) => p.ay - q.ay), alt = sag && dug ? dug.offsetTop - 6 : h - 6, en = Math.max(0, ...a.map(L => L.w)), x0 = Math.max(5, w / 2 - yari - en), z = []; let boy = 0;
+      /* gösterdiği nokta etiketin altında kalacaksa etiket biraz yukarı ya da aşağı kayar */
+      a.forEach(L => { L.o = boy + L.h / 2; boy += L.h + 5; L.ust = Math.abs(L.ax - (sag ? w - x0 - L.w / 2 : x0 + L.w / 2)) < L.w / 2 + 9 ? (L.ay > h / 2 ? -1 : 1) * (L.h / 2 + 13) : 0; });
+      a.forEach(L => { let v = L.ay + L.ust - L.o, n = 1; while (z.length && z[z.length - 1][0] > v){ const q = z.pop(); v = (v * n + q[0] * q[1]) / (n + q[1]); n += q[1]; } z.push([v, n]); });
+      let i = 0; z.forEach(([v, n]) => { for (; n > 0; n--, i++){ const L = a[i], x = sag ? w - x0 - L.w / 2 : x0 + L.w / 2, y = clamp(v, 6, Math.max(6, alt - boy + 5)) + L.o; if (L.x == null || calm){ L.x = x; L.y = y; } else { L.x += (x - L.x) * .3; L.y += (y - L.y) * .3; if (Math.abs(x - L.x) + Math.abs(y - L.y) > .6) oyna = true; else { L.x = x; L.y = y; } } L.el.style.opacity = 1; L.el.style.transform = `translate(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px) translate(-50%,-50%)`; c[0] += `M${L.ust ? clamp(L.ax, L.x - L.w / 2 + 10, L.x + L.w / 2 - 10).toFixed(1) + ' ' + L.y.toFixed(1) : (L.x + (sag ? -1 : 1) * L.w / 2).toFixed(1) + ' ' + L.y.toFixed(1) + 'h' + (sag ? -6 : 6)}L${L.ax.toFixed(1)} ${L.ay.toFixed(1)}`; c[1] += `M${L.ax.toFixed(1)} ${L.ay.toFixed(1)}h.01`; } });
+    });
+    [0, 0, 1, 1].forEach((k, i) => ciz.childNodes[i].setAttribute('d', c[k])); if (oyna) S.dirty = true;
+  };
   /* üst üste binen etiketlerden önce gelen (first: seçili olan) görünür, öbürü yaklaşınca açılır */
   const putLabels = () => {
+    if (S.sutun) return sutunla();
     const w = stage.clientWidth, h = cv.clientHeight, put = [];
     labels.slice().sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0)).forEach(L => {
-      const p = typeof L.pos === 'function' ? L.pos() : L.pos;
-      if (!L.on || !p){ L.el.style.opacity = 0; return; }
-      if (p.isObject3D) p.getWorldPosition(tmp); else if (Array.isArray(p)) S.root.localToWorld(tmp.set(p[0], p[1], p[2])); else tmp.copy(p);
-      tmp.project(cam);
-      let vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05, x = (tmp.x + 1) / 2 * w, y = (1 - tmp.y) / 2 * h;
+      if (!L.on || !L.pos){ L.el.style.opacity = 0; return; }
+      let vis = yer(L) && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05, x = (tmp.x + 1) / 2 * w, y = (1 - tmp.y) / 2 * h;
       if (vis){
         if (!L.w){ L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; } const bw = L.w / 2, bh = Math.max(10, L.h / 2 - 1); x = clamp(x, bw + 4, w - bw - 4); y = clamp(y, bh + 3, h - bh - 3); // kenarda kesilmesin
         if (!L.keep){ vis = !put.some(q => Math.abs(q[0] - x) < q[2] + bw - 5 && Math.abs(q[1] - y) < q[3] + bh - 3); if (vis) put.push([x, y, bw, bh]); }
@@ -123,16 +145,17 @@ async function runSim3(def, here){
   const place = () => { const cp = Math.cos(o.pitch); cam.position.set(o.tx + o.dist * cp * Math.sin(o.yaw), o.ty + o.dist * Math.sin(o.pitch), o.tz + o.dist * cp * Math.cos(o.yaw)); cam.lookAt(o.tx, o.ty, o.tz); };
   const zoom = k => { o.dist = clamp(o.dist * k, o.min, o.max); S.dirty = true; };
   LAB.zoom = k => { o.auto = false; zoom(k); };
-  LAB.home = () => { ['yaw', 'pitch', 'dist', 'auto'].forEach(k => { o[k] = o0[k]; }); vy = vp = 0; S.dirty = true; };
+  LAB.home = () => { ['yaw', 'pitch', 'dist', 'auto', 'tx', 'ty', 'tz'].forEach(k => { o[k] = o0[k]; }); vy = vp = 0; S.dirty = true; };
   const pts = new Map(); let moved = 0, gap = 0, lastMove = 0;
   cv.classList.add('draggable');
   cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch(x){} held = true; o.auto = false; vy = vp = 0; if (pts.size === 1) moved = 0; gap = 0; });
+  const bak = () => labOyna('g', o.yaw, o.pitch, o.dist);
   cv.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
     if (pts.size === 1){ vy = -dx * 0.0085; vp = dy * 0.0085; o.yaw += vy; o.pitch = clamp(o.pitch + vp, o.lo, o.hi); lastMove = performance.now(); }
     else { const a = Array.from(pts.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (gap) zoom(gap / Math.max(20, d)); gap = d; }
-    S.dirty = true;
+    S.dirty = true; bak();
   });
   const ray = new T.Raycaster(), nd = new T.Vector2();
   const up = e => {
@@ -141,9 +164,11 @@ async function runSim3(def, here){
     held = false; if (performance.now() - lastMove > 60) vy = vp = 0;
     if (e.type === 'pointerup' && moved < 9 && inst.tap){
       const r = cv.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(nd, cam);
-      const hit = ray.intersectObjects(S.pick, true).find(h => { let x = h.object; while (x){ if (!x.visible) return false; x = x.parent; } return true; });
+      const vur = ray.intersectObjects(S.pick, true).filter(h => { let x = h.object; while (x){ if (!x.visible) return false; x = x.parent; } return true; }), hit = S.vurus ? S.vurus(vur) : vur[0];
       let x = hit && hit.object; while (x && x.userData.id == null) x = x.parent;
-      inst.tap(x ? x.userData.id : null, hit); S.dirty = true;
+      /* etiketin kendisine dokunmak da organı seçer */
+      const px = e.clientX - r.left, py = e.clientY - r.top, Lb = S.sutun && labels.find(L => L.on && L.id && L.x != null && Math.abs(L.x - px) < L.w / 2 + 3 && Math.abs(L.y - py) < L.h / 2 + 4);
+      const no = Lb ? Lb.id : x ? x.userData.id : null; inst.tap(no, Lb ? null : hit, nd); S.dirty = true; if (no != null) labOyna('t', no);
     }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -155,11 +180,11 @@ async function runSim3(def, here){
     e.preventDefault(); o.auto = false; S.dirty = true;
   });
 
-  const inst = def.init(S) || {};
+  LAB.S = S; const inst = LAB.inst = def.init(S) || {};
 
   const fit = () => {
     const w = stage.clientWidth || 340, tam = stage.parentElement.classList.contains('tam'), h = Math.round(tam ? clamp(w < 700 ? w : window.innerHeight - 104, 260, 1600) : clamp(w * (def.aspect || 0.84), 260, 540));
-    labels.forEach(L => { L.w = 0; }); // yazı boyu değişmiş olabilir
+    labels.forEach(L => { L.w = 0; L.x = null; }); // yazı boyu değişmiş olabilir
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h, false); cv.style.height = h + 'px';
     cam.aspect = w / h; cam.updateProjectionMatrix(); S.dirty = true;
   };
@@ -170,9 +195,9 @@ async function runSim3(def, here){
   const frame = now => {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (document.hidden || !seen) return;
-    const live = typeof inst.live === 'function' ? inst.live() : inst.live !== false;
+    const dt = clamp((now - last) / 1000, 0, 0.05); last = now; // ilk karede eksi çıkabiliyor
+    if (document.hidden) return; if (!seen){ if (LAB.yeni){ LAB.yeni = 0; try { if (inst.draw) inst.draw(0, S.t); } catch(err){ console.error(err); } } return; }
+    LAB.yeni = 0; const live = typeof inst.live === 'function' ? inst.live() : inst.live !== false;
     if (o.auto){ o.yaw += dt * 0.28; S.dirty = true; }
     if (!held && Math.abs(vy) + Math.abs(vp) > 0.0006){ o.yaw += vy; o.pitch = clamp(o.pitch + vp, o.lo, o.hi); vy *= 0.93; vp *= 0.93; S.dirty = true; }
     if (!live && !S.dirty) return;
@@ -188,5 +213,4 @@ async function runSim3(def, here){
     drop(scene); Object.values(G).forEach(g => g.dispose()); Object.values(mats).forEach(m => m.dispose()); lay.innerHTML = '';
     R.dispose(); try { R.forceContextLoss(); } catch(e){}
   };
-  LAB.S = S;
 }

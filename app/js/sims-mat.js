@@ -124,7 +124,7 @@ defSim({
     let A = 3, B = 4, X = 5, step = 0, ts = 0;
     const C = () => A * X + B;
     const btn = S.button('Sonraki adım', () => { if (step < 3){ step++; ts = S.t; } btn.textContent = step < 3 ? 'Sonraki adım' : 'Bitti'; }, true);
-    S.button('Yeni denklem', () => { A = 1 + Math.floor(Math.random() * 4); B = 1 + Math.floor(Math.random() * 7); X = 1 + Math.floor(Math.random() * 5); step = 0; ts = S.t; btn.textContent = 'Sonraki adım'; });
+    S.button('Yeni denklem', () => { A = 1 + Math.floor(S.rnd() * 4); B = 1 + Math.floor(S.rnd() * 7); X = 1 + Math.floor(S.rnd() * 5); step = 0; ts = S.t; btn.textContent = 'Sonraki adım'; });
     const unit = (x, y, col, al) => { S.g.globalAlpha = al; S.circle(x, y, 13, col, 'rgba(0,0,0,.25)', 2); S.g.globalAlpha = 1; };
     const box = (x, y, al, hl) => { const g = S.g; g.globalAlpha = al; g.fillStyle = hl ? S.c.warn : S.c.brand; S.rr(x - 26, y - 52, 52, 52, 8); g.fill(); S.text('x', x, y - 24, { size: 30, color: '#fff', align: 'center', base: 'middle', weight: 900 }); g.globalAlpha = 1; };
     return {

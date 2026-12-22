@@ -334,14 +334,15 @@ defSim({
         g.fillStyle = M[3]; S.rr(bx - s / 2, by - s, s, s, 10); g.fill();
         S.text(M[1], bx, by - s - 18, { size: 28, align: 'center', weight: 800 });
         // grafik
-        const gx = 520, gy = 470, gw = 330, gh = 380, mMax = 2000;
+        const gx = 520, gy = 470, gw = 280, gh = 380, mMax = 2000, yz = [];
         S.line(gx, gy, gx + gw, gy, c.ink2, 3); S.line(gx, gy, gx, gy - gh, c.ink2, 3);
         S.text('V (cm³)', gx + gw, gy + 36, { size: 22, align: 'right', color: c.ink2 }); S.text('m (g)', gx - 8, gy - gh - 12, { size: 22, color: c.ink2 });
         DMATS.forEach(D => {
           const xEnd = Math.min(100, mMax / D[2]), on = D[0] === M[0];
           S.line(gx, gy, gx + gw * xEnd / 100, gy - gh * (D[2] * xEnd) / mMax, D[3], on ? 6 : 3);
-          S.text(D[1], gx + gw * xEnd / 100 + 4, gy - gh * (D[2] * xEnd) / mMax, { size: 20, color: D[3], base: 'middle', weight: on ? 900 : 600 });
+          yz.push([gy - gh * (D[2] * xEnd) / mMax, gx + gw * xEnd / 100 + 8, D, on]);
         });
+        yz.sort((a, b) => b[0] - a[0]).forEach((q, i) => { if (i) q[0] = Math.min(q[0], yz[i - 1][0] - 23 * S.ts); S.text(q[2][1], q[1], q[0], { size: 20, color: q[2][3], base: 'middle', weight: q[3] ? 900 : 600 }); }); // yazılar üst üste binmesin
         if (mass <= mMax) S.circle(gx + gw * V / 100, gy - gh * mass / mMax, 11, M[3], '#fff', 3);
         S.kv([['Kütle m', nf(mass, 1) + ' g'], ['Hacim V', nf(V, 0) + ' cm³'], ['Yoğunluk d = m / V', nf(M[2], 2) + ' g/cm³']]);
       }

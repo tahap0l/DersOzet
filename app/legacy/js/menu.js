@@ -8,6 +8,7 @@ Object.assign(I, {
   knight: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M8 20c0-4 2-5 3.5-7.5L9 12l-2 1.5L5.5 11 9 6.5C10 5 11.5 4 13.5 4c3 0 5 2.5 5 6v10"/></svg>',
   chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 15 4-4 3 3 5-6"/></svg>',
   cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3.5" width="12" height="14" rx="2.5"/><path d="M4.5 8v10a2.5 2.5 0 0 0 2.5 2.5h8"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.500L19 7.500"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
 });
 const NAV = [
@@ -15,15 +16,22 @@ const NAV = [
   { id: "program", label: "Program", icon: I.cal, g: "gun", t: "ben", k: "haftalık plan excel görev takvim" },
   { id: "odak", label: "Odak", icon: I.timer, g: "gun", t: "ders", k: "pomodoro sayaç kronometre mola süre" },
   { id: "ilerleme", label: "İlerleme", icon: I.chart, g: "gun", t: "ben", k: "istatistik grafik konu takibi" },
+  { id: "calis", label: "Çalışma ekranı", kisa: "Çalış", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M12 4.5v15M12 12h8.5"/></svg>', g: "calis", t: "ders", k: "video pdf defter yan yana bölünmüş ekran masa çalışmaya başla" },
   { id: "test", label: "Soru çöz", kisa: "Soru", icon: I.quiz, g: "calis", t: "ders", k: "test soru bankası günün beş sorusu" },
   { id: "defter", label: "Defter", icon: I.notebook, g: "calis", t: "ben", k: "not notlar çizim" },
   { id: "kitaplik", label: "Kitaplık", icon: I.book, g: "calis", t: "ders", k: "konu özetleri özet konu anlatımı" },
   { id: "lab", label: "Laboratuvar", kisa: "Lab", icon: I.flask, g: "calis", t: "ders", k: "deney deneyler animasyon 3b model simülasyon" },
   { id: "asistan", label: "Asistan", icon: I.spark, g: "calis", t: "ders", k: "yapay zeka kebelek soru sor fotoğraf" },
+  { id: "arkadaslar", label: "Arkadaşlar", kisa: "Arkadaş", get icon() {
+    return SI_ARK;
+  }, g: "birlikte", t: "sinif", sos: "arkadas", k: "arkadaş ekle kod davet dürt birlikte çalışma durumu" },
   { id: "odalar", label: "Odalar", icon: I.rooms, g: "birlikte", t: "sinif", k: "çalışma odası arkadaş görüntülü sesli ders" },
   { id: "yaris", label: "Yarış", icon: I.bolt, g: "birlikte", t: "ben", k: "günün sorusu düello sıralama" },
   { id: "satranc", label: "Satranç", icon: I.knight, g: "birlikte", t: "ben", k: "oyun bulmaca" },
   { id: "dershane", label: "Dershane", icon: I.school, g: "birlikte", t: "sinif", k: "sınıf hoca kod okul kurs" },
+  { id: "kebelek", get label() {
+    return mAd();
+  }, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.500C10.500 5.500 6.500 3.500 4.300 4.700 2.200 6 3 11 5.600 12.600c-2.300 1.300-2.400 5 0 6.300 2.700 1.400 5.700-1.600 6.400-5M12 9.500c1.500-4 5.500-6 7.700-4.800 2.100 1.300 1.300 6.300-1.300 7.900 2.300 1.300 2.400 5 0 6.300-2.700 1.400-5.700-1.600-6.400-5M12 8v11M12 8 10.300 4.700M12 8l1.700-3.300"/></svg>', g: "diger", t: "diger", k: "kebelek maskot evrim seviye xp puan kostüm kıyafet gardırop kanat renk çerçeve yumurta tırtıl koza hayvan" },
   { id: "medya", label: "Müzik ve video", kisa: "Müzik", icon: I.music, g: "diger", t: "diger", k: "youtube spotify şarkı" },
   { id: "admin", label: "Yönetici", icon: I.shield, g: "diger", t: "diger", admin: true },
   { id: "profil", label: "Profil", icon: I.user, g: "diger", t: "diger", k: "hesap ayarlar şifre tema renk koyu bildirim yedek çıkış" }
@@ -37,25 +45,40 @@ const NAV_MORE = [
   ["Yanlış defteri", "#/yanlis", I.pen, "Defter", "yanlışlarım tekrar hata"],
   ["Bilgi kartları", "#/kartlar", I.cards, "Defter", "kart ezber flashcard tekrar"],
   ["Günün sorusu", "#/yaris/gunun", I.bolt, "Yarış", "günlük soru"],
-  ["Kebelek'e sor", "#/asistan/sor", I.spark, "Asistan", "yapay zeka sohbet fotoğraf çözüm chat"],
+  [() => "".concat(mAd("e"), " sor"), "#/asistan/sor", I.spark, "Asistan", "yapay zeka sohbet fotoğraf çözüm chat"],
   ["Program oluştur", "#/asistan/plan", I.cal, "Asistan", "plan yap çalışma planı"],
   ["Özet çıkar", "#/asistan/ozet", I.book, "Asistan", "konu özeti yeni özet"],
   ["Yapay zekâ ayarları", "#/asistan/ayar", I.gear, "Asistan", "model ollama internetsiz"],
   ["Deneme netlerin", "#/ilerleme/deneme", I.chart, "İlerleme", "net deneme sınav gir"],
   ["Konu takibi", "#/ilerleme/konular", I.target, "İlerleme", "konular tyt ayt müfredat biten"],
-  ["Puan hesaplama", "#/ilerleme/puan", I.target, "İlerleme", "yks puanı tahmin hesapla obp"],
+  ["Hedef bölümün", "#/ilerleme/hedef", I.target, "İlerleme", "üniversite bölüm hedef kaç net gerekli"],
+  ["Taban puanları", "#/hedef", I.target, "Hedef", "üniversite bölüm sıralama tercih atlas kontenjan"],
+  ["Puan hesaplama", "#/ilerleme/hedef", I.target, "İlerleme", "yks puanı tahmin hesapla obp"],
+  ["Yıllık çalışma takvimi", "#/ilerleme/analiz", I.chart, "İlerleme", "analiz ısı haritası konu başarı yanlış nedenleri soru süresi"],
   ["Haftalık sıralama", "#/ilerleme/siralama", I.medal, "İlerleme", "arkadaş liderlik"],
+  ["Çalışma arkadaşı bul", "#/esles", I.rooms, "Arkadaşlar", "eşleş eşleştirme birlikte çalış partner", () => sosVar("eslesme") && !isTeacher()],
+  ["Bekleyen öğrenci soruları", "#/sorular", I.chat, "Dershane", "hocaya soru cevapla öğrenci", () => sosVar("forum") && isTeacher()],
   ["Mini oyunlar", "#/oyun", I.play, "Yarış", "oyun mola"],
   ["Harita oyunu", "#/oyun/harita", I.play, "Mini oyunlar", "il iller türkiye şehir"],
   ["Hızlı okuma", "#/oyun/hiz", I.play, "Mini oyunlar", "paragraf okuma hızı"],
   ["Satranç bulmacaları", "#/satranc/bulmaca", I.knight, "Satranç", "mat"],
   ["Satranç dersleri", "#/satranc/ders", I.knight, "Satranç", "öğren kurallar"],
+  ["Tema tasarla", "#/tema", I.spark, "Profil", "renk koyu açık karanlık görünüm arka plan duvar kağıdı yazı tipi desen"],
   ["Ana ekrana ekle", "#/kur", I.phone, "Profil", "yükle uygulama indir kur telefon"]
 ];
+const navDar = () => {
+  let v = "";
+  try {
+    v = localStorage.getItem("dersozetim.menu") || "";
+  } catch (e) {
+  }
+  return v ? v === "dar" : innerWidth < 1100;
+};
+const RAIL_IC = (dar) => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.500 4.500v15"/><path d="'.concat(dar ? "m13.500 9.500 2.500 2.500-2.500 2.500" : "M16 9.500 13.500 12l2.500 2.500", '"/></svg>');
 const navWide = () => matchMedia("(min-width: 900px)").matches;
 const navKind = () => isTeacher() ? "teacher" : "student";
 function navPages() {
-  return NAV.filter((t) => (t.id !== "odalar" && t.id !== "dershane" || Cloud.enabled) && (!t.admin || Cloud.isAdmin));
+  return NAV.filter((t) => (t.id !== "odalar" && t.id !== "dershane" || Cloud.enabled) && (!t.admin || Cloud.isAdmin) && (!t.sos || sosVar(t.sos)));
 }
 function navBar() {
   const all = navPages(), saved = DB.d.profile.bar, ok = (id) => all.some((t) => t.id === id);
@@ -67,9 +90,10 @@ function navBar() {
 }
 function navActive() {
   const p = route.page;
-  return p === "konu" ? "kitaplik" : p === "oda" ? "odalar" : /^(yanlis|not|tekrar|kartlar)$/.test(p) ? "defter" : p === "oyun" ? "yaris" : p === "kur" ? "profil" : p;
+  return p === "konu" ? "kitaplik" : /^(oda|katil)$/.test(p) ? "odalar" : /^(esles|ekle)$/.test(p) ? "arkadaslar" : /^(gonderi|sinav|sorular)$/.test(p) ? "dershane" : /^(yanlis|not|tekrar|kartlar)$/.test(p) ? "defter" : p === "oyun" ? "yaris" : /^(kur|tema)$/.test(p) ? "profil" : /^(hafta|hedef)$/.test(p) ? "ilerleme" : p;
 }
 function navCount(id) {
+  if (id === "arkadaslar" || id === "dershane") return sosSayi(id);
   if (id === "defter" && !isTeacher()) return (typeof NT !== "undefined" ? NT.due().length : 0) + (typeof ktDueAll === "function" ? ktDueAll() : 0);
   if (id === "yaris" && !isTeacher() && typeof QZ !== "undefined" && QZ.st && !QZ.st.answered) return 1;
   return 0;
@@ -83,6 +107,8 @@ function renderNav(show) {
   const nav = $("#tabbar");
   renderNav.on = !!show;
   document.body.classList.toggle("has-nav", !!show);
+  const dar = navWide() && navDar();
+  document.body.classList.toggle("dar", !!show && dar);
   if (!show) {
     nav.hidden = true;
     return;
@@ -90,11 +116,11 @@ function renderNav(show) {
   nav.hidden = false;
   const on = navActive();
   if (navWide()) {
-    const p = DB.d.profile, top = nav.querySelector(".rail-list"), keep = top ? top.scrollTop : 0;
-    nav.innerHTML = '<a class="rail-brand" href="#/bugun" aria-label="Ders Özetim">'.concat(mascotSVG("ok", 34), '<span>Ders Özetim</span></a>\n      <button class="rail-find" data-act="menu-find">').concat(I.search, '<span>Ara</span><kbd>Ctrl K</kbd></button>\n      <div class="rail-list">').concat(NAV_G[navKind()].map(([g, name]) => {
+    const p = DB.d.profile, top = nav.querySelector(".rail-list"), keep = top ? top.scrollTop : 0, ip = (t) => dar ? ' data-tip="'.concat(esc(t), '" data-yan') : "";
+    nav.innerHTML = '<div class="rail-top"><a class="rail-brand" href="#/bugun" aria-label="Ders Özetim">'.concat(mascotSVG("ok", 34, 1), '<span>Ders Özetim</span></a><button class="rail-tg" data-act="menu-dar" aria-expanded="').concat(!dar, '" aria-label="').concat(dar ? "Menüyü genişlet" : "Menüyü daralt", '"').concat(ip("Menüyü genişlet"), ">").concat(RAIL_IC(dar), '</button></div>\n      <button class="rail-find" data-act="menu-find"').concat(ip("Ara (Ctrl K)"), ">").concat(I.search, '<span>Ara</span><kbd>Ctrl K</kbd></button>\n      <div class="rail-list">').concat(NAV_G[navKind()].map(([g, name]) => {
       const ts = navPages().filter((t) => t[isTeacher() ? "t" : "g"] === g && t.id !== "profil");
-      return ts.length ? '<p class="rail-h">'.concat(name, "</p>") + ts.map((t) => '<a class="tab'.concat(on === t.id ? " on" : "", '" href="#/').concat(t.id, '"').concat(on === t.id ? ' aria-current="page"' : "", ">").concat(t.icon, "<span>").concat(t.label, "</span>").concat(t.id === "odak" ? ODAK_B : navBadge(t.id), "</a>")).join("") : "";
-    }).join(""), '</div>\n      <a class="rail-me').concat(on === "profil" ? " on" : "", '" href="').concat(isGuest() ? "#/giris" : "#/profil", '"').concat(on === "profil" ? ' aria-current="page"' : "", '><span class="avatar">').concat(esc((p.name || "?").charAt(0).toLocaleUpperCase("tr")), "</span><span><strong>").concat(esc(p.name ? firstName(p.name) : "Profil"), "</strong><span>").concat(isGuest() ? "Giriş yap ya da hesap aç" : "Profil ve ayarlar", "</span></span></a>");
+      return ts.length ? '<p class="rail-h">'.concat(name, "</p>") + ts.map((t) => '<a class="tab'.concat(on === t.id ? " on" : "", '" href="#/').concat(t.id, '"').concat(on === t.id ? ' aria-current="page"' : "").concat(ip(t.label), ">").concat(t.icon, "<span>").concat(t.label, "</span>").concat(t.id === "odak" ? ODAK_B : navBadge(t.id), "</a>")).join("") : "";
+    }).join(""), '</div>\n      <a class="rail-me').concat(on === "profil" ? " on" : "", '" href="').concat(isGuest() ? "#/giris" : "#/profil", '"').concat(on === "profil" ? ' aria-current="page"' : "").concat(ip(isGuest() ? "Giriş yap ya da hesap aç" : "Profil ve ayarlar"), ">").concat(avBen(), "<span><strong>").concat(esc(p.name ? firstName(p.name) : "Profil"), "</strong><span>").concat(isGuest() ? "Giriş yap ya da hesap aç" : "Profil ve ayarlar", "</span></span></a>");
     const list = nav.querySelector(".rail-list");
     list.scrollTop = keep;
     const cur = nav.querySelector(".tab.on");
@@ -107,14 +133,13 @@ function renderNav(show) {
 }
 matchMedia("(min-width: 900px)").addEventListener("change", () => {
   renderNav(renderNav.on);
-  pmPaint();
-  swPaint();
+  surePaint();
 });
 let navIdx = null;
 function searchIndex() {
   const out = [], add = (t, h, icon, s, k, w) => out.push({ t, h, icon, s, w, tw: stemWords(t), kw: stemWords((s || "") + " " + (k || "")) });
   navPages().forEach((p) => add(p.label, "#/" + p.id, p.icon, "Sayfa", p.k, 3));
-  NAV_MORE.forEach((m) => add(m[0], m[1], m[2], m[3], m[4], 3));
+  NAV_MORE.filter((m) => !m[5] || m[5]()).forEach((m) => add(typeof m[0] === "function" ? m[0]() : m[0], m[1], m[2], m[3], m[4], 3));
   allTopics().forEach((t) => add(t.name, "#/konu/" + encodeURIComponent(t.slug), I.book, (t.subject ? t.subject + ", " : "") + "konu özeti", "", 2));
   if (typeof LAB !== "undefined") LAB.sims.forEach((x) => add(x.title, "#/lab/" + x.id, I.flask, x.subject + ", deney", (x.blurb || "") + (x.d3 ? " 3b model" : ""), 2));
   if (typeof tsTopics === "function") tsTopics().forEach((x) => add(x.topic, "#/test/" + encodeURIComponent(x.subject + "|" + x.topic), I.quiz, x.subject + ", soru çöz", "", 1));
@@ -151,7 +176,7 @@ function searchAll(text) {
 const menuRow = (x) => '<li><a class="mn-r" href="'.concat(esc(x.h), '">').concat(x.icon, "<span><strong>").concat(esc(x.t), "</strong><span>").concat(esc(x.s || ""), "</span></span></a></li>");
 function menuResults(text) {
   const t = text.trim(), r = searchAll(t);
-  const ask = '<li><a class="mn-r" href="#/asistan/sor" data-act="menu-ask">'.concat(I.spark, "<span><strong>Kebelek'e sor: ").concat(esc(t.slice(0, 60)), '</strong><span>Yapay zekâ cevaplar</span></span></a></li>\n    <li><a class="mn-r" href="#/asistan/ozet/').concat(encodeURIComponent("|" + t), '">').concat(I.book, "<span><strong>Bu konunun özetini çıkar</strong><span>Yapay zekâ hazırlar</span></span></a></li>");
+  const ask = '<li><a class="mn-r" href="#/asistan/sor" data-act="menu-ask">'.concat(I.spark, "<span><strong>").concat(mAd("e"), " sor: ").concat(esc(t.slice(0, 60)), '</strong><span>Yapay zekâ cevaplar</span></span></a></li>\n    <li><a class="mn-r" href="#/asistan/ozet/').concat(encodeURIComponent("|" + t), '">').concat(I.book, "<span><strong>Bu konunun özetini çıkar</strong><span>Yapay zekâ hazırlar</span></span></a></li>");
   return (r.length ? "" : '<p class="hint">“'.concat(esc(t), "” için hazır sonuç yok.</p>")) + '<ul class="mn-res">'.concat(r.map(menuRow).join("")).concat(r.length < 6 && t.length > 2 ? ask : "", "</ul>");
 }
 function menuGroups() {
@@ -240,6 +265,22 @@ document.addEventListener("keydown", (e) => {
 Object.assign(ACT, {
   "menu-open": () => menuSheet(false),
   "menu-find": () => menuSheet(true),
+  "menu-dar": () => {
+    const dar = !navDar(), b = document.body;
+    try {
+      localStorage.setItem("dersozetim.menu", dar ? "dar" : "genis");
+    } catch (e) {
+    }
+    grTip(null);
+    b.classList.add("ray-gec");
+    renderNav(true);
+    setTimeout(() => {
+      b.classList.remove("ray-gec");
+      window.dispatchEvent(new Event("resize"));
+    }, 260);
+    const t = $(".rail-tg");
+    if (t) t.focus({ preventScroll: true });
+  },
   "menu-ask": () => {
     ui.askDraft = ($("#mn-q") || {}).value || "";
     go("#/asistan/sor");

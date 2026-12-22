@@ -29,11 +29,11 @@ const PN_K = {
 };
 const PN_NAME = { TYT: "TYT", SAY: "Sayısal", EA: "Eşit ağırlık", SOZ: "Sözel", DIL: "Dil" };
 const PN_CUM = {
-  TYT: [[550, 112], [490, 22600], [470, 45313], [450, 76021], [430, 115071], [410, 163211], [390, 225038], [370, 305570], [350, 412011], [330, 553526], [310, 735519], [290, 961261], [270, 1219171], [250, 1499060], [230, 1782951], [210, 2033331], [150, 2187734]],
-  SAY: [[550, 154], [490, 27402], [470, 44919], [450, 63669], [430, 83511], [410, 105112], [390, 129485], [370, 157778], [350, 191247], [330, 232317], [310, 282213], [290, 344726], [270, 425443], [250, 533920], [230, 681176], [210, 858167], [150, 1135198]],
-  EA: [[550, 12], [490, 1118], [470, 2482], [450, 5299], [430, 12363], [410, 29700], [390, 58772], [370, 97839], [350, 148570], [330, 215631], [310, 307918], [290, 429479], [270, 585271], [250, 775922], [230, 990764], [210, 1196809], [150, 1421093]],
-  SOZ: [[550, 4], [490, 221], [470, 606], [450, 1566], [430, 4058], [410, 10184], [390, 22750], [370, 45237], [350, 82479], [330, 140496], [310, 223004], [290, 333238], [270, 474443], [250, 642816], [230, 814264], [210, 953036], [150, 1085505]],
-  DIL: [[550, 14], [490, 2252], [470, 4241], [450, 7472], [430, 12254], [410, 18566], [390, 26352], [370, 34585], [350, 43129], [330, 51784], [310, 60948], [290, 70670], [270, 81109], [250, 92274], [230, 104127], [210, 116152], [150, 132714]]
+  TYT: [[550, 112], [530, 2045], [510, 8638], [490, 22600], [470, 45313], [450, 76021], [430, 115071], [410, 163211], [390, 225038], [370, 305570], [350, 412011], [330, 553526], [310, 735519], [290, 961261], [270, 1219171], [250, 1499060], [230, 1782951], [210, 2033331], [190, 2166477], [170, 2186977], [150, 2187734]],
+  SAY: [[550, 154], [530, 3500], [510, 12887], [490, 27402], [470, 44919], [450, 63669], [430, 83511], [410, 105112], [390, 129485], [370, 157778], [350, 191247], [330, 232317], [310, 282213], [290, 344726], [270, 425443], [250, 533920], [230, 681176], [210, 858167], [190, 1019046], [170, 1117304], [150, 1135198]],
+  EA: [[550, 12], [530, 98], [510, 394], [490, 1118], [470, 2482], [450, 5299], [430, 12363], [410, 29700], [390, 58772], [370, 97839], [350, 148570], [330, 215631], [310, 307918], [290, 429479], [270, 585271], [250, 775922], [230, 990764], [210, 1196809], [190, 1347025], [170, 1412649], [150, 1421093]],
+  SOZ: [[550, 4], [530, 14], [510, 69], [490, 221], [470, 606], [450, 1566], [430, 4058], [410, 10184], [390, 22750], [370, 45237], [350, 82479], [330, 140496], [310, 223004], [290, 333238], [270, 474443], [250, 642816], [230, 814264], [210, 953036], [190, 1040347], [170, 1078859], [150, 1085505]],
+  DIL: [[550, 14], [530, 231], [510, 942], [490, 2252], [470, 4241], [450, 7472], [430, 12254], [410, 18566], [390, 26352], [370, 34585], [350, 43129], [330, 51784], [310, 60948], [290, 70670], [270, 81109], [250, 92274], [230, 104127], [210, 116152], [190, 125789], [170, 131233], [150, 132714]]
 };
 const PN_AREA = { SAY: ["amat", "fiz", "kim", "bio"], EA: ["amat", "edb", "ta1", "co1"], SOZ: ["edb", "ta1", "co1", "ta2", "co2", "fel", "din"], DIL: ["ydt"] };
 function pnState() {
@@ -86,23 +86,37 @@ function pnScoreFor(type, rank) {
 const pnFmt = (n) => n == null ? "–" : (Math.round(n * 100) / 100).toLocaleString("tr", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pnRankFmt = (r) => r == null ? "–" : r < 1e3 ? String(r) : r < 1e6 ? (Math.round(r / 100) / 10).toLocaleString("tr") + " bin" : (Math.round(r / 1e5) / 10).toLocaleString("tr") + " milyon";
 const pnRankText = (r) => r == null ? "–" : r.toLocaleString("tr");
-function pnFromExams() {
-  const st = pnState(), ex = (DB.d.exams || []).slice().sort((a, b) => b.on.localeCompare(a.on));
-  const tyt = ex.find((e) => e.set === "TYT"), aSet = { SAY: "AYT-SAY", EA: "AYT-EA", SOZ: "AYT-SOZ", DIL: "YDT" }[st.area], ayt = ex.find((e) => e.set === aSet);
-  if (!tyt && !ayt) return false;
-  const n = (e, s) => e && e.nets[s] ? e.nets[s].n : 0;
-  if (tyt) {
-    Object.assign(st.nets, { tur: n(tyt, "Türkçe"), sos: n(tyt, "Tarih") + n(tyt, "Coğrafya") + n(tyt, "Felsefe") + n(tyt, "Din Kültürü"), mat: n(tyt, "Matematik"), fen: n(tyt, "Fizik") + n(tyt, "Kimya") + n(tyt, "Biyoloji") });
-  }
-  if (ayt) {
-    if (st.area === "SAY") Object.assign(st.nets, { amat: n(ayt, "Matematik"), fiz: n(ayt, "Fizik"), kim: n(ayt, "Kimya"), bio: n(ayt, "Biyoloji") });
-    if (st.area === "EA") Object.assign(st.nets, { amat: n(ayt, "Matematik"), edb: n(ayt, "Edebiyat"), ta1: n(ayt, "Tarih"), co1: n(ayt, "Coğrafya") });
-    if (st.area === "SOZ") Object.assign(st.nets, { edb: n(ayt, "Edebiyat"), ta1: n(ayt, "Tarih"), co1: n(ayt, "Coğrafya"), ta2: n(ayt, "Tarih-2"), co2: n(ayt, "Coğrafya-2"), fel: n(ayt, "Felsefe"), din: n(ayt, "Din Kültürü") });
-    if (st.area === "DIL") st.nets.ydt = n(ayt, "İngilizce");
-  }
-  Object.keys(st.nets).forEach((k) => {
-    st.nets[k] = Math.round(st.nets[k] * 100) / 100;
+function pnTestNet(e) {
+  const var1 = (s) => e.nets[s] ? e.nets[s].n : null, top = (g, ...l) => {
+    if (e.nets[g]) return e.nets[g].n;
+    const v = l.map(var1).filter((x) => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) : null;
+  };
+  const pay = (g, m) => {
+    const G = e.nets[g] ? e.nets[g].n : null, t = Object.values(m).reduce((a, k) => a + PN_TESTS[k][1], 0), o2 = {};
+    Object.keys(m).forEach((s) => {
+      const v = G == null ? var1(s) : G * PN_TESTS[m[s]][1] / t;
+      if (v != null) o2[m[s]] = v;
+    });
+    return o2;
+  };
+  const o = e.set === "TYT" ? { tur: var1("Türkçe"), sos: top("Sosyal Bilimler", "Tarih", "Coğrafya", "Felsefe", "Din Kültürü"), mat: var1("Matematik"), fen: top("Fen Bilimleri", "Fizik", "Kimya", "Biyoloji") } : e.set === "AYT-SAY" ? Object.assign({ amat: var1("Matematik") }, pay("Fen Bilimleri", { Fizik: "fiz", Kimya: "kim", Biyoloji: "bio" })) : e.set === "AYT-EA" ? Object.assign({ amat: var1("Matematik") }, pay("Edebiyat ve Sosyal 1", { Edebiyat: "edb", Tarih: "ta1", "Coğrafya": "co1" })) : e.set === "AYT-SOZ" ? Object.assign(pay("Edebiyat ve Sosyal 1", { Edebiyat: "edb", Tarih: "ta1", "Coğrafya": "co1" }), pay("Sosyal 2", { "Tarih-2": "ta2", "Coğrafya-2": "co2", Felsefe: "fel", "Din Kültürü": "din" })) : { ydt: var1("İngilizce") };
+  Object.keys(o).forEach((k) => {
+    if (o[k] == null) delete o[k];
   });
+  return o;
+}
+function pnFromExams() {
+  const st = pnState(), tyt = examsOf("TYT")[0], ayt = examsOf({ SAY: "AYT-SAY", EA: "AYT-EA", SOZ: "AYT-SOZ", DIL: "YDT" }[st.area])[0];
+  if (!tyt && !ayt) return false;
+  const koy = (e, keys) => {
+    const n = pnTestNet(e);
+    keys.forEach((k) => {
+      st.nets[k] = Math.round((n[k] || 0) * 100) / 100;
+    });
+  };
+  if (tyt) koy(tyt, ["tur", "sos", "mat", "fen"]);
+  if (ayt) koy(ayt, PN_AREA[st.area]);
   return true;
 }
 function pnInputs(keys) {
@@ -145,7 +159,7 @@ function pnResults() {
 }
 function puanTab() {
   const st = pnState(), a = st.area, R = pnResults();
-  return '<section class="block pn"><div class="block-head"><h2>Puan ve sıralama tahmini</h2><button class="btn sm" data-act="pn-fill">Denememden doldur</button></div>\n    <div class="seg small" role="tablist" aria-label="Puan türü">'.concat(["SAY", "EA", "SOZ", "DIL"].map((k) => '<button class="seg-b'.concat(a === k ? " on" : "", '" data-act="pn-area" data-k="').concat(k, '" role="tab" aria-selected="').concat(a === k, '">').concat(PN_NAME[k], "</button>")).join(""), '</div>\n    <h3 class="f-h">TYT netlerin</h3><div class="pn-grid">').concat(pnInputs(["tur", "sos", "mat", "fen"]), '</div>\n    <h3 class="f-h">').concat(a === "DIL" ? "YDT netin" : "AYT netlerin", '</h3><div class="pn-grid">').concat(pnInputs(PN_AREA[a]), '</div>\n    <label class="pn-obp"><span class="f-h">Diploma notu</span><input class="input sm" type="number" inputmode="decimal" min="50" max="100" step="0.01" data-pn="obp" value="').concat(st.obp, '" aria-label="Diploma notu"><span class="hint">OBP katkısı ≈ ').concat(pnFmt(Math.max(50, Math.min(100, Number(st.obp) || 0)) * 0.6), ' puan</span></label>\n    <div id="pn-out">').concat(R.rows, '</div>\n    <div class="pn-goal-b"><h3 class="f-h">Hedef sıralama <span class="f-opt">').concat(PN_NAME[a], '</span></h3>\n      <input class="input" id="pn-goal" type="number" inputmode="numeric" min="1" step="1000" placeholder="Örn. 50000" value="').concat(Number(st.goal) || "", '" style="max-width:200px" aria-label="Hedef sıralama">\n      <div id="pn-gout">').concat(R.goal, '</div></div>\n    <p class="hint pn-note">Bu bir <strong>tahmin</strong>. Katsayılar ').concat(PN_YEAR, " YKS sonuçlarından türetildi, sıralama ÖSYM'nin ").concat(PN_YEAR, " yerleştirme puanı dağılımından. ÖSYM katsayıları her yıl sınavın zorluğuna göre değişir; gerçek puanın ve sıran farklı çıkabilir. Geçen yıl yerleşmiş adaylarda OBP katkısı yarıya iner.</p></section>");
+  return '<section class="block pn"><div class="block-head"><h2>Puan hesapla</h2><button class="btn sm" data-act="pn-fill">Denememden doldur</button></div>\n    <div class="seg small" role="tablist" aria-label="Puan türü">'.concat(["SAY", "EA", "SOZ", "DIL"].map((k) => '<button class="seg-b'.concat(a === k ? " on" : "", '" data-act="pn-area" data-k="').concat(k, '" role="tab" aria-selected="').concat(a === k, '">').concat(PN_NAME[k], "</button>")).join(""), '</div>\n    <h3 class="f-h">TYT netlerin</h3><div class="pn-grid">').concat(pnInputs(["tur", "sos", "mat", "fen"]), '</div>\n    <h3 class="f-h">').concat(a === "DIL" ? "YDT netin" : "AYT netlerin", '</h3><div class="pn-grid">').concat(pnInputs(PN_AREA[a]), '</div>\n    <label class="pn-obp"><span class="f-h">Diploma notu</span><input class="input sm" type="number" inputmode="decimal" min="50" max="100" step="0.01" data-pn="obp" value="').concat(st.obp, '" aria-label="Diploma notu"><span class="hint">OBP katkısı ≈ ').concat(pnFmt(Math.max(50, Math.min(100, Number(st.obp) || 0)) * 0.6), ' puan</span></label>\n    <div id="pn-out">').concat(R.rows, '</div>\n    <div class="pn-goal-b"><h3 class="f-h">Hedef sıralama <span class="f-opt">').concat(PN_NAME[a], '</span></h3>\n      <input class="input" id="pn-goal" type="number" inputmode="numeric" min="1" step="1000" placeholder="Örn. 50000" value="').concat(Number(st.goal) || "", '" style="max-width:200px" aria-label="Hedef sıralama">\n      <div id="pn-gout">').concat(R.goal, '</div></div>\n    <p class="hint pn-note">Bu bir <strong>tahmin</strong>. Katsayılar ').concat(PN_YEAR, " YKS sonuçlarından türetildi, sıralama ÖSYM'nin ").concat(PN_YEAR, " yerleştirme puanı dağılımından. ÖSYM katsayıları her yıl sınavın zorluğuna göre değişir; gerçek puanın ve sıran farklı çıkabilir. Geçen yıl yerleşmiş adaylarda OBP katkısı yarıya iner.</p></section>");
 }
 let pnT = null;
 document.addEventListener("input", (e) => {

@@ -1,10 +1,15 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
  *
  * /api/yt: programdaki konu için YouTube'da ders videosu bulur. API anahtarı kullanmaz;
- * YouTube'un arama sayfasını okur. Kısa videoları (Shorts) ve çok eski videoları eler,
- * yeni ve çok izlenen videoları öne alır. Öğrencinin seçtiği hocaların kanalları önce gelir.
- *   GET /api/yt?q=Mutlak Değer&s=Matematik&t=Rehber Matematik|Şenol Hoca
+ * YouTube'un arama sayfasını okur. Sıralamayı app/js/yt-sec.js yapar: başlığı konuyla eşleşen
+ * videolar önce gelir, izlenme ve tarih ancak onların arasında sıra belirler.
+ *   GET /api/yt?q=Mutlak Değer&s=Matematik&x=TYT&n=2&g=12&t=Rehber Matematik|Şenol Hoca
+ *       x sınav, n kaçıncı bölüm, g sınıf, k konu|soru|tekrar, e ek söz
+ *   GET /api/yt?v=VİDEO_KİMLİĞİ → { title, ch } (öğrencinin yapıştırdığı bağlantının adı)
  */
+import '../../app/js/yt-sec.js';
+
+const Y = globalThis.YTS;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const json = (o, status = 200, cache) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache || 'no-store', 'access-control-allow-origin': '*' } });
 
@@ -67,35 +72,33 @@ async function search(q){
 }
 
 const isMine = (v, teachers) => { const c = norm(v.ch), u = norm(v.chUrl); return teachers.some(t => c.includes(t) || u.includes(t) || (c.length >= 6 && t.includes(c))); };
-function score(v, teachers){
-  let s = Math.log10(v.views + 10) * 2;
-  const d = v.days == null ? 900 : v.days;
-  s -= d / 365 * 1.6;                       // yeni videolar öne
-  if (d > 365 * 6) s -= 6;                  // çok eski
-  if (v.sec < 240) s -= 8;                  // Shorts ve çok kısa
-  if (v.sec > 4 * 3600) s -= 3;
-  if (v.live) s -= 4;
-  if (/konu anlat|ders|tyt|ayt|yks/i.test(v.title)) s += 1;
-  if (isMine(v, teachers)) s += 8;
-  return s;
-}
-
 export async function onRequestGet({ request }){
-  const u = new URL(request.url);
-  const q = (u.searchParams.get('q') || '').trim().slice(0, 120);
-  const subj = (u.searchParams.get('s') || '').trim().slice(0, 40);
-  const teachers = (u.searchParams.get('t') || '').split('|').map(x => x.trim()).filter(Boolean).slice(0, 3);
+  const u = new URL(request.url), al = (k, n) => (u.searchParams.get(k) || '').trim().slice(0, n);
+  const vid = al('v', 20);
+  if (vid){
+    if (!/^[\w-]{11}$/.test(vid)) return json({ error: 'bad_request' }, 400);
+    try {
+      const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid), { headers: { 'user-agent': UA }, cf: { cacheTtl: 86400, cacheEverything: true } });
+      if (r.status === 404 || r.status === 400) return json({ error: 'yok' }, 404);
+      const j = r.ok ? await r.json() : {};
+      return json({ title: String(j.title || '').slice(0, 140), ch: String(j.author_name || '').slice(0, 60), embed: r.ok }, 200, 'public, max-age=86400');
+    } catch(e){ return json({ error: 'yt' }, 502); }
+  }
+  const q = al('q', 120), subj = al('s', 40), x = /^(TYT|AYT|YDT)$/.test(al('x', 3)) ? al('x', 3) : '';
+  const teachers = al('t', 160).split('|').map(t => t.trim()).filter(Boolean).slice(0, 3);
+  const o = { q, s: subj, x, g: al('g', 6), n: Math.min(30, Math.max(0, parseInt(al('n', 2), 10) || 0)), k: /^(soru|tekrar)$/.test(al('k', 6)) ? al('k', 6) : 'konu', e: al('e', 60) };
   if (q.length < 2) return json({ error: 'bad_request' }, 400);
   const tn = teachers.map(norm).filter(x => x.length >= 3);
   try {
-    const base = `${q} ${subj} konu anlatımı`.replace(/\s+/g, ' ').trim();
-    const jobs = [search(base + ' YKS')].concat(teachers.map(t => search(`${q} ${t}`)));
-    const lists = await Promise.all(jobs.map(p => p.catch(() => [])));
-    const all = new Map();
-    lists.flat().forEach(v => { if (!all.has(v.id)) all.set(v.id, v); });
-    const list = Array.from(all.values()).map(v => Object.assign(v, { score: score(v, tn), mine: isMine(v, tn) }))
-      .filter(v => v.sec >= 240 && !v.live).sort((a, b) => b.score - a.score).slice(0, 8)
-      .map(({ id, title, ch, chUrl, age, days, views, len, mine }) => ({ id, title, ch, chUrl, age, days, views, len, mine }));
+    const jobs = [search(Y.sorgu(o))].concat(teachers.map(t => search(`${t} ${x} ${subj} ${q}${o.n > 1 ? ' ' + o.n : ''}`.replace(/\s+/g, ' ').trim())));
+    const sonuc = await Promise.allSettled(jobs); if (sonuc.every(r => r.status === 'rejected')) throw sonuc[0].reason;
+    const all = new Map(), kat = l => l.forEach(v => { if (!all.has(v.id)) all.set(v.id, v); });
+    sonuc.forEach(r => { if (r.status === 'fulfilled') kat(r.value); });
+    const sec = () => Y.sirala(Array.from(all.values()).filter(v => v.sec >= 240 && !v.live), Object.assign({}, o, { mine: tn.length ? v => isMine(v, tn) : null }));
+    let sirali = sec();
+    // hiçbiri konuyla eşleşmediyse başka bir söyleyişle bir kez daha aranır
+    if (!sirali.length || !sirali[0].iyi){ kat(await search(`${q} ${subj} konu anlatımı YKS`.replace(/\s+/g, ' ').trim()).catch(() => [])); sirali = sec(); }
+    const list = sirali.slice(0, 12).map(v => ({ id: v.id, title: v.title, ch: v.ch, chUrl: v.chUrl, age: v.age, days: v.days, views: v.views, len: v.len, sec: v.sec, uy: v.uy, iyi: v.iyi, mine: tn.length ? isMine(v, tn) : false }));
     return json({ q, videos: list }, 200, list.length ? 'public, max-age=21600' : 'no-store');
   } catch(e){
     return json({ error: 'yt', detail: String(e && e.message || e).slice(0, 200) }, 502);

@@ -125,7 +125,7 @@ defSim({
     const build = () => { const q = KALITIM[S.vals.t], line = (i, n, l) => `<span class="sl-h"><span>${n}</span></span><div class="chips">${l.map(x => `<button type="button" class="fchip${par[i] === x ? ' on' : ''}" data-i="${i}" data-p="${x}">${x}</button>`).join('')}</div>`; row.innerHTML = line(0, 'Anne', q.anne || q.p) + '<div style="height:10px"></div>' + line(1, 'Baba', q.baba || q.p); const A = q.g(par[0]), B = q.g(par[1]); squares = A.map(a => B.map(b => norm(a, b, S.vals.t))); };
     row.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b){ par[Number(b.dataset.i)] = b.dataset.p; obs = null; build(); } });
     S.changed = () => { par = KALITIM[S.vals.t].d.slice(); obs = null; build(); }; build();
-    S.button('100 yavru üret', () => { const all = [].concat(...squares), q = KALITIM[S.vals.t]; obs = {}; for (let i = 0; i < 100; i++){ const f = q.ph(all[Math.floor(Math.random() * all.length)]); obs[f] = (obs[f] || 0) + 1; } }, true);
+    S.button('100 yavru üret', () => { const all = [].concat(...squares), q = KALITIM[S.vals.t]; obs = {}; for (let i = 0; i < 100; i++){ const f = q.ph(all[Math.floor(S.rnd() * all.length)]); obs[f] = (obs[f] || 0) + 1; } }, true);
     const cnt = l => { const o = {}; l.forEach(x => { o[x] = (o[x] || 0) + 1; }); return o; }, gcd = (a, b) => b ? gcd(b, a % b) : a, ratio = (o, raw) => { const v = raw ? Object.values(o) : Object.values(o).sort((a, b) => b - a), d = v.reduce(gcd); return v.map(x => x / d).join(' : '); };
     return {
       draw(){

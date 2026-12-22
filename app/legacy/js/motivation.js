@@ -11,7 +11,10 @@ const PALETTES = [
   { id: "mandalina", name: "Mandalina", note: "Sıcak ve enerjik", sw: ["#B85A0E", "#FDE9D3"], theme: "#FCF6EF", dark: "#1A140D" },
   { id: "gul", name: "Gül", note: "Canlı ve neşeli", sw: ["#C2417A", "#FADDEA"], theme: "#FBF2F6", dark: "#1A1016" }
 ];
-const paletteOf = (id) => PALETTES.find((p) => p.id === id) || PALETTES[0];
+const paletteOf = (id) => {
+  const t = typeof temaBul === "function" ? temaBul(id) : null;
+  return t ? temaPalet(t) : PALETTES.find((p) => p.id === id) || PALETTES[0];
+};
 function totals() {
   const days = DB.d.stats.days;
   let tasks = 0, focus = 0, test = 0;
@@ -20,7 +23,7 @@ function totals() {
     focus += d.focus || 0;
     test += d.test || 0;
   });
-  return { tasks, focus, test, lab: Object.keys(DB.d.labSeen || {}).length, fullDays: Object.keys(DB.d.stats.full || {}).length, plans: DB.d.stats.plans || 0, imports: DB.d.stats.imports || 0, own: Object.keys(DB.d.userSums).length, best: streakInfo().best };
+  return { tasks, focus, test, lab: Object.keys(DB.d.labSeen || {}).length, dny: Object.values(days).reduce((a, d) => a + (d.lab || 0), 0), fullDays: Object.keys(DB.d.stats.full || {}).length, plans: DB.d.stats.plans || 0, imports: DB.d.stats.imports || 0, own: Object.keys(DB.d.userSums).length, best: streakInfo().best };
 }
 function weekProgress(wk) {
   const w = DB.week(wk);
@@ -78,20 +81,27 @@ const BADGES = [
   { id: "soru-50", name: "Elli soru", how: "Soru çöz sayfasında 50 soru çöz", ok: (t) => t.test >= 50 },
   { id: "soru-500", name: "Beş yüz soru", how: "Soru çöz sayfasında 500 soru çöz", ok: (t) => t.test >= 500 },
   { id: "deney-10", name: "Meraklı kâşif", how: "10 farklı deney aç", ok: (t) => t.lab >= 10 },
-  { id: "deney-40", name: "Laborant", how: "40 farklı deney aç", ok: (t) => t.lab >= 40 }
+  { id: "deney-40", name: "Laborant", how: "40 farklı deney aç", ok: (t) => t.lab >= 40 },
+  { id: "tahmin-20", name: "Bilim insanı", how: "Laboratuvarda 20 tahmin ya da görev tamamla", ok: (t) => t.dny >= 20 },
+  { id: "evrim-6", sessiz: 1, name: "Kabuğunu kırdı", how: "Kebelek'i tırtıl yap (6. seviye)", ok: () => !isTeacher() && mkSev().lv >= 6 },
+  { id: "evrim-31", sessiz: 1, name: "Kanatlandı", how: "Kebelek'i kozadan çıkar (31. seviye)", ok: () => !isTeacher() && mkSev().lv >= 31 },
+  { id: "evrim-51", sessiz: 1, name: "Kristal", how: "Kristal Kebelek'e ulaş (51. seviye)", ok: () => !isTeacher() && mkSev().lv >= 51 },
+  { id: "evrim-76", sessiz: 1, name: "Efsane", how: "Efsanevi Kebelek'e ulaş (76. seviye)", ok: () => !isTeacher() && mkSev().lv >= 76 }
 ];
 function checkBadges() {
   if (!DB.d || !DB.d.onboarded) return;
   const got = DB.d.stats.badges = DB.d.stats.badges || {};
   const t = totals(), fresh = [];
+  let sus = 0;
   BADGES.forEach((b2) => {
     if (!got[b2.id] && b2.ok(t)) {
       got[b2.id] = dayKey();
-      fresh.push(b2);
+      if (!b2.sessiz) fresh.push(b2);
+      else sus = 1;
     }
   });
+  if (fresh.length || sus) DB.save();
   if (!fresh.length) return;
-  DB.save();
   const b = fresh[fresh.length - 1];
   setTimeout(() => toast("Yeni rozet: " + b.name + (fresh.length > 1 ? " ve " + (fresh.length - 1) + " rozet daha" : "")), 350);
 }

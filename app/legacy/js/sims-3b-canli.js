@@ -237,7 +237,7 @@ defSim({
       }
       const ids = Object.keys(parts).filter((k) => k !== "ribozom");
       for (let i = ids.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(S.rnd() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
       }
       quiz = { list: ids.slice(0, 6), i: 0, ok: 0, msg: "", good: false };

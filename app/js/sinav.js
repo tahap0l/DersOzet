@@ -1,0 +1,147 @@
+/* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0
+ *
+ * sinav.js: canlı mini sınav. Hoca sınıfına, odayı açan kişi odadakilere sınav açar; herkes aynı anda çözer.
+ * Süre ve puan sunucudadır (0021_sosyal.sql). Doğru cevaplar sınav bitmeden katılanlara gönderilmez.
+ */
+'use strict';
+
+const SN = { id: '', q: null, err: '', ans: [], i: 0, end: 0, ch: null, kat: {}, tick: 0, acik: false, tb: null, tbAt: 0, gz: 0, bak: false, tamam: null };
+const SNL = { k: '', l: null, at: 0, err: '' };
+const SNY = { kap: '', ad: '', q: [], dk: 0, ders: '', konu: '', n: 5 };
+const snAnahtar = id => 'dersozetim.sinav.' + id;
+const snDk = n => Math.max(2, Math.ceil(n * 1.5));
+
+/* ---------- sınıfın sınav listesi ---------- */
+async function snListeYukle(cid){
+  if (SNL.busy || (SNL.k === cid && Date.now() - SNL.at < 20000)) return; if (SNL.k !== cid){ SNL.k = cid; SNL.l = null; } SNL.busy = true; SNL.at = Date.now();
+  try { SNL.l = await Cloud.rpc('lq_list', { p_class: cid, p_room: null }) || []; SNL.err = ''; } catch(e){ SNL.err = hataYaz(e); } SNL.busy = false; if (route.page === 'dershane' && !sheetEl) render();
+}
+function snListe(m, cid){
+  if (!sosVar('sinav')) return sosYok('sinav'); snListeYukle(cid); const staff = m.role !== 'student', l = SNL.k === cid ? SNL.l : null;
+  return `${staff ? `<div class="row snf-ust"><a class="btn primary" href="#/sinav/yeni/c/${cid}">Yeni mini sınav</a></div>` : ''}${SNL.err ? `<p class="err">${esc(SNL.err)}</p>` : ''}${!l && !SNL.err ? bekle() : ''}
+  ${l ? (l.length ? `<ul class="fp-l">${l.map(s => `<li><a class="fp" href="#/sinav/${s.id}"><span class="gk-i" aria-hidden="true">${I.quiz}</span><span class="fp-b"><span class="fp-e">${s.durum === 'acik' ? '<span class="tag ok">Şu an açık</span>' : s.durum === 'lobi' ? '<span class="tag bek">Başlamadı</span>' : ''}</span><strong>${esc(s.title)}</strong><span class="hint">${[s.n + ' soru', fmtMin(Math.round(s.secs / 60)), zaman(s.at), s.katilan ? s.katilan + ' kişi çözdü' : '', s.ort != null && s.durum === 'bitti' ? 'ortalama ' + String(s.ort).replace('.', ',') + ' doğru' : ''].filter(Boolean).join(', ')}</span></span>${s.d != null ? `<b class="sn-p">${s.d}/${s.n}</b>` : I.next}</a></li>`).join('')}</ul>` : emptyBlock('Henüz sınav yok', staff ? 'Soru bankasından konu seç ya da kendi sorularını yaz; sınıfın aynı anda çözsün, sonuçlar anında gelsin.' : 'Hocan mini sınav açınca burada görünür ve haber veririz.', '')) : ''}`;
+}
+
+/* ---------- sınav hazırlama ---------- */
+function snYeniView(tur, kid){
+  const kap = tur + ':' + kid, oda = tur === 'o', bas = `<a class="back" href="${oda ? '#/oda/' + kid : '#/dershane'}">${I.back}${oda ? 'Odaya dön' : 'Dershanem'}</a><header class="page-head"><h1>Mini sınav hazırla</h1></header>`;
+  if (SNY.kap !== kap) Object.assign(SNY, { kap, ad: '', q: [], dk: 0, ders: '', konu: '', n: 5 });
+  if (!TS.ok){ Retry.wait('sorular') || tsLoad().then(() => { Retry.ok('sorular'); if (route.page === 'sinav') render(); }, () => Retry.fail('sorular', /^sinav$/, () => { if (route.page === 'sinav') render(); })); return bas + bekle('Soru bankası açılıyor…'); }
+  const kon = tsTopics(), dersler = [...new Set(kon.map(x => x.subject))].sort((a, b) => subjRank(a) - subjRank(b)), konular = kon.filter(x => x.subject === SNY.ders), L = SNY.q;
+  return `${bas}<section class="block"><label class="f-h" for="sy-ad">Sınavın adı</label><input id="sy-ad" class="input" maxlength="80" placeholder="Örn. Türev tekrar" value="${esc(SNY.ad)}" autocomplete="off">
+    <div class="sy-sec"><div><label class="f-h" for="sy-d">Ders</label><select id="sy-d" data-sy="ders"><option value="">Ders seç</option>${dersler.map(d => `<option${d === SNY.ders ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>
+    <div><label class="f-h" for="sy-k">Konu</label><select id="sy-k" data-sy="konu"${SNY.ders ? '' : ' disabled'}><option value="">Bütün konular</option>${konular.map(x => `<option value="${esc(x.topic)}"${x.topic === SNY.konu ? ' selected' : ''}>${esc(x.topic)}${konular.some(y => y !== x && y.exam !== x.exam) ? ' (' + x.exam + ')' : ''}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="seg small" role="group" aria-label="Kaç soru eklensin">${[3, 5, 10].map(n => `<button class="seg-b${SNY.n === n ? ' on' : ''}" data-act="sy-n" data-n="${n}" aria-pressed="${SNY.n === n}">${n} soru</button>`).join('')}</div><button class="btn primary" data-act="sy-ekle"${SNY.ders ? '' : ' disabled'}>Bankadan ekle</button><button class="btn" data-act="sy-yaz">Kendi sorunu yaz</button></div></section>
+  <section class="block"><div class="block-head"><h2>Sorular</h2><span class="hint">${L.length}/40</span></div>${L.length ? `<ol class="sy-l">${L.map((x, i) => `<li><details><summary><span>${esc(x.q)}</span><span class="hint">${esc([x.s, x.k].filter(Boolean).join(', ') || 'Senin sorun')}</span></summary>${qzChoices(x.c, oda ? { lock: 1, n: x.n } : { answer: x.a, n: x.n })}<div class="row">${x.id ? `<button class="btn sm" data-act="sy-deg" data-i="${i}">Başka soru getir</button>` : ''}<button class="btn sm" data-act="sy-sil" data-i="${i}">Çıkar</button></div></details></li>`).join('')}</ol>${oda ? '<p class="hint">Sen de çözebilesin diye doğru cevaplar burada gösterilmez.</p>' : ''}` : '<p class="hint">Ders ve konu seçip bankadan soru ekle ya da kendi sorunu yaz.</p>'}</section>
+  <section class="block"><p class="f-h" id="sy-sl">Süre</p><div class="chips" role="group" aria-labelledby="sy-sl">${[0, 5, 10, 20, 30, 40].map(d => `<button class="fchip${SNY.dk === d ? ' on' : ''}" data-act="sy-dk" data-n="${d}" aria-pressed="${SNY.dk === d}">${d ? d + ' dakika' : `Önerilen${L.length ? ` (${snDk(L.length)} dakika)` : ''}`}</button>`).join('')}</div>
+    <div class="row"><button class="btn primary" data-act="sy-ac"${L.length ? '' : ' disabled'}>Sınavı aç</button></div><p class="hint">${oda ? 'Odadakilere haber gider; herkes gelince sen başlatırsın.' : 'Sınıfa haber gider; herkes gelince sen başlatırsın.'}</p></section>`;
+}
+const snSoru = id => { const q = tsQ(id); return q && { id, q: q.q, c: q.choices, n: q.n || undefined, a: q.answer, s: q.subject, k: q.topic }; };
+function snKendi(){
+  const box = openSheet('Kendi sorun', `<form id="sk-f"><label class="f-h" for="sk-q">Soru</label><textarea id="sk-q" rows="3" maxlength="1200" autofocus></textarea><p class="f-h">Seçenekler <span class="hint">(doğru olanı işaretle, en az iki tane)</span></p>${[0, 1, 2, 3, 4].map(i => `<div class="sk-s"><input type="radio" name="sk-d" value="${i}" aria-label="Doğru cevap ${QZ_L[i]}"${i ? '' : ' checked'}><b aria-hidden="true">${QZ_L[i]}</b><input class="input" id="sk-${i}" maxlength="200" aria-label="${QZ_L[i]} seçeneği" autocomplete="off"></div>`).join('')}<p class="err" id="sk-e" role="alert"></p><div class="row"><button class="btn primary">Ekle</button></div></form>`);
+  $('#sk-f', box).addEventListener('submit', e => { e.preventDefault(); const er = t => { $('#sk-e', box).textContent = t; }, q = $('#sk-q', box).value.trim(), h = [0, 1, 2, 3, 4].map(i => $('#sk-' + i, box).value.trim()), d = Number((box.querySelector('input[name="sk-d"]:checked') || {}).value), c = h.filter(Boolean);
+    if (q.length < 3) return er('Soruyu yaz.'); if (c.length < 2) return er('En az iki seçenek yaz.'); if (!h[d]) return er('Doğru cevap boş bir seçenek olamaz.'); if (new Set(c).size !== c.length) return er('İki seçenek aynı olamaz.');
+    SNY.q.push({ q, c, a: h.slice(0, d).filter(Boolean).length }); closeSheet(); render(); });
+}
+
+/* ---------- sınava girme ---------- */
+function snKapat(){ clearInterval(SN.tick); if (SN.bek) snGonder(); clearTimeout(SN.gz); const c = SN.ch; if (c) try { Cloud.sb.removeChannel(c); } catch(e){} Object.assign(SN, { id: '', q: null, err: '', ans: [], i: 0, end: 0, ch: null, kat: {}, acik: false, tb: null, tbAt: 0, bak: false, tamam: null, bek: false }); }
+async function snYukle(){
+  const id = SN.id; if (SN.busy) return; SN.busy = true;
+  try { const q = await Cloud.rpc('lq_get', { p_id: id }); if (SN.id !== id) return; const ilk = !SN.q, eski = SN.q && SN.q.durum; SN.q = q; SN.err = ''; SN.at = Date.now(); if (q.kalan != null) SN.end = Date.now() + q.kalan * 1000;
+    if (ilk){ let y = null; try { y = JSON.parse(localStorage.getItem(snAnahtar(id)) || 'null'); } catch(e){} const s = q.ben && q.ben.ans || []; SN.ans = Array.isArray(y) && y.length ? y : s; SN.tamam = q.ben && q.ben.bitti ? q.ben : null; SN.bak = q.yonet && !!q.cls; if (!SN.tamam && q.durum === 'acik') SN.i = Math.max(0, Math.min(q.n - 1, SN.ans.findIndex(a => !(a >= 0)) < 0 ? SN.ans.length : SN.ans.findIndex(a => !(a >= 0)))); }
+    if (q.durum === 'bitti'){ try { localStorage.removeItem(snAnahtar(id)); } catch(e){} SN.tb = null; snTablo(true); snIsle(); }
+    SN.acik = q.durum === 'acik' && !SN.bak && !SN.tamam; if (ilk || eski !== q.durum || q.durum !== 'acik') snCiz();
+  } catch(e){ if (SN.id === id && !SN.q){ SN.err = hataYaz(e); snCiz(); } } finally { SN.busy = false; }
+}
+function snKanal(){
+  const ch = SN.ch = Cloud.sb.channel('sinav:' + SN.id, { config: { private: true, presence: { key: Cloud.uid }, broadcast: { self: false } } });
+  ch.on('presence', { event: 'sync' }, () => { const s = ch.presenceState(), k = {}; Object.keys(s).forEach(u => { const x = s[u][s[u].length - 1]; k[u] = String(x && x.name || 'Biri').slice(0, 40); }); SN.kat = k; if (SN.q && SN.q.durum === 'lobi') snCiz(); })
+    .on('broadcast', { event: 'durum' }, () => snYukle()).subscribe(st => { if (st === 'SUBSCRIBED') ch.track({ name: DB.d.profile.name || 'Biri' }).catch(() => {}); });
+}
+function snTik(){
+  if (route.page !== 'sinav' || route.arg !== SN.id){ snKapat(); return; } const q = SN.q; if (!q) return; const g = Date.now() - (SN.at || 0);
+  if (q.durum === 'lobi' && g > 7000) snYukle();
+  if (q.durum === 'acik'){ const k = (SN.end - Date.now()) / 1000, el = $('#sn-sure'); if (el){ el.textContent = pmFmt(k); el.classList.toggle('az', k < 30); }
+    if (k <= 0 && SN.bek) snGonder(); if (k < -4.5 && g > 2500 || g > 20000) snYukle(); if ((SN.bak || SN.tamam) && Date.now() - SN.tbAt > 4000) snTablo(); }
+}
+async function snTablo(zorla){ if (SN.tbBusy || (!zorla && Date.now() - SN.tbAt < 3500)) return; SN.tbBusy = true; SN.tbAt = Date.now(); const id = SN.id; try { const b = await Cloud.rpc('lq_board', { p_id: id }); if (SN.id === id){ SN.tb = b; if (b.durum !== (SN.q && SN.q.durum)) snYukle(); else { snCiz(); await snHepsi(b); } } } catch(e){} SN.tbBusy = false; }
+/* herkes bitirdiyse süre beklenmez: sınıfta bütün öğrenciler, odada sınav sayfasındaki herkes */
+async function snHepsi(b){
+  const q = SN.q, l = b.list; if (!q.yonet || b.durum !== 'acik' || !l.length || !l.every(x => x.bitti) || !(q.room ? SN.tamam && Object.keys(SN.kat).every(u => l.some(x => x.id === u)) : b.of && l.length >= b.of)) return;
+  await Cloud.rpc('lq_do', { p_id: q.id, p_action: 'bitir' }); if (SN.ch) SN.ch.send({ type: 'broadcast', event: 'durum', payload: {} }); await snYukle();
+}
+function snGonder(bitir){ clearTimeout(SN.gz); SN.bek = false; const id = SN.id, a = Array.from({ length: SN.q ? SN.q.n : SN.ans.length }, (_, i) => SN.ans[i] >= 0 ? SN.ans[i] : -1); return Cloud.rpc('lq_answer', { p_id: id, p_ans: a, p_done: !!bitir }); }
+function snSec(i){
+  const q = SN.q; if (!SN.acik || !q || SN.end < Date.now()) return; SN.ans[SN.i] = SN.ans[SN.i] === i ? -1 : i; for (let k = 0; k < SN.i; k++) if (SN.ans[k] == null) SN.ans[k] = -1;
+  try { localStorage.setItem(snAnahtar(SN.id), JSON.stringify(SN.ans)); } catch(e){} SN.bek = true; clearTimeout(SN.gz); SN.gz = setTimeout(() => snGonder().catch(() => { SN.bek = true; }), 900); snCiz();
+}
+/* sonuç öğrencinin kendi kayıtlarına bir kez işlenir: soru sayısı, süre, konu başarısı, tekrar sorulacak yanlışlar */
+function snIsle(){
+  const q = SN.q, b = q && q.ben, S = dS().sn; if (!b || S[q.id] || isTeacher() || !(b.d + b.y)) return; S[q.id] = 1; const l = Object.keys(S); if (l.length > 60) l.slice(0, l.length - 60).forEach(k => delete S[k]);
+  const T2 = ts(); q.qs.forEach((x, i) => { const a = b.ans[i]; if (!(a >= 0) || !x.s) return; const ok = a === q.key[i] ? 1 : 0, t = T2.t[x.s + '|' + x.k] || [0, 0]; T2.t[x.s + '|' + x.k] = [t[0] + 1, t[1] + ok]; if (x.id){ if (ok) delete T2.w[x.id]; else T2.w[x.id] = tsGun(); } });
+  const ders = new Set(q.qs.map(x => x.s || '')); bump(dayKey(), 'test', b.d + b.y); if (!sureNow()) logWork(Math.min(b.ms || 0, q.secs * 1000) / 60000, { s: ders.size === 1 ? [...ders][0] : '', t: 's', n: b.d + b.y }); DB.save();
+}
+const snCiz = () => { const el = $('#sn'); if (el && route.page === 'sinav') el.innerHTML = snIc(); };
+function sinavView(){
+  const [a, b, c] = (route.arg || '').split('/'); if (!Cloud.uid) return needLogin('Sınava girmek için hesabına giriş yap.'); if (!sosVar('sinav')) return sosYok('sinav');
+  if (a === 'yeni') return snYeniView(b === 'o' ? 'o' : 'c', c);
+  if (!a) return emptyBlock('Sınav bulunamadı', 'Sınıf sayfandaki Sınavlar bölümünden aç.', '<a class="btn" href="#/dershane">Dershanem</a>');
+  if (SN.id !== a){ snKapat(); SN.id = a; snYukle(); snKanal(); SN.tick = setInterval(snTik, 500); } return `<div id="sn">${snIc()}</div>`;
+}
+function snIc(){
+  const q = SN.q, geri = q ? (q.room ? '#/oda/' + q.room : `#/dershane/${q.inst}/${q.cls}/sinav`) : '#/dershane'; if (!q) return SN.err ? emptyBlock('Sınav açılamadı', esc(SN.err), `<a class="btn" href="#/dershane">Dershanem</a>`) : bekle('Sınav açılıyor…');
+  const bas = `<header class="page-head slim"><a class="back" href="${geri}">${I.back}${esc(q.sinif || 'Oda')}</a>${q.yonet ? `<button class="icon-btn" data-act="sn-men" aria-label="Sınav seçenekleri">${I.dots}</button>` : ''}</header>`;
+  if (q.durum === 'lobi'){ const k = Object.keys(SN.kat).filter(u => u !== Cloud.uid).map(u => SN.kat[u]);
+    return `${bas}<section class="block sn-l">${mascotSVG(q.yonet ? 'happy' : 'think', 92)}<h1>${esc(q.title)}</h1><p>${q.n} soru, ${fmtMin(Math.round(q.secs / 60))}</p>${q.yonet ? `<p class="hint">Herkes gelince başlat; süre herkeste aynı anda işler.</p><div class="row"><button class="btn primary" data-act="sn-do" data-a="basla">Başlat</button></div>` : `<p role="status">${esc(firstName(q.kuran) || 'Kuran kişi')} başlatınca sorular burada açılır. Bu sayfada bekle.</p>`}<p class="hint">${k.length ? `Hazır olanlar (${k.length}): ${k.slice(0, 12).map(esc).join(', ')}${k.length > 12 ? ' ve diğerleri' : ''}` : 'Henüz başka kimse gelmedi.'}</p></section>`; }
+  if (q.durum === 'acik') return SN.bak ? bas + snCanli() : SN.tamam ? bas + snBekle() : snCoz();
+  return bas + snSonuc();
+}
+function snCoz(){
+  const q = SN.q, i = SN.i, x = q.qs[i], n = q.n, bos = q.qs.filter((_, k) => !(SN.ans[k] >= 0)).length;
+  return `<header class="ts-top sn-t"><strong class="sn-ad">${esc(q.title)}</strong><b class="sn-sure" id="sn-sure" role="timer">${pmFmt((SN.end - Date.now()) / 1000)}</b></header>
+  <div class="sn-g" role="group" aria-label="Sorular">${q.qs.map((_, k) => `<button class="${k === i ? 'on' : ''}${SN.ans[k] >= 0 ? ' dolu' : ''}" data-act="sn-git" data-i="${k}" aria-label="${k + 1}. soru${SN.ans[k] >= 0 ? ', işaretli' : ''}"${k === i ? ' aria-current="true"' : ''}>${k + 1}</button>`).join('')}</div>
+  <section class="qz-card"><p class="qz-meta">${esc([`${i + 1}. soru`, x.s].filter(Boolean).join(' · '))}</p><p class="qz-text">${esc(x.q)}</p>${qzChoices(x.c, { pick: SN.ans[i], act: 'sn-sec', n: x.n })}</section>
+  <div class="ts-foot sn-f"><button class="btn" data-act="sn-git" data-i="${i - 1}"${i ? '' : ' disabled'}>Önceki</button>${i < n - 1 ? `<button class="btn primary" data-act="sn-git" data-i="${i + 1}">Sonraki</button>` : `<button class="btn primary" data-act="sn-bitir">${bos ? `Bitir (${bos} boş)` : 'Sınavı bitir'}</button>`}</div>`;
+}
+function snBekle(){ const b = SN.tamam, t = SN.tb, kalan = t ? t.list.filter(x => !x.bitti).length : 0; return `<section class="block sn-l">${mascotSVG('happy', 92)}<h1>${b.d} doğru</h1><p>${[b.y ? b.y + ' yanlış' : 'yanlış yok', b.b ? b.b + ' boş' : ''].filter(Boolean).join(', ')}</p><p class="hint" role="status">Cevapların gönderildi. Çözümler ve sıralama sınav bitince açılır: <span id="sn-sure">${pmFmt((SN.end - Date.now()) / 1000)}</span>${kalan ? `, ${kalan} kişi hâlâ çözüyor` : ''}</p>${SN.q.yonet ? '<div class="row"><button class="btn" data-act="sn-bak">Canlı tabloyu gör</button></div>' : ''}</section>`; }
+/* yönetenin canlı tablosu */
+function snCanli(){
+  const q = SN.q, t = SN.tb, l = t ? t.list : [], bit = l.filter(x => x.bitti).length;
+  return `<section class="block"><div class="block-head"><h1 class="sn-h">${esc(q.title)}</h1><b class="sn-sure" id="sn-sure" role="timer">${pmFmt((SN.end - Date.now()) / 1000)}</b></div><p class="hint">${l.length}${t && t.of ? '/' + t.of : ''} kişi çözüyor, ${bit} kişi bitirdi.</p><div class="row"><button class="btn sm" data-act="sn-do" data-a="uzat">1 dakika ekle</button><button class="btn sm danger" data-act="sn-do" data-a="bitir">Sınavı bitir</button>${q.room && !SN.tamam ? '<button class="btn sm" data-act="sn-bak">Sorulara dön</button>' : ''}</div></section>
+  <section class="block"><div class="block-head"><h2>Kim nerede</h2></div>${l.length ? `<ul class="sn-k">${l.map(x => `<li>${avKisi(x, 'sm')}<span class="sn-kb"><strong>${esc(x.name || 'Öğrenci')}</strong><span class="sn-c" aria-label="${x.i}/${q.n} soru işaretledi">${q.qs.map((_, k) => { const a = x.ans && x.ans[k]; return `<i class="${a >= 0 ? (!q.key ? 'var' : a === q.key[k] ? 'ok' : 'bad') : ''}"></i>`; }).join('')}</span></span><b>${x.bitti ? x.d + ' doğru' : x.i + '/' + q.n}</b></li>`).join('')}</ul>` : '<p class="hint">İlk cevap gelince burada görünür.</p>'}</section>${snDagilim(l, false)}`;
+}
+/* soru başına doğru oranı: yalnız yönetende cevaplar gelir */
+function snDagilim(l, son){
+  const q = SN.q, var1 = l.filter(x => x.ans && x.ans.length); if (!q.key || !var1.length) return '';
+  return `<section class="block"><div class="block-head"><h2>Soru soru</h2><span class="hint">doğru yapanlar</span></div><ol class="sn-d">${q.qs.map((x, k) => { const c = var1.filter(y => y.ans[k] >= 0), d = c.filter(y => y.ans[k] === q.key[k]).length, o = c.length ? Math.round(d / (son ? var1.length : c.length) * 100) : 0; return `<li><details><summary><span class="sn-dq">${esc(x.q)}</span><span class="hf-b" aria-hidden="true"><i style="width:${o}%"></i></span><b>${c.length ? '%' + o : '—'}</b></summary><ul class="sn-s">${x.c.map((s, j) => { const m = var1.filter(y => y.ans[k] === j).length; return `<li class="${j === q.key[k] ? 'ok' : ''}"><b>${QZ_L[j]}</b><span>${esc(s)}</span><span>${m} kişi</span></li>`; }).join('')}</ul></details></li>`; }).join('')}</ol></section>`;
+}
+function snSonuc(){
+  const q = SN.q, b = q.ben, t = SN.tb, l = t ? t.list : [], ben = l.findIndex(x => x.id === Cloud.uid) + 1, yan = b ? q.qs.map((x, i) => i).filter(i => b.ans[i] !== q.key[i]) : [];
+  const ad = b ? `<section class="qz-res big ${b.d >= q.n / 2 ? 'win' : ''}">${mascotSVG(b.d >= q.n / 2 ? 'happy' : 'ok', 72)}<div><p class="qz-big">${b.d}/${q.n} doğru</p><p>${[b.y ? b.y + ' yanlış' : '', b.b ? b.b + ' boş' : '', b.ms ? fmtMin(Math.max(1, Math.round(b.ms / 60000))) + ' sürdü' : '', ben ? `${l.length} kişide ${ben}. oldun` : ''].filter(Boolean).join(', ')}</p></div></section>` : `<section class="block"><p>${q.yonet ? `${l.length} kişi katıldı.${l.length ? ` Sınıf ortalaması ${fmtNet(Math.round(l.reduce((a, x) => a + (x.d || 0), 0) / l.length * 10) / 10)} doğru.` : ''}` : 'Bu sınava katılmadın. Soruları ve çözümleri yine de inceleyebilirsin.'}</p></section>`;
+  const cozum = (x, i, ac) => { const y = x.id && TS.ok ? tsQ(x.id) : null; return `<details class="ts-w"${ac ? ' open' : ''}><summary>${i + 1}. ${esc(x.q)}</summary>${qzChoices(x.c, { answer: q.key[i], mine: b ? b.ans[i] : -1, n: x.n })}${y && y.expl ? `<p class="qz-expl"><strong>Çözüm:</strong> ${esc(y.expl)}</p>` : ''}${b && b.ans[i] !== q.key[i] && !isTeacher() ? `<div class="row"><button class="btn sm" data-act="sn-not" data-i="${i}">${I.pen}Yanlış defterine ekle</button></div>` : ''}</details>`; };
+  if (q.qs.some(x => x.id) && !TS.ok && !TS.busy && !Retry.wait('sorular')) tsLoad().then(snCiz, () => Retry.fail('sorular', /^sinav$/, snCiz));
+  return `<h1 class="page-title">${esc(q.title)}</h1>${ad}
+  <section class="block"><div class="block-head"><h2>Sıralama</h2></div>${!t ? bekle() : l.length ? `<ol class="sn-k">${l.map((x, i) => `<li class="${x.id === Cloud.uid ? 'ben' : ''}"><span class="lb-n">${i + 1}</span>${avKisi(x, 'sm')}<span class="sn-kb"><strong>${esc(x.name || 'Öğrenci')}${x.id === Cloud.uid ? ' (sen)' : ''}</strong></span><b>${x.d} doğru${x.y ? `<small>${x.y} yanlış</small>` : ''}</b></li>`).join('')}</ol>` : '<p class="hint">Kimse katılmadı.</p>'}</section>
+  ${q.yonet ? snDagilim(l, true) : ''}
+  <section class="block"><div class="block-head"><h2>${b && yan.length ? 'Yanlışların ve boşların' : 'Sorular ve çözümler'}</h2></div>${(b && yan.length ? yan : q.qs.map((_, i) => i)).map(i => cozum(q.qs[i], i, false)).join('')}</section>`;
+}
+VIEWS.sinav = sinavView;
+Object.assign(ACT, {
+  'sy-n': el => { SNY.n = Number(el.dataset.n); render(); }, 'sy-dk': el => { SNY.dk = Number(el.dataset.n); render(); }, 'sy-yaz': () => { if (SNY.q.length >= 40) return toast('Bir sınavda en çok 40 soru olur.'); snKendi(); },
+  'sy-ekle': () => { const kal = 40 - SNY.q.length; if (kal < 1) return toast('Bir sınavda en çok 40 soru olur.'); const id = tsPick({ subject: SNY.ders, topic: SNY.konu, yok: SNY.q.map(x => x.id).filter(Boolean) }, Math.min(SNY.n, kal)).filter(x => !SNY.q.some(y => y.id === x)), l = id.map(snSoru).filter(Boolean); if (!l.length) return toast('Bu konuda eklenecek başka soru kalmadı.'); SNY.q.push(...l); if (!SNY.ad) SNY.ad = (SNY.konu || SNY.ders).slice(0, 80); DB.save(); render(); if (l.length < SNY.n && kal >= SNY.n) toast(`Bu konuda ${l.length} soru daha vardı, hepsi eklendi.`); },
+  'sy-sil': el => { SNY.q.splice(Number(el.dataset.i), 1); render(); },
+  'sy-deg': el => { const i = Number(el.dataset.i), x = SNY.q[i], y = tsPick({ subject: x.s, topic: x.k, yok: SNY.q.map(z => z.id).filter(Boolean) }, 1).map(snSoru)[0]; if (!y || y.k !== x.k) return toast('Bu konuda başka soru yok.'); SNY.q[i] = y; render(); const d = $$('.sy-l details')[i]; if (d) d.open = true; },
+  'sy-ac': el => isYap(el, async () => { const [t, k] = SNY.kap.split(':'), L = SNY.q; if (!L.length) return; const ad = (SNY.ad.trim() || 'Mini sınav').slice(0, 80);
+    const id = await Cloud.rpc('lq_new', { p_class: t === 'c' ? k : null, p_room: t === 'o' ? k : null, p_title: ad, p_qs: L.map(x => { const o = Object.assign({}, x); delete o.a; return o; }), p_key: L.map(x => x.a), p_secs: (SNY.dk || snDk(L.length)) * 60 });
+    if (t === 'o' && Room.id === k && Room.ch) Room.ch.send({ type: 'broadcast', event: 'sinav', payload: { id, title: ad, name: DB.d.profile.name || '' } }); SNY.kap = ''; SNL.at = 0; location.replace('#/sinav/' + id); }),
+  'sn-sec': el => snSec(Number(el.dataset.i)),
+  'sn-git': el => { const i = Number(el.dataset.i); if (i < 0 || i >= SN.q.n) return; SN.i = i; snCiz(); },
+  'sn-bak': () => { SN.bak = !SN.bak; SN.acik = SN.q.durum === 'acik' && !SN.bak && !SN.tamam; if (SN.bak) snTablo(true); snCiz(); },
+  'sn-bitir': el => { const bos = SN.q.qs.filter((_, k) => !(SN.ans[k] >= 0)).length; if (bos && el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = `${bos} soru boş, yine de bitir`; return; } isYap(el, async () => { const r = await snGonder(true); SN.tamam = r; SN.acik = false; snCiz(); window.scrollTo(0, 0); if (SN.q.yonet) await snYukle(); snTablo(true); }); },
+  'sn-do': el => { const a = el.dataset.a; if (a === 'bitir' && el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = 'Herkes için biter, tekrar dokun'; return; } isYap(el, async () => { await Cloud.rpc('lq_do', { p_id: SN.id, p_action: a }); if (SN.ch) SN.ch.send({ type: 'broadcast', event: 'durum', payload: {} }); await snYukle(); if (a === 'uzat') toast('Bir dakika eklendi.'); }); },
+  'sn-men': () => { const q = SN.q, box = openSheet(q.title, `<ul class="menu">${q.durum === 'acik' ? '<li><button data-a="bitir"><span>Sınavı bitir</span></button></li>' : ''}<li><button class="danger" data-a="sil"><span>Sınavı ve sonuçları sil</span></button></li></ul>`); box.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.firstElementChild.textContent = 'Emin misin? Tekrar dokun'; return; } const a = b.dataset.a; isYap(b, async () => { await Cloud.rpc('lq_do', { p_id: q.id, p_action: a }); if (SN.ch) SN.ch.send({ type: 'broadcast', event: 'durum', payload: {} }); closeSheet(); SNL.at = 0; if (a === 'sil'){ toast('Sınav silindi.'); go(q.room ? '#/oda/' + q.room : `#/dershane/${q.inst}/${q.cls}/sinav`); } else await snYukle(); }); }); },
+  'sn-not': el => { const q = SN.q, i = Number(el.dataset.i), x = q.qs[i], y = x.id ? tsQ(x.id) : null, n = newNote('wrong', { title: x.k || q.title, body: qzWrongText(x.q, x.c, q.key[i], y ? y.expl : ''), subject: x.s || '', topic: x.k || '', reason: '' }); DB.save(); ntSave(n, true); el.disabled = true; el.textContent = 'Eklendi'; toast('Yanlış defterine eklendi.'); }
+});
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.sy; if (!k) return; SNY[k] = e.target.value; if (k === 'ders') SNY.konu = ''; render(); });
+document.addEventListener('input', e => { if (e.target.id === 'sy-ad') SNY.ad = e.target.value; });

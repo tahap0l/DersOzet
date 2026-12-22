@@ -1,5 +1,25 @@
 /* Ders Özetim — Copyright (C) 2026 Esat Taha Polat — AGPL-3.0. Eski tarayıcılar için çevrilmiş kopya; kaynak app/js, üreten tools/build-legacy.sh */
 "use strict";
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
+};
 const TS = { ok: false, busy: false, err: "", list: [], map: {}, s: null };
 const TS_KEY = "dersozetim.test", TS_OZEL = ["gun", "karisik", "yanlis"];
 const TS_AG = { "Türkçe": 3, "Matematik": 3, "İngilizce": 3 };
@@ -103,7 +123,7 @@ function tsPick(f, n) {
     const t = T.t[tsKey(x)];
     return t ? Math.min(t[0], 40) / 10 : 0;
   };
-  const st = oyShuffle(TS.list.filter((x) => uy(x) && !yok.includes(x.id))).sort((a, b) => eski(a) - eski(b)), gn = oyShuffle(SU.list.filter(uy));
+  const st = oyShuffle(TS.list.filter((x) => uy(x) && !yok.includes(x.id) && !SOS.gizli.has(x.id))).sort((a, b) => eski(a) - eski(b)), gn = oyShuffle(SU.list.filter((x) => uy(x) && !SOS.gizli.has("g:" + x.id)));
   const hak = gn.length > 1 ? 4 : 6, out = [], ders = {}, konu = {}, kul = {}, kalip = {}, subs = [...new Set(st.concat(gn).map((x) => x.subject))], bos = /* @__PURE__ */ new Set();
   while (out.length < n) {
     const aday = subs.filter((s) => !bos.has(s));
@@ -117,7 +137,7 @@ function tsPick(f, n) {
     const yeni = S.filter((x2) => !T.s[x2.id]), el = yeni.filter((x2) => !x2.b), bil = yeni.length - el.length;
     const pay = el.length + bil / 4, hazir = S.length && (!G.length || Math.random() < pay / (pay + G.length));
     const havuz = !hazir ? G : !yeni.length ? S : el.length && (!bil || Math.random() < 0.55) ? el : bil ? yeni.filter((x2) => x2.b) : yeni;
-    const sira = (x2) => (kul[x2.id] || 0) * 100 + (konu[x2.topic] || 0) * 10 + (x2.b ? (kalip[x2.q] || 0) * 20 + (kalip[x2.b] || 0) * 3 : 0) + (f.topic ? 0 : az(x2));
+    const sira = (x2) => (kul[x2.id] || 0) * 100 + (konu[x2.topic] || 0) * 10 + (kalip[x2.q] || 0) * 20 + (x2.b ? (kalip[x2.b] || 0) * 3 : 0) + (f.topic ? 0 : az(x2));
     const x = havuz.map((y, i) => [sira(y), i, y]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
     kul[x.id] = (kul[x.id] || 0) + 1;
     konu[x.topic] = (konu[x.topic] || 0) + 1;
@@ -142,16 +162,17 @@ const TS_KN = {
   "Coğrafya": { "Nüfus Politikaları": "Nüfus", "Türkiye'de Nüfus ve Yerleşme": "Yerleşme", "Ekonomik Faaliyetler ve Doğal Kaynaklar": "Ekonomik Faaliyetler" }
 };
 const TS_LAB = {
-  "Fizik": { "İş, Güç ve Enerji": "enerji", "Isı ve Sıcaklık": "isi", "Madde ve Özellikleri": "yogunluk", "Basınç": "sivi", "Kaldırma Kuvveti": "kaldirma", "Elektrik Akımı ve Devreler": "devre", "Dalgalar": "dalga", "Optik": "optik", "Manyetizma": "manyetik", "Atışlar": "atis" },
-  "Kimya": { "Atom ve Periyodik Sistem": "periyodik", "Kimyasal Türler Arası Etkileşimler": "kovalent", "Maddenin Halleri": "haller", "Asitler, Bazlar ve Tuzlar": "ph", "Asit-Baz Dengesi": "ph" },
-  "Biyoloji": { "Hücre ve Organeller": "hucre", "Hücre Zarından Madde Geçişi": "osmoz", "Mitoz ve Eşeysiz Üreme": "bolunme", "Mayoz ve Eşeyli Üreme": "bolunme", "Kalıtım": "caprazlama", "Nükleik Asitler ve Protein Sentezi": "dna", "Genetik Şifre ve Biyoteknoloji": "dna", "Fotosentez ve Kemosentez": "fotosentez", "Canlıların Temel Bileşenleri": "enzim" },
-  "Matematik": { "Parabol": "parabol", "Trigonometri": "birim", "Türev": "turev", "Türevin Uygulamaları": "turev", "Belirli İntegral ve Alan": "turev", "Olasılık": "zar", "Mutlak Değer": "mutlak", "Basit Eşitsizlikler": "mutlak", "EBOB ve EKOK": "ebob", "Denklem Çözme": "terazi", "Rasyonel Sayılar": "kesir", "Bölme ve Bölünebilme": "asal" },
-  "Geometri": { "Katı Cisimler": "cisimler", "Noktanın ve Doğrunun Analitiği": "dogru", "Doğrunun Analitiği": "dogru", "Çember ve Daire": "cember", "Dik Üçgen ve Pisagor": "pisagor", "Doğruda ve Üçgende Açılar": "ucgen", "Açıortay ve Kenarortay": "ucgen" },
+  "Fizik": { "İş, Güç ve Enerji": "enerji", "Isı ve Sıcaklık": "isi", "Madde ve Özellikleri": "yogunluk", "Basınç": "sivi", "Kaldırma Kuvveti": "kaldirma", "Elektrik Akımı ve Devreler": "devre", "Dalgalar": "dalga", "Optik": "optik", "Manyetizma": "manyetik", "Atışlar": "atis", "Hareket ve Kuvvet": "alan", "Sabit İvmeli Hareket": "alan", "Newton'un Hareket Yasaları": "alan", "İtme ve Momentum": "alan", "İş, Enerji ve Korunum": "alan", "Düzgün Çembersel Hareket": "cekim", "Basit Harmonik Hareket": "harmonik", "Dalga Mekaniği": "dalga", "Manyetik Alan ve Kuvvet": "manyetik" },
+  "Kimya": { "Atom ve Periyodik Sistem": "periyodik", "Kimyasal Türler Arası Etkileşimler": "kovalent", "Maddenin Halleri": "haller", "Asitler, Bazlar ve Tuzlar": "ph", "Asit-Baz Dengesi": "ph", "Modern Atom Teorisi": "orbital", "Gazlar": "gaz", "Tepkime Hızı": "hiz", "Karbon Kimyasına Giriş": "molekul" },
+  "Biyoloji": { "Hücre ve Organeller": "hucre", "Hücre Zarından Madde Geçişi": "osmoz", "Mitoz ve Eşeysiz Üreme": "bolunme", "Mayoz ve Eşeyli Üreme": "bolunme", "Kalıtım": "caprazlama", "Nükleik Asitler ve Protein Sentezi": "dna", "Genetik Şifre ve Biyoteknoloji": "dna", "Fotosentez ve Kemosentez": "fotosentez", "Canlıların Temel Bileşenleri": "enzim", "Destek ve Hareket Sistemi": "vucut/s-iskelet", "Sindirim Sistemi": "vucut/s-sindirim", "Solunum Sistemi": "vucut/s-solunum", "Dolaşım ve Bağışıklık": "vucut/s-dolasim", "Boşaltım Sistemi": "vucut/s-bosaltim", "Sinir Sistemi": "vucut/s-sinir", "Endokrin Sistem": "vucut/s-endokrin" },
+  "Matematik": { "Parabol": "parabol", "Trigonometri": "birim", "Türev": "turev", "Türevin Uygulamaları": "turev", "Belirli İntegral ve Alan": "turev", "Olasılık": "zar", "Mutlak Değer": "mutlak", "Basit Eşitsizlikler": "mutlak", "EBOB ve EKOK": "ebob", "Denklem Çözme": "terazi", "Rasyonel Sayılar": "kesir", "Bölme ve Bölünebilme": "asal", "Fonksiyonlar": "fonk", "Logaritma": "fonk", "Limit ve Süreklilik": "fonk", "İkinci Dereceden Eşitsizlikler": "fonk", "İkinci Dereceden Denklemler": "parabol", "İntegral": "turev" },
+  "Geometri": { "Katı Cisimler": "cisimler", "Noktanın ve Doğrunun Analitiği": "dogru", "Doğrunun Analitiği": "dogru", "Çember ve Daire": "cember", "Dik Üçgen ve Pisagor": "pisagor", "Özel Üçgenler": "pisagor", "Doğruda ve Üçgende Açılar": "ucgen", "Açıortay ve Kenarortay": "ucgen", "Çemberin Analitiği": "fonk" },
   "Coğrafya": { "Dünya'nın Şekli ve Hareketleri": "mevsim", "Harita Bilgisi": "izohips" }
 };
+const TS_LAB2 = { devrekur: "Elektrik Akımı ve Devreler", optikmasa: "Optik", harmonik: "İş, Güç ve Enerji", kirilma: "Optik", orbital: "Atom ve Periyodik Sistem", atom3d: "Atom ve Periyodik Sistem", molekul: "Kimyasal Türler Arası Etkileşimler" };
 const tsSim = (q) => {
-  const id = (TS_LAB[q.subject] || {})[q.topic];
-  return id && typeof LAB !== "undefined" ? LAB.sims.find((s) => s.id === id) : null;
+  const yol = (TS_LAB[q.subject] || {})[q.topic], s = yol && typeof LAB !== "undefined" ? LAB.sims.find((s2) => s2.id === yol.split("/")[0]) : null;
+  return s ? { yol, sim: s } : null;
 };
 function tsOzet(q) {
   const m = TS_KN[q.subject] || {}, ad = [q.oz, q.topic].concat(Object.keys(m).filter((k) => m[k] === q.topic)).filter(Boolean);
@@ -179,7 +200,7 @@ const tsSerit = (k, h) => '<a class="focus-cta ts-serit" href="'.concat(h, '" st
 const tsKonuLink = (subject, name) => tsSlot(() => tsKonu(subject, name), tsSerit);
 const tsKonuBtn = (subject, name) => tsSlot(() => tsKonu(subject, name), (k, h) => '<a class="btn" href="'.concat(h, '">Soru çöz</a>'));
 const tsSimLink = (s) => {
-  const m = TS_LAB[s.subject] || {}, t = Object.keys(m).filter((k) => m[k] === s.id);
+  const m = TS_LAB[s.subject] || {}, t = Object.keys(m).filter((k) => m[k].split("/")[0] === s.id).concat(TS_LAB2[s.id] || []);
   return t.length ? tsSlot(() => tsTopics().find((x) => x.subject === s.subject && t.includes(x.topic)), tsSerit) : "";
 };
 function tsDaily() {
@@ -233,9 +254,20 @@ function tsAnswer(k) {
   const s = TS.s, id = s && !tsBitti(s) && s.ids[s.i], q = id && tsQ(id);
   if (!q || s.p[s.i] != null) return;
   const T = ts(), ok = k === q.answer ? 1 : 0, t = T.t[tsKey(q)] || [0, 0];
+  const gec = Math.min(Date.now() - (TS.t0 || Date.now()), 6e5);
   s.p[s.i] = k;
   s.r[s.i] = ok;
-  s.ms += Math.min(Date.now() - (TS.t0 || Date.now()), 6e5);
+  s.ms += gec;
+  if (k >= 0) {
+    hrYaz(ok);
+    const Q = DB.d.qt, y = Q[tsKey(q)] = Q[tsKey(q)] || [0, 0];
+    y[0]++;
+    y[1] += Math.round(gec / 1e3);
+  }
+  if (!sureNow()) {
+    s.lg = (s.lg || 0) + Math.min(gec, 3e5);
+    s.ln = (s.ln || 0) + 1;
+  }
   T.t[tsKey(q)] = [t[0] + 1, t[1] + ok];
   if (id.slice(0, 2) !== "g:") {
     T.s[id] = [tsGun(), ok];
@@ -261,6 +293,23 @@ function tsAnswer(k) {
   const b = $(".ts-foot .btn");
   if (b) b.focus({ preventScroll: true });
 }
+function tsLogla() {
+  const s = TS.s;
+  if (!s || !(s.lg >= 6e4)) return;
+  const l = s.ids.slice(0, s.r.length).map(tsQ).filter(Boolean), t = (f) => {
+    const n = new Set(l.map(f));
+    return n.size === 1 ? [...n][0] : "";
+  };
+  logWork(s.lg / 6e4, { s: t((q) => q.subject), k: t((q) => q.topic), t: "s", n: s.ln });
+  s.lg = 0;
+  s.ln = 0;
+  DB.save();
+  tsKeep();
+}
+window.addEventListener("hashchange", () => {
+  if (route.page !== "test") tsLogla();
+});
+window.addEventListener("pagehide", tsLogla);
 function tsNext() {
   const s = TS.s;
   if (!s || tsBitti(s) || s.p[s.i] == null) return;
@@ -270,6 +319,8 @@ function tsNext() {
   tsPaint();
   window.scrollTo(0, 0);
   if (tsBitti(s)) {
+    tsLogla();
+    if (typeof gzTepki === "function") gzTepki("test");
     const d = s.r.filter(Boolean).length;
     if (d >= s.r.length * 0.8 && s.r.length > 3 && typeof confettiBurst === "function") confettiBurst();
   }
@@ -310,7 +361,7 @@ function tsHub() {
 }
 function tsDers(d) {
   const l = tsTopics().filter((x) => x.subject === d);
-  if (!l.length) return tsBack("#/test", "Soru çöz") + emptyBlock("Bu derste henüz soru yok", "Başka bir ders seçebilir ya da sorunu Kebelek'e sorabilirsin.", '<a class="btn" href="#/test">Derslere dön</a>');
+  if (!l.length) return tsBack("#/test", "Soru çöz") + emptyBlock("Bu derste henüz soru yok", "Başka bir ders seçebilir ya da sorunu ".concat(mAd("e"), " sorabilirsin."), '<a class="btn" href="#/test">Derslere dön</a>');
   const T = ts(), ex = ["TYT", "AYT", "YDT"].filter((e) => l.some((x) => x.exam === e)), sira = (x) => {
     const m = (MUF[x.exam] || {})[d] || [], i = m.indexOf(x.topic);
     return i < 0 ? 99 : i;
@@ -325,7 +376,10 @@ function tsBody() {
   if (!n) return tsBack(cik, "Geri") + (s.key === "yanlis" ? emptyBlock("Yanlışın kalmamış", "Yanlış yaptığın ya da boş bıraktığın sorular burada birikir.", '<a class="btn primary" href="#/test/karisik">Karışık test çöz</a>') : emptyBlock("Soru bulunamadı", s.key.charAt(0) === "=" ? "Bağlantı eksik kopyalanmış olabilir. Arkadaşından yeniden göndermesini iste." : "Bu konuda henüz soru yok.", '<a class="btn primary" href="#/test">Soru çöz sayfasına dön</a>'));
   if (tsBitti(s)) return tsEnd(cik);
   const q = tsQ(s.ids[s.i]), p = s.p[s.i], cv = p != null, ok = s.r[s.i], slug = tsOzet(q), sim = tsSim(q);
-  return '<header class="ts-top"><a class="icon-btn ghost" href="'.concat(cik, '" aria-label="Testten çık">').concat(I.close, '</a><span class="ts-bar" aria-hidden="true">').concat(s.ids.map((_, i) => '<i class="'.concat(i === s.i ? "on" : "").concat(s.r[i] == null ? "" : s.r[i] ? " ok" : " bad", '"></i>')).join(""), '</span><b aria-label="').concat(s.i + 1, ". soru, toplam ").concat(n, '">').concat(s.i + 1, "/").concat(n, '</b></header>\n  <section class="qz-card ts-q"><p class="qz-meta"><span class="ts-dot" style="--c:').concat(subjColor(q.subject), '"></span>').concat(esc(q.exam), " · ").concat(esc(q.subject), " · ").concat(esc(q.topic), '</p><p class="qz-text">').concat(esc(q.q), "</p>\n    ").concat(qzChoices(q.choices, cv ? { answer: q.answer, mine: p, n: q.n } : { act: "ts-pick" }), "\n    ").concat(cv ? '<div class="ts-res"><p class="qz-big '.concat(ok ? "win" : "lose", '" role="status">').concat(ok ? ["Doğru!", "Bravo, doğru!", "Evet, doğru!"][s.i % 3] : p < 0 ? "Doğru cevap " + QZ_L[q.answer] : "Yanlış. Doğru cevap " + QZ_L[q.answer], '</p>\n      <p class="qz-expl"><strong>Çözüm:</strong> ').concat(esc(q.expl), '</p>\n      <div class="ts-acts">').concat(slug ? '<a class="fchip" href="#/konu/'.concat(encodeURIComponent(slug), '">').concat(I.book, "Konu özeti</a>") : "").concat(sim ? '<a class="fchip" href="#/lab/'.concat(sim.id, '">').concat(I.flask, "Deneyi aç</a>") : "", "\n        ").concat(ok ? "" : '<button class="fchip" data-act="ts-not">'.concat(I.pen, "Yanlış defterine ekle</button>"), '<button class="fchip" data-act="ts-ai">').concat(I.spark, 'Kebelek anlatsın</button><button class="fchip" data-act="ts-sor">').concat(I.share || I.send, "Arkadaşına sor</button></div></div>") : "", '</section>\n  <div class="ts-foot">').concat(cv ? '<button class="btn primary" data-act="ts-next">'.concat(s.i + 1 < n ? "Sonraki soru" : "Sonucu gör", "</button>") : '<button class="btn" data-act="ts-bos">Bilmiyorum, çözümü göster</button>'.concat(s.i && s.key !== "gun" ? '<button class="btn" data-act="ts-bitir">Testi bitir</button>' : ""), "</div>");
+  return '<header class="ts-top"><a class="icon-btn ghost" href="'.concat(cik, '" aria-label="Testten çık">').concat(I.close, '</a><span class="ts-bar" aria-hidden="true">').concat(s.ids.map((_, i) => '<i class="'.concat(i === s.i ? "on" : "").concat(s.r[i] == null ? "" : s.r[i] ? " ok" : " bad", '"></i>')).join(""), '</span><b aria-label="').concat(s.i + 1, ". soru, toplam ").concat(n, '">').concat(s.i + 1, "/").concat(n, '</b></header>\n  <section class="qz-card ts-q"><p class="qz-meta"><span class="ts-dot" style="--c:').concat(subjColor(q.subject), '"></span>').concat(esc(q.exam), " · ").concat(esc(q.subject), " · ").concat(esc(q.topic), '</p><p class="qz-text">').concat(esc(q.q), "</p>\n    ").concat(qzChoices(q.choices, cv ? { answer: q.answer, mine: p, n: q.n } : { act: "ts-pick" }), "\n    ").concat(cv ? '<div class="ts-res"><p class="qz-big '.concat(ok ? "win" : "lose", '" role="status">').concat(ok ? ["Doğru!", "Bravo, doğru!", "Evet, doğru!"][s.i % 3] : p < 0 ? "Doğru cevap " + QZ_L[q.answer] : "Yanlış. Doğru cevap " + QZ_L[q.answer], '</p>\n      <p class="qz-expl"><strong>Çözüm:</strong> ').concat(esc(q.expl), "</p>\n      ").concat(ok || isTeacher() ? "" : '<div class="ts-nd"><p id="ts-ndh">'.concat(p < 0 ? "Neden yapamadın?" : "Neden yanlış oldu?", '</p><div class="chips" role="group" aria-labelledby="ts-ndh">').concat(REASONS.map((r, i) => {
+    const on = s.nd && s.nd[s.i] === i;
+    return '<button class="fchip'.concat(on ? " on" : "", '" data-act="ts-neden" data-r="').concat(i, '" aria-pressed="').concat(on, '">').concat(esc(r), "</button>");
+  }).join(""), "</div></div>"), '\n      <div class="ts-acts">').concat(slug ? '<a class="fchip" href="#/konu/'.concat(encodeURIComponent(slug), '">').concat(I.book, "Konu özeti</a>") : "").concat(sim ? '<a class="fchip" href="#/lab/'.concat(sim.yol, '">').concat(I.flask, "Deneyi aç</a>") : "", "\n        ").concat(ok ? "" : '<button class="fchip" data-act="ts-not">'.concat(I.pen, "Yanlış defterine ekle</button>"), '<button class="fchip" data-act="ts-ai">').concat(I.spark).concat(mAd(), ' anlatsın</button><button class="fchip" data-act="ts-sor">').concat(I.share || I.send, "Arkadaşına sor</button>").concat(tsSinif() ? '<button class="fchip" data-act="ts-hoca">'.concat(I.chat, "Hocana sor</button>") : "").concat(Cloud.uid && sosVar() ? '<button class="fchip" data-act="ts-hata">Hata bildir</button>' : "", "</div></div>") : "", '</section>\n  <div class="ts-foot">').concat(cv ? '<button class="btn primary" data-act="ts-next">'.concat(s.i + 1 < n ? "Sonraki soru" : "Sonucu gör", "</button>") : '<button class="btn" data-act="ts-bos">Bilmiyorum, çözümü göster</button>'.concat(s.i && s.key !== "gun" ? '<button class="btn" data-act="ts-bitir">Testi bitir</button>' : ""), "</div>");
 }
 function tsEnd(cik) {
   const s = TS.s, m = s.r.length, d = s.r.filter(Boolean).length, konu = {}, yan = [];
@@ -348,7 +402,16 @@ function tsCard() {
   const T = DB.d.test, d = T && T.d && T.d.day === dayKey() ? T.d : null, m = d ? d.r.length : 0, ok = d ? d.r.filter(Boolean).length : 0, bitti = d && m >= d.ids.length;
   return '<a class="qz-today ts-today'.concat(bitti ? "" : " open", '" href="#/test/gun"><span class="qz-ic ts-ic">').concat(I.quiz, '</span><span class="qz-tb"><strong>Bugünün 5 sorusu</strong><span>').concat(bitti ? "Bitti: ".concat(ok, " doğru").concat(m - ok ? ", ".concat(m - ok, " yanlış ya da boş") : "", ". Yarın yenisi gelir.") : m ? "".concat(m, " soru çözdün, ").concat(d.ids.length - m, " kaldı.") : isTeacher() ? "Her gün değişir, tahtada birlikte çözebilirsiniz." : "Programına ve yanlışlarına göre seçilir, 5 dakika sürer.", '</span><span class="ts-bar" aria-hidden="true">').concat([0, 1, 2, 3, 4].map((i) => '<i class="'.concat(d && d.r[i] != null ? d.r[i] ? "ok" : "bad" : "", '"></i>')).join(""), "</span></span>").concat(I.next, "</a>");
 }
-const tsTodayCard = tsCard;
+const tsSinif = () => Cloud.uid && !isTeacher() && sosVar("forum") ? Cloud.school.find((m) => m.role === "student" && m.class_id) : null;
+const SORU_HATA = ["Doğru cevap yanlış", "Soru hatalı ya da eksik", "Çözümü hatalı", "Yazım hatası var", "Başka bir şey"];
+function soruHata(q) {
+  const box = openSheet("Hata bildir", '<p class="m-body quote">'.concat(esc(q.q.slice(0, 220)), '</p><div class="opts">').concat(SORU_HATA.map((t, i) => '<label class="opt"><input type="radio" name="sh" value="'.concat(t, '"').concat(i ? "" : " checked", "><span><strong>").concat(t, "</strong></span></label>")).join(""), '</div><textarea id="sh-t" rows="2" maxlength="300" placeholder="Doğrusunu biliyorsan yaz"></textarea><div class="row"><button class="btn primary" id="sh-go">Gönder</button></div>'));
+  $("#sh-go", box).addEventListener("click", (e) => isYap(e.currentTarget, () => __async(this, null, function* () {
+    yield Cloud.rpc("q_report", { p_qid: q.id.split(":").slice(0, 2).join(":"), p_src: "banka", p_reason: (box.querySelector('input[name="sh"]:checked') || {}).value || "", p_note: $("#sh-t", box).value.trim(), p_q: (q.q + " [" + q.id + "]").slice(0, 1200) });
+    closeSheet();
+    toast("Teşekkürler, soruya bakacağız.");
+  })));
+}
 const tsCur = () => TS.s && !tsBitti(TS.s) ? tsQ(TS.s.ids[TS.s.i]) : null;
 VIEWS.test = testView;
 Object.assign(ACT, {
@@ -384,7 +447,12 @@ Object.assign(ACT, {
   "ts-not": (el) => {
     const q = tsCur();
     if (!q) return;
-    ntSave(newNote("wrong", { title: q.topic, body: qzWrongText(q.q, q.choices, q.answer, q.expl), subject: q.subject, topic: q.topic, reason: "" }), true);
+    const s = TS.s, r = s.nd && s.nd[s.i], n = newNote("wrong", { title: q.topic, body: qzWrongText(q.q, q.choices, q.answer, q.expl), subject: q.subject, topic: q.topic, reason: r == null ? "" : REASONS[r] });
+    if (r != null) ynYaz(tsKey(q), r, -1);
+    (s.nt = s.nt || {})[s.i] = n.id;
+    tsKeep();
+    DB.save();
+    ntSave(n, true);
     el.disabled = true;
     el.innerHTML = I.pen + "Eklendi";
     toast("Yanlış defterine eklendi, yarın tekrar soracağım.");
@@ -398,6 +466,17 @@ Object.assign(ACT, {
     }
     ui.askDraft = "Bu sorunun çözümünü göster; adım adım, anlayacağım biçimde anlat:\n" + qzWrongText(q.q, q.choices, q.answer, "");
     go("#/asistan/sor");
+  },
+  "ts-hata": () => {
+    const q = tsCur();
+    if (q) soruHata(q);
+  },
+  "ts-hoca": () => {
+    const q = tsCur(), m = tsSinif();
+    if (!q || !m) return;
+    if (!SC.data[m.institution_id]) scLoad(m.institution_id);
+    sfYaz({ inst: m.institution_id, cls: m.class_id, kind: "soru", title: q.topic, subject: q.subject, body: "".concat(q.q, "\n").concat(q.choices.map((c, i) => QZ_L[i] + ") " + c).join("\n"), "\n\nTakıldığım yer: "), bitti: () => {
+    } });
   },
   "ts-sor": () => {
     const q = tsCur();

@@ -35,7 +35,7 @@ const Retry = {
 window.addEventListener('online', () => Retry.now());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Retry.now(); });
 
-const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.17.0' };
+const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.18.0' };
 const ENV = window.DO_ENV || 'web'; // 'web': Cloudflare / GitHub sürümü, 'artifact': claude.ai yapıtı
 const CAP = { sample: null, downloads: null };
 
@@ -69,6 +69,27 @@ const TRACKS = {
 };
 
 function slugify(s){ return String(s || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TR_MAP[c]).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90); }
+/* Türkçe ekler: ek('Kebelek', 'e') → "Kebelek'e", ek('Ayşe', 'in') → "Ayşe'nin", ek('kale', 'le', 0) → "kaleyle" (0: kesme işareti yok).
+   hâl: e (kime), i (kimi), in (kimin), de (kimde), den (kimden), le (kiminle), si (kedisi), sini (kedisini), sin (Kebelek'sin), dir
+   Sayı, saat ve kısaltma okunuşuna göre ek alır: ek(2025, 'de') → "2025'te", ek('20:30', 'de') → "20:30'da", ek('AYT', 'de') → "AYT'de" */
+const EK_INCE = /(kemal|cemal|celal|bilal|nihal|zuhal|hilal|iclal|ikbal|saat|dikkat|kontrol|gol|rol|alkol|petrol|kalp|harf|hayal|ihmal|normal|sembol|metal)$/;
+const EK_BIR = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'], EK_ON = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+/* metnin son hecesinin okunuşu: "2025" → beş, "20:00" → yirmi, "1.000" → bin, "TYT" → te */
+function ekOku(s){
+  if (/^(?:[BCÇDFGĞHJKLMNPRSŞTVYZ]{2,5}|AYT)$/.test(s)) return 'te';
+  const t = s.match(/(\d{1,2})[:.]00$/); if (t && !/\d{3}$/.test(s)) s = t[1];
+  const m = s.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').match(/(\d+)$/); if (!m) return s;
+  const r = m[1], n = +r; if (!n) return 'sıfır';
+  const z = r.length - r.replace(/0+$/, '').length;
+  return z >= 9 ? 'milyar' : z >= 6 ? 'milyon' : z >= 3 ? 'bin' : z === 2 ? 'yüz' : z === 1 ? EK_ON[n / 10 % 10] : EK_BIR[n % 10];
+}
+function ek(ad, hal, kesme){
+  const s = String(ad == null ? '' : ad).trim(), k = ekOku(s).toLocaleLowerCase('tr').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+  const un = k.match(/[aeıioöuü]/g) || ['e'], u = un[un.length - 1], v = /[aeıioöuü]$/.test(k), sert = /[fstkçşhp]$/.test(k);
+  const kalin = 'aıou'.includes(u) && !EK_INCE.test(k), yuv = 'oöuü'.includes(u), a = kalin ? 'a' : 'e', i = kalin ? (yuv ? 'u' : 'ı') : (yuv ? 'ü' : 'i');
+  const e = { e: (v ? 'y' : '') + a, i: (v ? 'y' : '') + i, in: (v ? 'n' : '') + i + 'n', de: (sert ? 't' : 'd') + a, den: (sert ? 't' : 'd') + a + 'n', le: (v ? 'y' : '') + 'l' + a, si: (v ? 's' : '') + i, sini: (v ? 's' : '') + i + 'n' + i, sin: 's' + i + 'n', dir: (sert ? 't' : 'd') + i + 'r' }[hal] || '';
+  return s + (kesme === 0 ? '' : '\'') + e;
+}
 function topicSlug(subject, topic){ return (slugify(subject) || 'genel') + '--' + (slugify(topic) || 'konu'); }
 function sentence(s){ const l = String(s).toLocaleLowerCase('tr'); return l.charAt(0).toLocaleUpperCase('tr') + l.slice(1); }
 function titleCase(s){ return String(s).toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' '); }
@@ -229,11 +250,11 @@ function parsePrograms(rows){
 }
 function guessTask(text){
   const u = String(text).toLocaleUpperCase('tr');
-  const type = /\bDİNLE\b|\bİZLE\b/.test(u) ? 'video' : /SORU|PROBLEM|ÇÖZ|TEST|DENEME/.test(u) ? 'soru' : /TEKRAR/.test(u) ? 'tekrar' : /DERSHANE|OKUL DERS/.test(u) ? 'ders' : 'diger';
+  const type = /(^|[^A-ZÇĞİÖŞÜ])(DİNLE|İZLE|İZLENECEK|VİDEO(SU|LARI|SUNU)?)(?![A-ZÇĞİÖŞÜ])/.test(u) ? 'video' /* \b, İ harfini tanımadığı için sınır elle yazılır */ : /SORU|PROBLEM|ÇÖZ|TEST|DENEME/.test(u) ? 'soru' : /TEKRAR/.test(u) ? 'tekrar' : /DERSHANE|OKUL DERS/.test(u) ? 'ders' : 'diger';
   // önce dersin adı, sonra o derse özgü konu adları (türev → Matematik, enzim → Biyoloji)
   const rules = [[/PARAGRAF|TÜRKÇE|DİL ?BİLGİSİ|ANLAM BİLGİSİ|YAZIM KURAL|NOKTALAMA/, 'Türkçe'], [/GEOMETRİ|ÜÇGEN|ÇEMBER|DÖRTGEN|ÇOKGEN|EŞ ?KENAR|EŞNEKAR|İKİZKENAR|AÇIORTAY|KENARORTAY|\bAÇI(LAR)?\b|PİSAGOR|ÖKLİD|ANALİTİK|KATI CİSİM|PRİZMA|DAİRE/, 'Geometri'],
     [/MATEMATİK|EBOB|EKOK|BÖLÜNEBİLME|PROBLEM|TÜREV|İNTEGRAL|LİMİT|LOGARİTMA|FONKSİYON|POLİNOM|MUTLAK DEĞER|EŞİTSİZLİK|DENKLEM|OLASILIK|PERMÜTASYON|KOMBİNASYON|DİZİLER|TRİGONOMETRİ|ÜSLÜ|KÖKLÜ|RASYONEL|ORAN ORANTI|KÜMELER/, 'Matematik'],
-    [/FİZİK|BASINÇ|BASINCI|KALDIRMA|KUVVET|HAREKET|ENERJİ|ISI VE SICAKLIK|ELEKTRİK|MANYET|DALGA|OPTİK|MERCEK|\bAYNA|MOMENTUM|TORK|VEKTÖR|\bİTME\b|\bATIŞ|ÇEMBERSEL/, 'Fizik'],
+    [/FİZİK|BASINÇ|BASINCI|KALDIRMA|KUVVET|HAREKET|ENERJİ|ISI VE SICAKLIK|ELEKTRİK|MANYET|DALGA|OPTİK|MERCEK|\bAYNA|MOMENTUM|TORK|VEKTÖR|(^|[^A-ZÇĞİÖŞÜ])İTME(?![A-ZÇĞİÖŞÜ])|\bATIŞ|ÇEMBERSEL/, 'Fizik'],
     [/KİMYA|PERİYODİK|\bATOM|\bMOL\b|ASİT|BAZ|TEPKİME|GAZLAR|ÇÖZELTİ|ORGANİK|KİMYASAL|MADDENİN HALLERİ|KARIŞIM|ELEKTROKİMYA/, 'Kimya'],
     [/BİYOLOJİ|BİOSEM|HÜCRE|ENZİM|PROTEİN|VİTAMİN|HORMON|GENETİK|KALITIM|SİNDİRİM|FOTOSENTEZ|SOLUNUM|EKOLOJİ|MİTOZ|MAYOZ|DNA|SİNİR SİSTEMİ|DOLAŞIM|BOŞALTIM/, 'Biyoloji'],
     [/İNGİLİZCE|ENGLISH|YDS|KELİME|GRAMMAR/, 'İngilizce'], [/TARİH|OSMANLI|İNKILAP|KURTULUŞ SAVAŞI/, 'Tarih'], [/COĞRAFYA|İKLİM|NÜFUS|HARİTA BİLGİSİ/, 'Coğrafya'], [/EDEBİYAT|DİVAN|ŞİİR|ROMAN|TANZİMAT|SERVET-İ FÜNUN/, 'Edebiyat'], [/FELSEFE|MANTIK|PSİKOLOJİ|SOSYOLOJİ/, 'Felsefe']];
@@ -347,7 +368,7 @@ const DB = {
       weeks: {}, stats: { days: {}, badges: {}, full: {}, plans: 0, imports: 0 },
       focus: { focus: 25, brk: 5, long: 15 },
       timer: { mode: 'focus', left: 25 * 60, endAt: 0, running: false, rounds: 0, roundsDay: '' },
-      sw: { running: false, startAt: 0, acc: 0 },
+      sw: { running: false, startAt: 0, acc: 0, first: 0, laps: [], q: false, s: '', k: '', tid: '' },
       userSums: {}, exams: [], topicsDone: {},
       ai: { engine: 'bulut', v2: true, model: 'Qwen3.5-2B-q4f16_1-MLC', ollamaUrl: 'http://localhost:11434', ollamaModel: '' },
       onboarded: false
@@ -359,6 +380,7 @@ const DB = {
     ['profile', 'focus', 'timer', 'sw', 'ai', 'stats'].forEach(k => { d[k] = Object.assign({}, base[k], d[k] || {}); });
     if (!aiV2){ if (d.ai.engine !== 'ollama' && ENV !== 'artifact') d.ai.engine = 'bulut'; d.ai.v2 = true; }
     d.v = 4; d.weeks = d.weeks || {}; d.userSums = d.userSums || {}; d.exams = Array.isArray(d.exams) ? d.exams : []; d.topicsDone = d.topicsDone || {}; d.stats.days = d.stats.days || {};
+    ['log', 'cal', 'exT', 'hedef', 'temalar'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); ['qt', 'konf', 'kc', 'hr', 'yn', 'evr', 'sos'].forEach(k => { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
     return d;
   },
   load(){
@@ -368,7 +390,7 @@ const DB = {
     this.d = this.normalize(d);
   },
   save(urgent){
-    this.d.mtime = Date.now();
+    this.d.mtime = Date.now(); if (typeof mkDegisti === 'function') mkDegisti();
     Sync.schedule();
     if (typeof Cloud !== 'undefined' && Cloud.uid) Cloud.schedulePush(urgent ? 0 : undefined);
     return this.persist();
@@ -452,6 +474,29 @@ function bump(day, kind, n){
   const d = DB.d.stats.days[day] = DB.d.stats.days[day] || { tasks: 0, focus: 0 };
   d[kind] = Math.max(0, (d[kind] || 0) + n);
 }
+/* çalışma günlüğü: her kayıt [başlangıç (dakika), kaç dakika, ders, konu, tür, soru sayısı]. Tür: o odak turu, k kronometre,
+   s soru çözümü, d deneme, r oda. Verimli saat ve konu analizi buradan çıkar; günlük toplam eskisi gibi stats.days'te durur. */
+function logWork(min, o){
+  min = Math.round(min); if (!(min >= 1)) return;
+  const at = o && o.at || Date.now() - min * 60000;
+  if (!Array.isArray(DB.d.log)) DB.d.log = [];
+  DB.d.log.push([Math.round(at / 60000), min, o && o.s || '', o && o.k || '', o && o.t || 'k', o && o.n || 0]);
+  if (DB.d.log.length > 1500) DB.d.log.splice(0, DB.d.log.length - 1500);
+  bump(dayKey(), 'focus', min);
+}
+/* büyük dosyalar (PDF ve üstüne yazılanlar) hesaba değil, bu cihazdaki IndexedDB'ye yazılır */
+const Kasa = {
+  p: null,
+  ac(){
+    return this.p = this.p || new Promise((res, rej) => {
+      let q; try { q = indexedDB.open('dersozetim', 1); } catch(e){ rej(e); return; }
+      q.onupgradeneeded = () => ['pdf', 'cizim'].forEach(n => q.result.createObjectStore(n));
+      q.onsuccess = () => { q.result.onclose = () => { this.p = null; }; res(q.result); }; q.onerror = () => rej(q.error || new Error('idb')); q.onblocked = () => rej(new Error('idb'));
+    }).catch(e => { this.p = null; throw e; });
+  },
+  async is(ad, yaz, fn){ const db = await this.ac(); return new Promise((res, rej) => { const t = db.transaction(ad, yaz ? 'readwrite' : 'readonly'), r = fn(t.objectStore(ad)); t.oncomplete = () => res(r ? r.result : undefined); t.onerror = t.onabort = () => rej(t.error || new Error('idb')); }); },
+  al(ad, k){ return this.is(ad, false, s => s.get(k)); }, yaz(ad, k, v){ return this.is(ad, true, s => s.put(v, k)); }, sil(ad, k){ return this.is(ad, true, s => s.delete(k)); }, hepsi(ad){ return this.is(ad, false, s => s.getAll()); }
+};
 const dayActive = k => { const d = DB.d.stats.days[k]; return !!d && (d.tasks > 0 || d.focus >= 10 || d.test >= 5); };
 function streakInfo(){
   let cur = 0; const d = new Date();

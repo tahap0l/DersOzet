@@ -145,6 +145,7 @@ const AI = {
   /* sunucudaki model; görsel ve adım adım düşünme destekler */
   cloud(messages, opts) {
     return __async(this, null, function* () {
+      if ("ai" in SOS.kapali) throw new Error("cloud:kapali");
       const tok = yield Cloud.token();
       if (!tok) throw new Error("cloud:not_signed_in");
       let r;
@@ -281,6 +282,7 @@ function aiErrText(e) {
     "cloud:busy_day": "Uygulamanın bugünkü ortak yapay zekâ kotası doldu. Sabah 03.00'te yenilenir.",
     "cloud:busy": "Yapay zekâ şu an çok yoğun. Birkaç saniye sonra tekrar dene.",
     "cloud:no_ai": "Sunucudaki yapay zekâ şu an kapalı. Biraz sonra tekrar dene.",
+    "cloud:kapali": SOS.kapali.ai || "Yapay zekâ kısa bir süreliğine kapalı. Biraz sonra tekrar dene.",
     "cloud:not_signed_in": "Yapay zekâyı kullanmak için hesabına giriş yap.",
     "cloud:offline": "İnternete bağlanılamadı. Bağlantını kontrol edip tekrar dene.",
     "cloud:bad_request": "İstek çok uzun ya da fotoğraf çok büyük. Kısaltıp tekrar dene."

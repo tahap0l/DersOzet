@@ -16,7 +16,7 @@ async function scLoad(inst, force){
   try {
     const [cls, mem, codes, progs] = await Promise.all([
       sb.from('classes').select('id, name, created_at').eq('institution_id', inst).order('name'),
-      sb.from('memberships').select('user_id, role, class_id, joined_at, p:profiles(name, goal, track, grade, kind, branch)').eq('institution_id', inst).order('joined_at'),
+      sb.from('memberships').select('user_id, role, class_id, joined_at, p:profiles(name, goal, track, grade, kind, branch' + (SOS.v >= 21 ? ', look' : '') + ')').eq('institution_id', inst).order('joined_at'),
       staff ? sb.from('invite_codes').select('code, class_id, role').eq('institution_id', inst) : Promise.resolve({ data: [] }),
       staff ? sb.from('programs').select('id, class_id, student_id, week_start, title, tasks, created_at').eq('institution_id', inst).order('week_start', { ascending: false }).limit(80) : Promise.resolve({ data: [] })
     ]);
@@ -43,20 +43,20 @@ function doneCount(prog, uid){
 }
 
 function dershaneView(){
-  const [inst, cls] = (route.arg || '').split('/');
+  const [inst, cls, tab] = (route.arg || '').split('/');
   if (!Cloud.uid) return needLogin('Dershane, sınıf ve hoca programları hesabınla çalışır.');
   if (!inst) return dershaneHome();
   const m = Cloud.member(inst);
   if (!m) return `<header class="page-head slim"><a class="back" href="#/dershane">${I.back}Dershanem</a></header>${emptyBlock('Bu dershanede değilsin', 'Hocandan aldığın kodla katılabilirsin.', '<button class="btn primary" data-act="sc-join">Kodla katıl</button>')}`;
   const D = SC.data[inst]; SC.cur = D;
   if (!D){ scLoad(inst); return `<header class="page-head slim"><a class="back" href="#/dershane">${I.back}Dershanem</a></header><h1 class="page-title">${esc(m.inst.name)}</h1>${SC.err[inst] ? `<p class="err">${esc(SC.err[inst])}</p><div class="row"><button class="btn" data-act="sc-reload" data-i="${inst}">Tekrar dene</button></div>` : '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Yükleniyor…</span></div>'}`; }
-  return cls ? classView(m, D, cls) : instView(m, D);
+  return cls ? (m.role === 'student' ? ogrSinif(m, D, cls, tab) : classView(m, D, cls, tab)) : instView(m, D);
 }
 
 function dershaneHome(){
   const list = Cloud.school;
   return `<header class="page-head"><h1>Dershanem</h1></header>
-  ${list.length ? `<ul class="cards">${list.map(m => `<li><a class="card-link" href="#/dershane/${m.institution_id}">
+  ${list.length ? `<ul class="cards">${list.map(m => `<li><a class="card-link" href="#/dershane/${m.institution_id}${m.role === 'student' && m.class_id ? '/' + m.class_id : ''}">
       <span class="cl-ic">${I.school}</span><span class="cl-b"><strong>${esc(m.inst ? m.inst.name : 'Dershane')}</strong><span>${ROLE_NAME[m.role]}${m.cls ? ', ' + esc(m.cls.name) : ''}</span></span>${I.next}</a></li>`).join('')}</ul>`
     : `<div class="empty"><h2>Dershaneye katıl</h2><p>Hocan sana 6 haneli bir sınıf kodu verdiyse yaz; haftalık programın kendiliğinden gelsin ve sınıf arkadaşlarınla aynı odalarda çalış.</p></div>`}
   <div class="row"><button class="btn primary" data-act="sc-join">Kodla katıl</button><button class="btn" data-act="sc-new">Dershane oluştur</button></div>
@@ -76,10 +76,11 @@ function instView(m, D){
   <section class="block">
     <div class="block-head"><h2>Sınıflar</h2>${staff ? '<button class="link" data-act="sc-class-new">Sınıf ekle</button>' : ''}</div>
     ${D.classes.length ? `<ul class="cards">${D.classes.map(c => { const code = D.codes.find(x => x.class_id === c.id); const n = byClass(c.id).length;
-      return `<li>${staff ? `<a class="card-link" href="#/dershane/${inst}/${c.id}">` : '<div class="card-link">'}<span class="cl-ic soft">${esc(c.name.slice(0, 2))}</span><span class="cl-b"><strong>${esc(c.name)}</strong><span>${n} öğrenci${staff && code ? ' · kod ' + esc(code.code) : ''}${m.class_id === c.id ? ' · senin sınıfın' : ''}</span></span>${staff ? I.next + '</a>' : '</div>'}</li>`; }).join('')}</ul>`
+      const ac = staff || m.class_id === c.id; return `<li>${ac ? `<a class="card-link" href="#/dershane/${inst}/${c.id}">` : '<div class="card-link">'}<span class="cl-ic soft">${esc(c.name.slice(0, 2))}</span><span class="cl-b"><strong>${esc(c.name)}</strong><span>${n} öğrenci${staff && code ? ' · kod ' + esc(code.code) : ''}${m.class_id === c.id ? ' · senin sınıfın' : ''}</span></span>${ac ? I.next + '</a>' : '</div>'}</li>`; }).join('')}</ul>`
       : `<p class="hint">${staff ? 'Henüz sınıf yok. Bir sınıf ekle; her sınıfın öğrencilere vereceğin ayrı bir kodu olur.' : 'Henüz sınıf eklenmemiş.'}</p>`}
     ${staff && noClass.length ? `<p class="hint">${noClass.length} öğrencinin sınıfı yok.</p>` : ''}
   </section>
+  ${staff ? sikayetBlok(inst) : ''}
   <section class="block">
     <div class="block-head"><h2>Ders odaları</h2><a class="link" href="#/odalar">Tümü</a></div>
     <p class="hint">Dershanenin öğrencileri aynı odada sesli, görüntülü ya da sadece yazışarak birlikte çalışabilir. Odaları açan kişi ve hocalar kuralları bozanı odadan çıkarabilir.</p>
@@ -87,15 +88,15 @@ function instView(m, D){
   </section>
   <section class="block">
     <h2 class="f-h">Hocalar</h2>
-    <ul class="people">${teachers.map(x => `<li>${avatarFor(x.p && x.p.name)}<span class="pp-b"><strong>${esc(x.p ? x.p.name : '')}</strong><span class="hint">${ROLE_NAME[x.role]}${x.p && x.p.branch ? ' · ' + esc(x.p.branch) : ''}</span></span>${m.role === 'owner' && x.role !== 'owner' ? `<button class="btn sm" data-act="sc-mem" data-u="${x.user_id}" aria-label="${esc(x.p ? x.p.name : '')} için rol">Rolü</button>` : ''}</li>`).join('')}</ul>
+    <ul class="people">${teachers.map(x => `<li>${avKisi(x.p, 'sm')}<span class="pp-b"><strong>${esc(x.p ? x.p.name : '')}</strong><span class="hint">${ROLE_NAME[x.role]}${x.p && x.p.branch ? ' · ' + esc(x.p.branch) : ''}</span></span>${m.role === 'owner' && x.role !== 'owner' ? `<button class="btn sm" data-act="sc-mem" data-u="${x.user_id}" aria-label="${esc(x.p ? x.p.name : '')} için rol">Rolü</button>` : ''}</li>`).join('')}</ul>
     ${m.role === 'owner' ? '<p class="hint">Yanlışlıkla hoca koduyla katılan bir öğrenciyi "Rolü"ne dokunup öğrenci yapabilir ve sınıfını seçebilirsin.</p>' : ''}
   </section>
   <div class="row"><button class="link danger" data-act="sc-leave" data-i="${inst}">${m.role === 'owner' ? 'Dershaneyi sil' : 'Dershaneden ayrıl'}</button></div>`;
 }
 
-function classView(m, D, cid){
+function classView(m, D, cid, tab){
   const inst = m.institution_id, c = D.classes.find(x => x.id === cid);
-  if (!c || m.role === 'student') return `<header class="page-head slim"><a class="back" href="#/dershane/${inst}">${I.back}Geri</a></header><p class="hint">Sınıf bulunamadı.</p>`;
+  if (!c) return `<header class="page-head slim"><a class="back" href="#/dershane/${inst}">${I.back}Geri</a></header><p class="hint">Sınıf bulunamadı.</p>`;
   const code = D.codes.find(x => x.class_id === cid);
   const students = D.members.filter(x => x.class_id === cid && x.role === 'student');
   const ids = new Set(students.map(s => s.user_id));
@@ -104,8 +105,11 @@ function classView(m, D, cid){
   const weekProgs = progs.filter(p => wkKey(mondayOf(fromKey(p.week_start))) === wk);
   const stat = uid => { let t = 0, d = 0; weekProgs.forEach(p => { if (p.class_id === cid || p.student_id === uid){ t += (p.tasks || []).length; d += doneCount(p, uid); } }); return { t, d }; };
   const name = uid => { const s = D.members.find(x => x.user_id === uid); return s && s.p ? s.p.name : 'Öğrenci'; };
-  return `<header class="page-head slim"><a class="back" href="#/dershane/${inst}">${I.back}${esc(m.inst.name)}</a><button class="icon-btn" data-act="sc-reload" data-i="${inst}" aria-label="Yenile">${I.refresh}</button></header>
-  <h1 class="page-title">${esc(c.name)}</h1>
+  const ust = `<header class="page-head slim"><a class="back" href="#/dershane/${inst}">${I.back}${esc(m.inst.name)}</a><button class="icon-btn" data-act="${tab ? 'sf-yenile' : 'sc-reload'}" data-i="${inst}" aria-label="Yenile">${I.refresh}</button></header>
+  <h1 class="page-title">${esc(c.name)}</h1>${snfSekme(inst, cid, tab || '', true)}`;
+  if (tab) return ust + snfIc(m, D, cid, tab);
+  return `${ust}
+  ${hedefBlok(cid, true)}
   ${code ? `<section class="block">${codeBox(code.code, 'Sınıf kodu: öğrencilere ver', true)}<p class="hint">Öğrenci uygulamada Profil > Dershanem > Kodla katıl'a bu kodu yazar.</p></section>` : ''}
   <section class="block">
     <div class="block-head"><h2>Program gönder</h2></div>
@@ -116,7 +120,7 @@ function classView(m, D, cid){
     <div class="block-head"><h2>Öğrenciler</h2><span class="hint">Bu hafta</span></div>
     ${students.length ? `<ul class="people">${students.map(s => { const x = stat(s.user_id); const pct = x.t ? Math.round(x.d / x.t * 100) : 0;
       const own = weekProgs.some(p => p.student_id === s.user_id);
-      return `<li>${avatarFor(s.p && s.p.name)}<span class="pp-b"><strong>${esc(s.p ? s.p.name : '')}${own ? ' <span class="tag">Özel program</span>' : ''}</strong><span class="hint">${esc([s.p && whoTag(s.p), s.p && s.p.goal].filter(Boolean).join(' · '))}</span>
+      return `<li>${avKisi(s.p, 'sm')}<span class="pp-b"><strong>${esc(s.p ? s.p.name : '')}${own ? ' <span class="tag">Özel program</span>' : ''}</strong><span class="hint">${esc([s.p && whoTag(s.p), s.p && s.p.goal].filter(Boolean).join(' · '))}</span>
         ${x.t ? `<span class="minibar" aria-label="${x.d}/${x.t} görev"><span style="width:${pct}%"></span></span><span class="hint">${x.d}/${x.t} görev</span>` : '<span class="hint">Bu hafta programı yok</span>'}</span>
         <button class="icon-btn ghost" data-act="sc-stu" data-u="${s.user_id}" aria-label="Öğrenci seçenekleri">${I.dots}</button></li>`; }).join('')}</ul>`
       : `<p class="hint">Henüz öğrenci yok. Sınıf kodunu paylaş.</p>`}
@@ -165,10 +169,12 @@ function teacherToday(){
   const nSims = typeof LAB !== 'undefined' ? LAB.sims.length : 0;
   return `
   ${homeTop()}
+  ${duyuruBant()}
   <section class="hero">
     <h1 class="greet">${hi}${p.name ? ', ' + esc(firstName(p.name)) + ' Hoca' : ''}.</h1>
     <p class="lede">${staff.length ? 'Sınıflarının bu haftaki durumu aşağıda. Program göndermek için sınıfa dokun.' : 'Dershaneni kur ya da kurucunun verdiği hoca koduyla katıl; sınıflarını ve öğrencilerini buradan takip edersin.'}</p>
   </section>
+  ${gelenKart()}
   ${staff.length ? staff.map(instCard).join('') : `<section class="block">${emptyBlock('Dershanen yok', 'Dershaneyi sen kuruyorsan oluştur. Başka bir hocanın dershanesine katılıyorsan ondan hoca kodunu iste.', '<button class="btn primary" data-act="sc-new">Dershane oluştur</button><button class="btn" data-act="sc-join">Hoca koduyla katıl</button>')}</section>`}
   ${(() => { const wk = thisWeek(), w = DB.week(wk), ts = w ? w.tasks.filter(t => t.day === di) : [];
     return ts.length ? `<section class="block"><div class="block-head"><h2>Kendi görevlerin</h2><a href="#/program">Tüm hafta</a></div><ul class="tasks">${ts.map(t => taskRow(wk, t)).join('')}</ul></section>` : ''; })()}

@@ -40,6 +40,45 @@
   if (g.Element) def(Element.prototype, 'toggleAttribute', function(n, f){
     var on = f === undefined ? !this.hasAttribute(n) : !!f; if (on) this.setAttribute(n, ''); else this.removeAttribute(n); return on;
   });
+  /* kaydırma: Chrome 51-60 ve iOS 13 öncesi { top, left } biçimini, öğede scrollTo'yu bilmez */
+  if (g.document && (!Element.prototype.scrollTo || !('scrollBehavior' in document.documentElement.style))){
+    var wTo = g.scrollTo, wBy = g.scrollBy, nes = function(a){ return a && typeof a === 'object'; };
+    g.scrollTo = g.scroll = function(a, b){ if (nes(a)) wTo.call(g, a.left == null ? g.pageXOffset : a.left, a.top == null ? g.pageYOffset : a.top); else wTo.call(g, a, b); };
+    g.scrollBy = function(a, b){ if (nes(a)) wBy.call(g, a.left || 0, a.top || 0); else wBy.call(g, a, b); };
+    Element.prototype.scrollTo = function(a, b){ if (nes(a)){ if (a.left != null) this.scrollLeft = a.left; if (a.top != null) this.scrollTop = a.top; } else { this.scrollLeft = a; this.scrollTop = b; } };
+    Element.prototype.scrollBy = function(a, b){ if (nes(a)){ this.scrollLeft += a.left || 0; this.scrollTop += a.top || 0; } else { this.scrollLeft += a; this.scrollTop += b; } };
+  }
+  /* iOS 12 ve öncesi, Chrome 51-54: PointerEvent yok. Dokunmayı işaretçi olayına çevirir (çizim, sürükleme, deneyler, satranç).
+     Dokunma başladığı öğeye bağlı kaldığı için setPointerCapture'ın işini zaten görür. */
+  if (g.document && !g.PointerEvent && g.MouseEvent){
+    var TUT = '.cal-tut,.cal-d,.gz-b,.mc-face.al,.cs.mine,.bg-sec,.sim-stage canvas.draggable', parmak = {}, kac = 0, EP = Element.prototype;
+    ['setPointerCapture', 'releasePointerCapture', 'hasPointerCapture'].forEach(function(k){ def(EP, k, function(){ return false; }); });
+    var yolla = function(tur, t, p){
+      var bit = tur === 'pointerup' || tur === 'pointercancel', ev = new MouseEvent(tur, { bubbles: true, cancelable: true, view: g, screenX: t.screenX, screenY: t.screenY, clientX: t.clientX, clientY: t.clientY, button: tur === 'pointermove' ? -1 : 0, buttons: bit ? 0 : 1 });
+      var o = { pointerId: t.identifier + 2, pointerType: t.touchType === 'stylus' ? 'pen' : 'touch', pressure: bit ? 0 : t.force || 0.5, isPrimary: p.ilk };
+      Object.keys(o).forEach(function(k){ try { Object.defineProperty(ev, k, { value: o[k], configurable: true }); } catch(e){} });
+      return (document.contains(p.h) ? p.h : document.documentElement).dispatchEvent(ev);
+    };
+    var sur = function(e){
+      for (var i = 0; i < e.changedTouches.length; i++){
+        var t = e.changedTouches[i], p = parmak[t.identifier]; if (!p) continue;
+        if (e.type === 'touchmove'){
+          if (!e.cancelable && !p.tut){ yolla('pointercancel', t, p); birak(t.identifier); continue; } // sayfa kaymaya başladı
+          if (!yolla('pointermove', t, p) || p.tut) if (e.cancelable) e.preventDefault();
+        } else { yolla(e.type === 'touchend' ? 'pointerup' : 'pointercancel', t, p); birak(t.identifier); }
+      }
+    };
+    var birak = function(id){ var p = parmak[id]; if (!p) return; delete parmak[id]; kac--; for (var k in parmak) if (parmak[k].h0 === p.h0) return; ['touchmove', 'touchend', 'touchcancel'].forEach(function(n){ p.h0.removeEventListener(n, sur, false); }); };
+    document.addEventListener('touchstart', function(e){
+      for (var i = 0; i < e.changedTouches.length; i++){
+        var t = e.changedTouches[i], h = t.target.nodeType === 1 ? t.target : t.target.parentNode; if (parmak[t.identifier]) birak(t.identifier);
+        // dinleyici dokunulan öğeye takılır: öğe sayfadan çıkarılsa da olaylar gelmeye devam eder
+        ['touchmove', 'touchend', 'touchcancel'].forEach(function(n){ t.target.addEventListener(n, sur, { passive: false }); });
+        var p = parmak[t.identifier] = { h: h, h0: t.target, ilk: !kac, tut: !!(h.closest && h.closest(TUT)) }; kac++;
+        if (!yolla('pointerdown', t, p)) p.tut = true;
+      }
+    }, { passive: true });
+  }
   /* iOS 13 ve öncesi: matchMedia(...).addEventListener yok */
   if (g.MediaQueryList && !MediaQueryList.prototype.addEventListener){
     MediaQueryList.prototype.addEventListener = function(t, f){ if (t === 'change') this.addListener(f); };

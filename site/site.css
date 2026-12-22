@@ -88,8 +88,8 @@ h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;line-height:1.1;margin
 /* bölümler */
 section h2{font-size:clamp(32px,4.6vw,50px);font-weight:750;max-width:20ch}
 .sec-lede{font-size:18.5px;color:var(--ink-2);margin:14px 0 0;max-width:56ch}
-.day,.features,.ai,.install,.faq{padding:72px 0}
-@media (min-width:940px){.day,.features,.ai,.install,.faq{padding:104px 0}}
+.day,.features,.masa,.ai,.install,.faq{padding:72px 0}
+@media (min-width:940px){.day,.features,.masa,.ai,.install,.faq{padding:104px 0}}
 
 /* gün zaman çizelgesi */
 .timeline{list-style:none;margin:48px 0 0;padding:0;display:grid;gap:56px}
@@ -122,6 +122,10 @@ section h2{font-size:clamp(32px,4.6vw,50px);font-weight:750;max-width:20ch}
 .duo{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:420px;justify-self:center}
 .duo img{border-radius:24px;box-shadow:var(--shadow);aspect-ratio:390/844;object-fit:cover;object-position:top}
 .duo img:last-child{transform:translateY(36px)}
+.masa figure{margin:40px 0 0}
+.masa img{display:block;width:100%;height:auto;border-radius:20px;box-shadow:var(--shadow)}
+@media (max-width:640px){.masa img{aspect-ratio:4/5;object-fit:cover;object-position:100% 0}}
+.masa + .ai{padding-top:0}
 
 /* yapay zekâ */
 .ways{display:grid;gap:16px;margin-top:40px}

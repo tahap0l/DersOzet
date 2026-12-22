@@ -384,7 +384,7 @@ defSim({
       const all = [].concat(...squares), q = KALITIM[S.vals.t];
       obs = {};
       for (let i = 0; i < 100; i++) {
-        const f = q.ph(all[Math.floor(Math.random() * all.length)]);
+        const f = q.ph(all[Math.floor(S.rnd() * all.length)]);
         obs[f] = (obs[f] || 0) + 1;
       }
     }, true);

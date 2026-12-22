@@ -9,10 +9,6 @@
  */
 'use strict';
 
-const PAGE_W = 1000, PAGE_H = 1414;
-const INKS = ['#1F1A2E', '#2F5BEA', '#D7263D', '#1E9E5A', '#7C4DFF'];
-const MARKS = ['#FFE45C', '#FF9EC0', '#9BE7FF'];
-const SIZES = { pen: [4, 7, 12], mark: [22, 32, 44] };
 const REASONS = ['Bilgi eksiği', 'İşlem hatası', 'Dikkatsizlik', 'Süre yetmedi', 'Soruyu anlamadım'];
 const REVIEW_DAYS = [1, 3, 7, 14, 30];
 const NOTE_COLS = 'id, kind, title, body, subject, topic, reason, pages, image_path, paper, status, review_at, review_step, created_at, updated_at';
@@ -24,12 +20,20 @@ const NT = {
   readCache(){ try { return JSON.parse(localStorage.getItem(this.key()) || 'null'); } catch(e){ return null; } },
   writeCache(){ try { localStorage.setItem(this.key(), JSON.stringify({ list: this.list, full: this.full || {} })); } catch(e){} },
   queue(){ try { return JSON.parse(localStorage.getItem(this.qkey()) || '{}'); } catch(e){ return {}; } },
-  setQueue(q){ try { localStorage.setItem(this.qkey(), JSON.stringify(q)); } catch(e){} },
+  setQueue(q){ try { localStorage.setItem(this.qkey(), JSON.stringify(q)); return true; } catch(e){ return false; } },
+  dirty: {}, hist: { undo: [], redo: [] },
   due(){ const t = dayKey(); return (this.list || []).filter(n => n.kind === 'wrong' && n.status === 'open' && (!n.review_at || n.review_at <= t)); }
 };
 
 async function ntLoad(force){
-  if (isGuest()){ if (!NT.list || force){ const c = NT.readCache(); NT.list = c && c.list || []; NT.full = c && c.full || {}; } return; }
+  if (isGuest()){
+    if (!NT.list || force){
+      const c = NT.readCache(); NT.list = c && c.list || []; NT.full = c && c.full || {};
+      Object.values(NT.queue()).forEach(n => { if (!n._del && !NT.list.some(y => y.id === n.id)) NT.list.push(ntMeta(n)); }); // liste önbelleği silinmişse notlardan kurulur
+      NT.list.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+    }
+    return;
+  }
   if (!Cloud.uid || NT.busy || (!force && (NT.list || Retry.wait('notlar')))) return;
   if (!NT.list){ const c = NT.readCache(); if (c){ NT.list = c.list; NT.full = c.full || {}; } }
   NT.busy = true; NT.err = '';
@@ -43,7 +47,7 @@ async function ntLoad(force){
     NT.writeCache(); Retry.ok('notlar');
   } catch(e){ if (!NT.list){ NT.err = 'Notlar alınamadı. İnternet bağlantını kontrol et.'; Retry.fail('notlar', /^(defter|yanlis)$/, () => ntLoad()); } }
   NT.busy = false;
-  if (/^(defter|yanlis|bugun)$/.test(route.page) && !sheetEl) render();
+  if (/^(defter|yanlis|bugun|ilerleme)$/.test(route.page) && !sheetEl) render();
 }
 
 /* hesapsız yazılan notlar giriş yapınca hesabın gönderim sırasına geçer */
@@ -54,35 +58,56 @@ function ntAdopt(me){
   if (!Object.keys(mine).length) return;
   try { localStorage.setItem(P + me, JSON.stringify(Object.assign(read(me), mine))); localStorage.removeItem(P + 'yerel'); localStorage.removeItem('dersozetim.notes.yerel'); } catch(e){}
 }
+const ntMeta = n => { const m = {}; NOTE_COLS.split(', ').forEach(k => { m[k] = n[k]; }); return m; };
+/* Yazılanlar önce bellekte birikir, yarım saniyede bir cihaza, sonra hesaba yazılır: her çizgide bütün defteri
+   yazmak tableti takıltıyordu. Çizgi sürerken beklenir; sayfa kapanırken hemen yazılır. */
+function ntYaz(){
+  clearTimeout(NT.yazT); NT.yazT = 0; const ids = Object.keys(NT.dirty); if (!ids.length) return true;
+  const q = NT.queue(); ids.forEach(id => { q[id] = Object.assign({}, NT.dirty[id]); });
+  let ok = NT.setQueue(q);
+  if (!ok){ NT.full = NT.cur ? { [NT.cur.id]: NT.cur } : {}; try { localStorage.removeItem(NT.key()); } catch(e){} ok = NT.setQueue(q); } // yer yoksa önce önbellek silinir
+  if (ok) NT.dirty = {}; else { NT.state = 'Cihazda yer kalmadı, kaydedilemedi'; ntPaintState(); }
+  NT.writeCache(); return ok;
+}
 async function ntFlush(){
-  if (!Cloud.uid) return;
-  const q = NT.queue(), ids = Object.keys(q);
+  ntYaz(); if (!Cloud.uid) return;
+  if (NT.fl){ NT.flTekrar = true; return NT.fl; }
+  NT.fl = (async () => { do { NT.flTekrar = false; await ntGonder(); } while (NT.flTekrar); })();
+  try { await NT.fl; } finally { NT.fl = null; }
+}
+async function ntGonder(){
+  const q = Object.assign(NT.queue(), NT.dirty), ids = Object.keys(q);
   for (const id of ids){
-    const row = Object.assign({}, q[id]); delete row.created_at; delete row.updated_at; delete row._del;
-    const res = q[id]._del ? await Cloud.sb.from('notes').delete().eq('id', id) : await Cloud.sb.from('notes').upsert(Object.assign(row, { user_id: Cloud.uid }));
+    const row = Object.assign({}, q[id]), del = !!row._del, at = row.updated_at; delete row.created_at; delete row.updated_at; delete row._del;
+    const res = del ? await Cloud.sb.from('notes').delete().eq('id', id) : await Cloud.sb.from('notes').upsert(Object.assign(row, { user_id: Cloud.uid }));
     if (res.error){ if (/sınır/.test(res.error.message || '')) toast(res.error.message); else throw res.error; }
-    const cur = NT.queue(); delete cur[id]; NT.setQueue(cur);
+    const cur = NT.queue(); if (cur[id] && !!cur[id]._del === del && cur[id].updated_at === at){ delete cur[id]; NT.setQueue(cur); } // gönderilirken değiştiyse sırada kalır
+    if (NT.dirty[id] && NT.dirty[id].updated_at === at) delete NT.dirty[id];
   }
 }
 
 function ntSave(n, now){
   n.updated_at = new Date().toISOString();
-  const meta = {}; NOTE_COLS.split(', ').forEach(k => { meta[k] = n[k]; });
   NT.list = NT.list || [];
-  const i = NT.list.findIndex(x => x.id === n.id);
+  const meta = ntMeta(n), i = NT.list.findIndex(x => x.id === n.id);
   if (i < 0) NT.list.unshift(meta); else NT.list[i] = meta;
   NT.full = NT.full || {}; NT.full[n.id] = n;
   const keys = Object.keys(NT.full); if (keys.length > 30) delete NT.full[keys[0]];
-  const q = NT.queue(); q[n.id] = Object.assign({}, n); NT.setQueue(q); NT.writeCache();
+  NT.dirty[n.id] = n;
+  if (now) ntYaz(); else if (!NT.yazT){ const yaz = () => { if (PENS.not && PENS.not.cizim) NT.yazT = setTimeout(yaz, 250); else ntYaz(); }; NT.yazT = setTimeout(yaz, 500); }
   if (isGuest()){ NT.state = 'Bu cihaza kaydedildi'; ntPaintState(); return; }
-  NT.state = 'Kaydediliyor…'; ntPaintState();
+  if (NT.state !== 'Kaydediliyor…'){ NT.state = 'Kaydediliyor…'; ntPaintState(); }
+  if (!NT.saveT) NT.saveBas = Date.now(); else if (Date.now() - NT.saveBas > 8000 && !now) return; // durmadan çizerken de sekiz saniyede bir gönder
   clearTimeout(NT.saveT);
   NT.saveT = setTimeout(async () => {
-    try { await ntFlush(); NT.state = 'Kaydedildi'; }
+    NT.saveT = null;
+    try { await ntFlush(); if (!NT.saveT) NT.state = 'Kaydedildi'; }
     catch(e){ NT.state = 'İnternet yok; bağlanınca kaydedilecek'; }
     ntPaintState();
   }, now ? 0 : 1200);
 }
+window.addEventListener('pagehide', () => ntYaz());
+document.addEventListener('visibilitychange', () => { if (document.hidden){ ntYaz(); if (Cloud.uid && Object.keys(NT.queue()).length) ntFlush().catch(() => {}); } });
 function ntPaintState(){ const el = $('#nt-state'); if (el) el.textContent = NT.state; }
 window.addEventListener('online', () => { if (Cloud.uid) ntFlush().then(() => { NT.state = 'Kaydedildi'; ntPaintState(); }).catch(() => {}); });
 
@@ -157,80 +182,100 @@ function wrongsView(){
     : list.length ? `<ul class="wrong-grid">${list.map(n => `<li><a class="wrong-card" href="#/not/${n.id}" style="--c:${subjColor(n.subject)}">
         <span class="wc-img" data-img="${esc(n.image_path || '')}">${n.image_path ? '' : I.pen}</span>
         <span class="wc-b">${n.subject ? chip(n.subject) : ''}<strong>${esc(n.topic || n.title || 'Soru')}</strong><span class="hint">${esc(n.reason || '')}${n.status === 'learned' ? ' · öğrenildi' : n.review_at ? ' · tekrar ' + (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : ''}</span></span></a></li>`).join('')}</ul>`
-    : `<div class="empty"><h2>${all.length ? 'Bu filtrede soru yok' : 'Yanlış defterin boş'}</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. Kebelek o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>`}`;
+    : `<div class="empty"><h2>${all.length ? 'Bu filtrede soru yok' : 'Yanlış defterin boş'}</h2><p>Yanlış yaptığın ya da boş bıraktığın sorunun fotoğrafını çek, nedenini seç, çözümü üstüne yaz. ${mAd()} o soruyu 1, 3, 7, 14 ve 30 gün sonra sana yeniden sorar.</p></div>`}`;
 }
 wrongsView.after = () => {
   $$('.wc-img[data-img]').forEach(async el => { const p = el.dataset.img; if (!p) return; const u = await ntImageUrl(p); if (u) el.style.backgroundImage = `url("${u}")`; });
 };
 
 /* ---------- düzenleyici ---------- */
-const PAD = { tool: 'pen', ink: 0, mark: 0, size: 1, finger: null, penSeen: false, undo: [], redo: [], tab: null };
-
+/* kendi sayfasında ve çalışma ekranındaki bölmede aynı düzenleyici */
 function noteView(){
-  const id = route.arg.split('/')[0];
-  let n = NT.cur && NT.cur.id === id ? NT.cur : null;
+  const id = route.arg.split('/')[0], n = NT.cur && NT.cur.id === id ? NT.cur : null;
   if (!n){ ntOpen(id); return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Not açılıyor…</span></div>'; }
+  return noteEd(n);
+}
+function noteEd(n, pane){
   const wrong = n.kind === 'wrong';
   if (!PAD.tab) PAD.tab = wrong || matchMedia('(pointer: coarse)').matches ? 'draw' : 'text';
-  if (PAD.finger === null) PAD.finger = matchMedia('(pointer: coarse)').matches;
   const subs = TRACKS[DB.d.profile.track] ? TRACKS[DB.d.profile.track].subjects : SUBJ_ORDER;
   const subjOpts = ['', ...Array.from(new Set(subs.concat(n.subject ? [n.subject] : [])))].map(s => `<option value="${esc(s)}"${n.subject === s ? ' selected' : ''}>${s || 'Ders seç'}</option>`).join('');
-  const tops = n.subject ? topicsOfSubject(n.subject) : [];
-  return `<div class="note-ed${wrong ? ' wrong' : ''}">
-    <header class="page-head slim"><a class="back" href="#/${wrong ? 'yanlis' : 'defter'}">${I.back}${wrong ? 'Yanlışlar' : 'Defter'}</a><span class="nt-state" id="nt-state" aria-live="polite">${esc(NT.state)}</span><button class="icon-btn" data-act="nt-menu" aria-label="Not seçenekleri">${I.dots}</button></header>
-    <input class="nt-title" id="nt-title" maxlength="120" placeholder="${wrong ? 'Kısa bir başlık (isteğe bağlı)' : 'Başlık'}" value="${esc(n.title)}" autocomplete="off">
+  const tops = n.subject ? topicsOfSubject(n.subject) : [], menu = `<button class="icon-btn${pane ? ' sm' : ''}" data-act="nt-menu" aria-label="Not seçenekleri">${I.dots}</button>`, state = `<span class="nt-state" id="nt-state" aria-live="polite">${esc(NT.state)}</span>`;
+  const title = `<input class="nt-title" id="nt-title" maxlength="120" placeholder="${wrong ? 'Kısa bir başlık (isteğe bağlı)' : 'Başlık'}" aria-label="Başlık" value="${esc(n.title)}" autocomplete="off">`;
+  const tabs = `<div class="seg small" role="tablist"><button class="seg-b${PAD.tab === 'draw' ? ' on' : ''}" data-act="nt-tab" data-t="draw" role="tab" aria-selected="${PAD.tab === 'draw'}">${I.pen}${wrong ? 'Soru ve çözüm' : 'Çizim'}</button><button class="seg-b${PAD.tab === 'text' ? ' on' : ''}" data-act="nt-tab" data-t="text" role="tab" aria-selected="${PAD.tab === 'text'}">${I.text}${wrong ? 'Not' : 'Yazı'}</button></div>`;
+  return `<div class="note-ed${wrong ? ' wrong' : ''}${pane ? ' pane' : ''}" data-pen="not">
+    ${pane ? `<div class="nt-ph">${title}${state}<span class="nt-mini" role="tablist">${[['draw', 'Çizim', I.pen], ['text', 'Yazı', I.text]].map(([k, l, ic]) => `<button class="${PAD.tab === k ? 'on' : ''}" data-act="nt-tab" data-t="${k}" role="tab" aria-selected="${PAD.tab === k}" aria-label="${l}" title="${l}">${ic}</button>`).join('')}</span>${menu}</div>` : `<header class="page-head slim"><a class="back" href="#/${wrong ? 'yanlis' : 'defter'}">${I.back}${wrong ? 'Yanlışlar' : 'Defter'}</a>${state}${menu}</header>
+    ${title}
     <div class="nt-meta">
       <select id="nt-subj" aria-label="Ders">${subjOpts}</select>
-      <input id="nt-topic" list="nt-topics" maxlength="120" placeholder="Konu" value="${esc(n.topic)}" autocomplete="off"><datalist id="nt-topics">${tops.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <input id="nt-topic" list="nt-topics" maxlength="120" placeholder="Konu" aria-label="Konu" value="${esc(n.topic)}" autocomplete="off"><datalist id="nt-topics">${tops.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     </div>
     ${wrong ? `<div class="chips" role="group" aria-label="Neden yanlış yaptın?">${REASONS.map(r => `<button class="fchip${n.reason === r ? ' on' : ''}" data-act="nt-reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
-    <div class="seg small" role="tablist"><button class="seg-b${PAD.tab === 'draw' ? ' on' : ''}" data-act="nt-tab" data-t="draw" role="tab">${I.pen}${wrong ? 'Soru ve çözüm' : 'Çizim'}</button><button class="seg-b${PAD.tab === 'text' ? ' on' : ''}" data-act="nt-tab" data-t="text" role="tab">${I.text}${wrong ? 'Not' : 'Yazı'}</button></div>
-    <div id="nt-text" ${PAD.tab === 'text' ? '' : 'hidden'}><textarea id="nt-body" class="nt-body" maxlength="20000" placeholder="${wrong ? 'Doğru çözüm, dikkat etmen gereken nokta…' : 'Yazmaya başla…'}">${esc(n.body)}</textarea></div>
-    <div id="nt-draw" ${PAD.tab === 'draw' ? '' : 'hidden'}>
-      <div class="pad-tools" role="toolbar" aria-label="Kalem araçları">
-        <button class="pt${PAD.tool === 'pen' ? ' on' : ''}" data-act="pt-tool" data-t="pen" aria-label="Kalem">${I.pen}</button>
-        <button class="pt${PAD.tool === 'mark' ? ' on' : ''}" data-act="pt-tool" data-t="mark" aria-label="Fosforlu kalem">${I.marker}</button>
-        <button class="pt${PAD.tool === 'erase' ? ' on' : ''}" data-act="pt-tool" data-t="erase" aria-label="Silgi">${I.eraser}</button>
-        <span class="pt-sep"></span>
-        ${(PAD.tool === 'mark' ? MARKS : INKS).map((c, i) => `<button class="pt-c${(PAD.tool === 'mark' ? PAD.mark : PAD.ink) === i ? ' on' : ''}" data-act="pt-color" data-i="${i}" style="--k:${c}" aria-label="Renk ${i + 1}"></button>`).join('')}
-        <span class="pt-sep"></span>
-        ${[0, 1, 2].map(i => `<button class="pt-s${PAD.size === i ? ' on' : ''}" data-act="pt-size" data-i="${i}" aria-label="${['İnce', 'Orta', 'Kalın'][i]}"><span style="--d:${4 + i * 4}px"></span></button>`).join('')}
-        <span class="pt-sep"></span>
-        <button class="pt" data-act="pt-undo" aria-label="Geri al">${I.undo}</button>
-        <button class="pt" data-act="pt-redo" aria-label="Yinele">${I.redo}</button>
-        <button class="pt${PAD.finger ? ' on' : ''}" data-act="pt-finger" aria-label="${PAD.finger ? 'Parmakla çizim açık' : 'Parmakla kaydırma'}" title="${PAD.finger ? 'Parmakla çiz' : 'Parmakla kaydır'}">${I.hand}</button>
+    ${tabs}`}
+    <div id="nt-text" class="nt-text" ${PAD.tab === 'text' ? '' : 'hidden'}><div class="chips nt-times" id="nt-times" hidden></div><textarea id="nt-body" class="nt-body" maxlength="20000" aria-label="Notun" placeholder="${wrong ? 'Doğru çözüm, dikkat etmen gereken nokta…' : 'Yazmaya başla…'}">${esc(n.body)}</textarea></div>
+    <div id="nt-draw" class="nt-draw" ${PAD.tab === 'draw' ? '' : 'hidden'}>
+      ${penBar()}
+      <div class="pg-sc">
+        ${wrong && !n.image_path ? `<div class="row"><button class="btn" data-act="wr-photo">Sorunun fotoğrafını ekle</button></div>` : ''}
+        <div class="pages" id="pages">${Array.from({ length: n.pages }, (_, i) => `<div class="page paper-${esc(n.paper)}" data-pg="${i}"><canvas></canvas></div>`).join('')}</div>
+        <div class="row center"><button class="btn sm" data-act="pt-page"${n.pages >= 20 ? ' disabled' : ''}>Sayfa ekle</button><span class="hint">${n.pages}/20 sayfa</span></div>
       </div>
-      ${wrong && !n.image_path ? `<div class="row"><button class="btn" data-act="wr-photo">Sorunun fotoğrafını ekle</button></div>` : ''}
-      <div class="pages" id="pages">${Array.from({ length: n.pages }, (_, i) => `<div class="page paper-${esc(n.paper)}" data-pg="${i}"><canvas></canvas></div>`).join('')}</div>
-      <div class="row center"><button class="btn sm" data-act="pt-page">Sayfa ekle</button><span class="hint">${n.pages}/20 sayfa</span></div>
     </div>
-    ${wrong ? `<div class="wr-foot"><p class="hint">${n.status === 'learned' ? 'Bu soruyu öğrendin.' : 'Kebelek bu soruyu ' + (n.review_at ? (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : 'yarın') + ' yeniden soracak.'}</p></div>` : ''}
+    ${wrong && !pane ? `<div class="wr-foot"><p class="hint">${n.status === 'learned' ? 'Bu soruyu öğrendin.' : `${mAd()} bu soruyu ` + (n.review_at ? (n.review_at <= dayKey() ? 'bugün' : fmtDay(fromKey(n.review_at))) : 'yarın') + ' yeniden soracak.'}</p></div>` : ''}
   </div>`;
 }
-noteView.after = () => { padMount(); const b = $('#nt-body'); if (b) autoGrow(b); };
+/* yalnız düzenleyiciyi yeniden çizer; sayfanın geri kalanı (video, PDF) yerinde kalır */
+function ntRepaint(){
+  const el = $('.note-ed'), n = NT.cur; if (!el || !n) return render();
+  const pane = el.classList.contains('pane'), sc = $('.pg-sc', el), y = sc ? sc.scrollTop : 0;
+  el.outerHTML = noteEd(n, pane); ntMount(); const s2 = $('.note-ed .pg-sc'); if (s2) s2.scrollTop = y;
+}
+function ntMount(){ padMount(); ntTimes(); const b = $('#nt-body'); if (b) autoGrow(b); penBarState(); }
+/* nota yazılmış video dakikaları: [12:40]. Çalışma ekranında videoyu oraya götürür, defterde YouTube'da açar */
+const ntSec = s => s.split(':').reduce((a, b) => a * 60 + Number(b), 0);
+/* nottaki [12:40] damgaları: her biri üstünde yazan son video bağlantısına aittir */
+function ntYerler(body){
+  const l = []; let v = ''; String(body || '').split('\n').forEach(s => {
+    const b = s.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/); if (b) v = b[1];
+    (s.match(/\[(?:\d{1,2}:)?\d{1,2}:\d{2}\]/g) || []).forEach(m => { const t = m.slice(1, -1); if (l.length < 120 && !l.some(o => o.t === t && o.v === v)) l.push({ t, s: ntSec(t), v, y: s.slice(s.indexOf(m) + m.length).replace(/\[(?:\d{1,2}:)?\d{1,2}:\d{2}\][\s\S]*/, '').trim() }); });
+  });
+  return l;
+}
+function ntTimes(){
+  if (typeof vidYerler === 'function') vidYerler(); const el = $('#nt-times'), n = NT.cur; if (!el || !n) return;
+  const cal = route.page === 'calis', c = cal ? calCur() : null, l = ntYerler(n.body).filter(o => o.v || (c && c.v)).slice(0, 40);
+  el.hidden = !l.length; el.innerHTML = l.map(o => cal ? `<button class="fchip" data-act="cal-git" data-s="${o.s}" data-v="${o.v}">${o.t}</button>` : `<a class="fchip" href="https://youtu.be/${o.v}?t=${o.s}" target="_blank" rel="noopener">${o.t}</a>`).join('');
+}
+noteView.after = ntMount;
 
 async function ntOpen(id){
   if (NT.opening === id) return; NT.opening = id;
   await new Promise(r => setTimeout(r, 0)); // render() bitmeden yeniden çizme
   if (id === 'yeni' || id === 'yeni-yanlis'){
     const n = newNote(id === 'yeni' ? 'note' : 'wrong', ui.noteSeed || {}); ui.noteSeed = null;
-    NT.cur = n; NT.state = ''; PAD.undo = []; PAD.redo = []; PAD.tab = null;
+    NT.cur = n; NT.state = ''; PAD.tab = null;
     history.replaceState(null, '', '#/not/' + n.id); route.arg = n.id; NT.opening = null;
     if (n.kind === 'wrong' && ui.notePhoto){ const f = ui.notePhoto; ui.notePhoto = null; render(); await ntAttachPhoto(f); return; }
     render(); return;
   }
+  const n = await ntGet(id);
+  NT.opening = null;
+  if (!n){ toast('Not bulunamadı.'); go('#/defter'); return; }
+  NT.cur = n; NT.state = ''; PAD.tab = null;
+  if (route.page === 'not') render();
+}
+/* notun tamamı: gönderilmeyi bekleyen kopya her zaman öncelikli */
+async function ntGet(id){
+  if (NT.dirty[id]) return NT.dirty[id];
   let n = NT.full && NT.full[id];
-  if (isGuest()) n = NT.queue()[id] || n;
-  else try {
+  if (isGuest() || !Cloud.uid) return NT.queue()[id] || n || null;
+  try {
     const { data, error } = await Cloud.sb.from('notes').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
     const q = NT.queue();
     if (q[id]) n = q[id]; else if (data) n = data;
-  } catch(e){}
-  NT.opening = null;
-  if (!n){ toast('Not bulunamadı.'); go('#/defter'); return; }
-  NT.cur = n; NT.state = ''; PAD.undo = []; PAD.redo = []; PAD.tab = null;
-  if (route.page === 'not') render();
+  } catch(e){ n = NT.queue()[id] || n; }
+  return n && !n._del ? n : null;
 }
 
 async function ntAttachPhoto(file){
@@ -245,36 +290,17 @@ async function ntAttachPhoto(file){
     const old = n.image_path; n.image_path = path;
     if (old) Cloud.sb.storage.from('notes').remove([old]).catch(() => {});
     NT.urls[path] = { url: URL.createObjectURL(blob), exp: Date.now() + 3500e3 };
-    ntSave(n, true); render();
+    ntSave(n, true); if (NT.cur === n) ntRepaint();
   } catch(e){ NT.state = ''; ntPaintState(); toast('Fotoğraf yüklenemedi. İnternet bağlantını kontrol et.'); }
 }
 
-/* ---------- kalem alanı ---------- */
-/* Bir defter sayfasını tuvale çizer (düzenleyici ve tekrar ekranı ortak kullanır). */
-function wFor(pr){ return 0.45 + (pr / 100) * 0.9; }
-function drawStroke(g, s, k){
-  const p = s.p; if (!p || p.length < 3) return;
-  g.save();
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = s.c;
-  if (s.t === 'mark'){ g.globalAlpha = 0.38; g.globalCompositeOperation = 'multiply'; }
-  if (p.length === 3){ g.fillStyle = s.c; g.beginPath(); g.arc(p[0] * k, p[1] * k, Math.max(0.6, s.w * k * (s.t === 'mark' ? 1 : wFor(p[2])) / 2), 0, Math.PI * 2); g.fill(); g.restore(); return; }
-  if (s.t === 'mark'){
-    g.lineWidth = s.w * k; g.beginPath(); g.moveTo(p[0] * k, p[1] * k);
-    for (let i = 3; i < p.length; i += 3) g.lineTo(p[i] * k, p[i + 1] * k);
-    g.stroke(); g.restore(); return;
-  }
-  for (let i = 3; i < p.length; i += 3){
-    const x0 = p[i - 3], y0 = p[i - 2], x1 = p[i], y1 = p[i + 1];
-    const mx0 = i >= 6 ? (p[i - 6] + x0) / 2 : x0, my0 = i >= 6 ? (p[i - 5] + y0) / 2 : y0, mx1 = (x0 + x1) / 2, my1 = (y0 + y1) / 2;
-    g.lineWidth = Math.max(0.6, s.w * k * wFor((p[i - 1] + p[i + 2]) / 2));
-    g.beginPath(); g.moveTo(mx0 * k, my0 * k); g.quadraticCurveTo(x0 * k, y0 * k, i + 3 >= p.length ? x1 * k : mx1 * k, i + 3 >= p.length ? y1 * k : my1 * k); g.stroke();
-  }
-  g.restore();
-}
+/* ---------- kalem alanı (motor: kalem.js) ---------- */
+/* Bir defter sayfasını tuvale çizer (tekrar ekranı kullanır). */
+function paintPhoto(g, k, bg){ if (!bg || !bg.complete || !bg.naturalWidth) return; const h = Math.min(PAGE_H * 0.62, PAGE_W * bg.naturalHeight / bg.naturalWidth), w = h * bg.naturalWidth / bg.naturalHeight; g.drawImage(bg, (PAGE_W - w) / 2 * k, 20 * k, w * k, h * k); }
 function paintPage(g, n, i, bg){
   const c = g.canvas, k = c.width / PAGE_W;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-  if (i === 0 && bg && bg.complete && bg.naturalWidth){ const h = Math.min(PAGE_H * 0.62, PAGE_W * bg.naturalHeight / bg.naturalWidth); const w = h * bg.naturalWidth / bg.naturalHeight; g.drawImage(bg, (PAGE_W - w) / 2 * k, 20 * k, w * k, h * k); }
+  if (i === 0) paintPhoto(g, k, bg);
   n.strokes.forEach(s => { if ((s.g || 0) === i) drawStroke(g, s, k); });
 }
 function sizeCanvas(el){
@@ -283,65 +309,16 @@ function sizeCanvas(el){
   c.style.height = Math.round(w * PAGE_H / PAGE_W) + 'px';
   return c.getContext('2d');
 }
-
 function padMount(){
-  if (NT.unmount){ NT.unmount(); NT.unmount = null; }
-  const n = NT.cur, wrap = $('#pages'); if (!n || !wrap || wrap.offsetParent === null) return;
-  const pages = $$('.page', wrap);
-  const bg = n.image_path ? new Image() : null;
-  if (bg){ bg.crossOrigin = 'anonymous'; ntImageUrl(n.image_path).then(u => { if (u){ bg.onload = () => drawPage(0); bg.src = u; } }); }
-  const ctxOf = {};
-  const size = () => pages.forEach((el, i) => { ctxOf[i] = sizeCanvas(el); drawPage(i); });
-  function drawPage(i){ const g = ctxOf[i]; if (g) paintPage(g, n, i, bg); }
-  size();
-  const ro = new ResizeObserver(() => size()); ro.observe(wrap);
-  PAD.redraw = drawPage;
-  let cur = null, lastY = 0;
-  const pt = (e, el) => { const r = el.getBoundingClientRect(), k = PAGE_W / r.width; return [Math.round((e.clientX - r.left) * k), Math.round((e.clientY - r.top) * k), Math.round((e.pressure && e.pointerType === 'pen' ? e.pressure : 0.5) * 100)]; };
-  pages.forEach((el, i) => {
-    const c = el.querySelector('canvas');
-    c.style.touchAction = 'none';
-    c.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'pen' && !PAD.penSeen){ PAD.penSeen = true; PAD.finger = false; const b = $('[data-act="pt-finger"]'); if (b) b.classList.remove('on'); }
-      if (e.pointerType === 'touch' && !PAD.finger){ lastY = e.clientY; cur = { scroll: true, id: e.pointerId }; c.setPointerCapture(e.pointerId); return; }
-      if (e.button > 0) return;
-      e.preventDefault(); c.setPointerCapture(e.pointerId);
-      if (PAD.tool === 'erase'){ cur = { erase: true, id: e.pointerId, g: i, gone: [] }; eraseAt(i, pt(e, c), cur); return; }
-      const mark = PAD.tool === 'mark';
-      cur = { id: e.pointerId, g: i, s: { g: i, t: mark ? 'mark' : 'pen', c: mark ? MARKS[PAD.mark] : INKS[PAD.ink], w: SIZES[mark ? 'mark' : 'pen'][PAD.size], p: pt(e, c) } };
-      n.strokes.push(cur.s); drawPage(i);
-    });
-    c.addEventListener('pointermove', e => {
-      if (!cur || cur.id !== e.pointerId) return;
-      if (cur.scroll){ window.scrollBy(0, lastY - e.clientY); lastY = e.clientY; return; }
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      if (cur.erase){ evs.forEach(ev => eraseAt(i, pt(ev, c), cur)); return; }
-      const p = cur.s.p;
-      evs.forEach(ev => { const q = pt(ev, c); const dx = q[0] - p[p.length - 3], dy = q[1] - p[p.length - 2]; if (dx * dx + dy * dy >= 4) p.push(q[0], q[1], q[2]); });
-      drawPage(i);
-    });
-    const end = e => {
-      if (!cur || cur.id !== e.pointerId) return;
-      if (cur.erase){ if (cur.gone.length){ PAD.undo.push({ t: 'erase', s: cur.gone }); PAD.redo = []; ntSave(n); } }
-      else if (cur.s){ PAD.undo.push({ t: 'add', s: [cur.s] }); PAD.redo = []; ntSave(n); }
-      cur = null;
-    };
-    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
-  });
-  function eraseAt(i, q, st){
-    const r = 14, before = n.strokes.length;
-    n.strokes = n.strokes.filter(s => {
-      if ((s.g || 0) !== i) return true;
-      const p = s.p, rr = r + s.w / 2;
-      for (let j = 0; j < p.length; j += 3){ const dx = p[j] - q[0], dy = p[j + 1] - q[1]; if (dx * dx + dy * dy < rr * rr){ st.gone.push(s); return false; } }
-      return true;
-    });
-    if (n.strokes.length !== before) drawPage(i);
-  }
-  NT.unmount = () => ro.disconnect();
+  if (PENS.not) PENS.not.stop();
+  const n = NT.cur, wrap = $('#pages'); if (!n || !wrap || !wrap.clientWidth) return;
+  if (NT.histId !== n.id){ NT.histId = n.id; NT.hist = { undo: [], redo: [] }; NT.z = 1; }
+  let bg = null;
+  const st = penStack('not', { wrap, pane: !!wrap.closest('.note-ed.pane'), hist: NT.hist, zoom: NT.z, zoomed: z => { NT.z = z; }, strokes: () => n.strokes, set: l => { n.strokes = l; }, changed: () => ntSave(n), arka: (g, i, k) => { if (i === 0) paintPhoto(g, k, bg); } });
+  if (n.image_path) ntImageUrl(n.image_path).then(u => { if (!u || PENS.not !== st) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { bg = im; st.ciz(0); }; im.src = u; });
 }
 
-function autoGrow(t){ t.style.height = 'auto'; t.style.height = Math.max(220, t.scrollHeight + 4) + 'px'; }
+function autoGrow(t){ if (t.closest('.pane')) return; t.style.height = 'auto'; t.style.height = Math.max(220, t.scrollHeight + 4) + 'px'; }
 
 /* ---------- tekrar ---------- */
 const RV = { list: null, i: 0, shown: false, ok: 0 };
@@ -408,15 +385,9 @@ Object.assign(ACT, {
   'wr-new': () => photoPicker(f => { ui.notePhoto = f; ui.noteSeed = null; go('#/not/yeni-yanlis'); }),
   'wr-photo': () => photoPicker(f => { if (f) ntAttachPhoto(f); }),
   'wr-f': el => { NT.filter[el.dataset.k] = el.dataset.v; render(); },
-  'nt-tab': el => { PAD.tab = el.dataset.t; $('#nt-text').hidden = PAD.tab !== 'text'; $('#nt-draw').hidden = PAD.tab !== 'draw'; $$('[data-act="nt-tab"]').forEach(b => b.classList.toggle('on', b.dataset.t === PAD.tab)); if (PAD.tab === 'draw') padMount(); else { const b = $('#nt-body'); if (b){ autoGrow(b); b.focus(); } } },
+  'nt-tab': el => { PAD.tab = el.dataset.t; $('#nt-text').hidden = PAD.tab !== 'text'; $('#nt-draw').hidden = PAD.tab !== 'draw'; $$('[data-act="nt-tab"]').forEach(b => { const on = b.dataset.t === PAD.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); if (PAD.tab === 'draw') padMount(); else { ntTimes(); const b = $('#nt-body'); if (b){ autoGrow(b); b.focus(); } } penBarState(); },
   'nt-reason': el => { const n = NT.cur; n.reason = n.reason === el.dataset.r ? '' : el.dataset.r; $$('[data-act="nt-reason"]').forEach(b => b.classList.toggle('on', b.dataset.r === n.reason)); ntSave(n); },
-  'pt-tool': el => { PAD.tool = el.dataset.t; render(); },
-  'pt-color': el => { if (PAD.tool === 'mark') PAD.mark = Number(el.dataset.i); else { PAD.ink = Number(el.dataset.i); if (PAD.tool === 'erase') PAD.tool = 'pen'; } render(); },
-  'pt-size': el => { PAD.size = Number(el.dataset.i); $$('.pt-s').forEach(b => b.classList.toggle('on', b === el)); },
-  'pt-finger': el => { PAD.finger = !PAD.finger; el.classList.toggle('on', PAD.finger); toast(PAD.finger ? 'Parmakla çizim açık' : 'Parmakla kaydırma açık; kalemle çizebilirsin'); },
-  'pt-undo': () => { const a = PAD.undo.pop(), n = NT.cur; if (!a || !n) return; if (a.t === 'add') n.strokes = n.strokes.filter(s => !a.s.includes(s)); else n.strokes = n.strokes.concat(a.s); PAD.redo.push(a); a.s.forEach(s => PAD.redraw && PAD.redraw(s.g || 0)); ntSave(n); },
-  'pt-redo': () => { const a = PAD.redo.pop(), n = NT.cur; if (!a || !n) return; if (a.t === 'add') n.strokes = n.strokes.concat(a.s); else n.strokes = n.strokes.filter(s => !a.s.includes(s)); PAD.undo.push(a); a.s.forEach(s => PAD.redraw && PAD.redraw(s.g || 0)); ntSave(n); },
-  'pt-page': () => { const n = NT.cur; if (!n || n.pages >= 20) return; n.pages++; ntSave(n); render(); setTimeout(() => { const p = $$('.page'); if (p.length) p[p.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
+  'pt-page': () => { const n = NT.cur; if (!n || n.pages >= 20) return; n.pages++; ntSave(n); ntRepaint(); setTimeout(() => { if (PENS.not) PENS.not.git(n.pages - 1, true); }, 60); },
   'nt-menu': () => {
     const n = NT.cur; if (!n) return;
     const box = openSheet(n.kind === 'wrong' ? 'Soru' : 'Not', `
@@ -429,20 +400,20 @@ Object.assign(ACT, {
       </ul>`);
     box.addEventListener('click', async e => {
       const pb = e.target.closest('[data-paper]');
-      if (pb){ n.paper = pb.dataset.paper; ntSave(n); closeSheet(); render(); return; }
+      if (pb){ n.paper = pb.dataset.paper; ntSave(n); closeSheet(); ntRepaint(); return; }
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
       if ((k === 'del' || k === 'clear') && b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.querySelector('span').textContent = k === 'del' ? 'Silinsin mi? Tekrar bas' : 'Bütün çizimler silinsin mi? Tekrar bas'; return; }
       closeSheet();
       if (k === 'photo') ACT['wr-photo']();
-      if (k === 'learned'){ if (n.status === 'learned'){ n.status = 'open'; n.review_step = 0; n.review_at = dayKey(addDays(new Date(), 1)); } else { n.status = 'learned'; n.review_at = null; } ntSave(n, true); render(); }
-      if (k === 'towrong'){ n.kind = 'wrong'; n.review_at = dayKey(addDays(new Date(), 1)); ntSave(n, true); render(); toast('Yanlış defterine taşındı'); }
-      if (k === 'clear'){ PAD.undo.push({ t: 'erase', s: n.strokes.slice() }); n.strokes = []; ntSave(n); render(); }
+      if (k === 'learned'){ if (n.status === 'learned'){ n.status = 'open'; n.review_step = 0; n.review_at = dayKey(addDays(new Date(), 1)); } else { n.status = 'learned'; n.review_at = null; } ntSave(n, true); ntRepaint(); }
+      if (k === 'towrong'){ n.kind = 'wrong'; n.review_at = dayKey(addDays(new Date(), 1)); ntSave(n, true); ntRepaint(); toast('Yanlış defterine taşındı'); }
+      if (k === 'clear'){ if (n.strokes.length) NT.hist.undo.push({ t: 'erase', s: n.strokes.slice() }); n.strokes = []; ntSave(n); ntRepaint(); }
       if (k === 'del'){
-        const q = NT.queue(); if (isGuest()) delete q[n.id]; else q[n.id] = { id: n.id, _del: true }; NT.setQueue(q);
+        delete NT.dirty[n.id]; const q = NT.queue(); if (isGuest()) delete q[n.id]; else q[n.id] = { id: n.id, _del: true }; NT.setQueue(q);
         NT.list = (NT.list || []).filter(x => x.id !== n.id); if (NT.full) delete NT.full[n.id]; NT.writeCache();
         if (n.image_path) Cloud.sb.storage.from('notes').remove([n.image_path]).catch(() => {});
         ntFlush().catch(() => {});
-        const back = n.kind === 'wrong' ? '#/yanlis' : '#/defter'; NT.cur = null; go(back); toast('Silindi');
+        const back = n.kind === 'wrong' ? '#/yanlis' : '#/defter'; NT.cur = null; if (route.page === 'calis') calNote(''); else go(back); toast('Silindi');
       }
     });
   },
@@ -453,17 +424,17 @@ Object.assign(ACT, {
 });
 
 document.addEventListener('input', e => {
-  const n = NT.cur; if (!n || route.page !== 'not') return;
+  const n = NT.cur; if (!n || !/^(not|calis)$/.test(route.page)) return;
   if (e.target.id === 'nt-title'){ n.title = e.target.value.slice(0, 120); ntSave(n); }
   if (e.target.id === 'nt-topic'){ n.topic = e.target.value.slice(0, 120); ntSave(n); }
-  if (e.target.id === 'nt-body'){ n.body = e.target.value.slice(0, 20000); autoGrow(e.target); ntSave(n); }
+  if (e.target.id === 'nt-body'){ n.body = e.target.value.slice(0, 20000); autoGrow(e.target); ntTimes(); ntSave(n); }
 });
 document.addEventListener('change', e => {
-  const n = NT.cur; if (!n || route.page !== 'not') return;
-  if (e.target.id === 'nt-subj'){ n.subject = e.target.value; ntSave(n); render(); }
+  const n = NT.cur; if (!n || !/^(not|calis)$/.test(route.page)) return;
+  if (e.target.id === 'nt-subj'){ n.subject = e.target.value; ntSave(n); ntRepaint(); }
 });
 window.addEventListener('hashchange', () => {
-  if (route.page !== 'not' && NT.cur){ if (NT.unmount) NT.unmount(); clearTimeout(NT.saveT); ntFlush().catch(() => {}); NT.cur = null; }
+  if (!/^(not|calis)$/.test(route.page) && NT.cur){ if (PENS.not) PENS.not.stop(); clearTimeout(NT.saveT); NT.saveT = null; ntFlush().catch(() => {}); NT.cur = null; }
   if (route.page !== 'tekrar') RV.list = null;
 });
 

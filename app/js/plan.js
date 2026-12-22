@@ -30,7 +30,7 @@ function studyInsights(){
 function insightLine(s, ins){
   const b = ins.by[s], w = ins.wrongs[s], out = [];
   if (w) out.push(`yanlış defterinde ${w} soru`);
-  if (b && b.n >= 3) out.push(`son haftalarda görevlerin %${Math.round(b.done / b.n * 100)}'ı bitti`);
+  if (b && b.n >= 3) out.push(`son haftalarda görevlerin %${ek(Math.round(b.done / b.n * 100), 'si')} bitti`);
   return out.join(', ');
 }
 
@@ -141,7 +141,7 @@ function planPrompt(P){
     return `- ${s}: seviye ${({ iyi: 'iyi', orta: 'orta', zayif: 'zayıf' })[lvl(P, s)]}`
       + (done.length ? `; son haftalarda bitirdiği konular: ${done.join(', ')}` : '')
       + (wt.length ? `; yanlış defterinde biriken konular: ${wt.join(', ')}` : '')
-      + (b && b.n >= 3 ? `; son haftalarda görevlerinin %${Math.round(b.done / b.n * 100)}'ını bitirdi` : '')
+      + (b && b.n >= 3 ? `; son haftalarda görevlerinin %${ek(Math.round(b.done / b.n * 100), 'sini')} bitirdi` : '')
       + (todo.length ? `\n  Sıradaki konu adları (aynen kullan): ${todo.join(', ')}` : '');
   }).join('\n');
   return `Sen YKS'ye hazırlanan öğrencilere kişisel çalışma programı hazırlayan deneyimli bir rehber öğretmensin. Tamamen Türkçe yaz.

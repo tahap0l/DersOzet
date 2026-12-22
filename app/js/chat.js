@@ -71,7 +71,7 @@ async function chImage(file){
 function chSystem(){
   const p = DB.d.profile, tops = typeof todayTopics === 'function' ? todayTopics() : [];
   const tr = TRACKS[p.track] ? TRACKS[p.track].name : p.track;
-  return `Sen Kebelek'sin: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.
+  return `Sen ${mAd('sin')}: Ders Özetim uygulamasının yapay zekâ öğretmeni. YKS'ye (TYT ve AYT) hazırlanan bir lise öğrencisine yardım ediyorsun.
 Kurallar:
 - Her zaman Türkçe yaz. Sade, sıcak ve net ol; gereksiz uzatma.
 - Soru çözerken önce sorunun hangi ders ve konudan olduğunu bir cümleyle söyle, sonra çözümü numaralı adımlarla yaz, en sonda "Cevap:" satırında sonucu ver (şıklı soruysa şıkkı da yaz).
@@ -82,12 +82,13 @@ Kurallar:
 ${chHint() ? `- ÖNEMLİ: Öğrenci çözümü hemen görmek istemiyor, kendisi bulmak istiyor. Soru sorduğunda cevabı ve tam çözümü VERME. Konuyu söyle, yalnız ilk adım için tek bir ipucu ver ve onu düşündürecek kısa bir soru sor. Cevabına göre doğruysa sıradaki adıma geç, yanlışsa nerede hata yaptığını göster. Öğrenci "çözümü göster" derse ya da iki kez takılırsa bütün çözümü yaz.
 ` : ''}${isTeacher() ? `Bu kullanıcı öğrenci değil, dershanede ${p.branch ? p.branch + ' hocası' : 'hoca'}: ${firstName(p.name) || ''} Hoca. Ona meslektaşın gibi konuş; soru çözümü, örnek soru hazırlama, konu anlatım fikri ve sınıf yönetiminde yardım et. Öğrencilere uygun soru isterse zorluk seviyesini ve cevap anahtarını da ver.`
   : `Öğrenci: ${firstName(p.name) || 'öğrenci'}${p.grade ? ', ' + gradeName(p.grade) : ''}, alan: ${tr}, YKS'ye ${daysLeft()} gün var${p.goal && p.goal.dept ? ', hedefi: ' + (p.goal.school ? p.goal.school + ' ' : '') + p.goal.dept : ''}.
-${tops.length ? 'Bugünkü konuları: ' + tops.map(t => t.subject + ' - ' + t.name).join(', ') + '.' : 'Bugün programında konu yok.'}`}`;
+${tops.length ? 'Bugünkü konuları: ' + tops.map(t => t.subject + ' - ' + t.name).join(', ') + '.' : 'Bugün programında konu yok.'}`}${typeof calBaglam === 'function' ? calBaglam() : ''}${typeof kcBaglam === 'function' ? kcBaglam() : ''}${CH.ses ? '\nŞu an sesli konuşuyorsunuz: cevabın yüksek sesle okunacak. En çok dört kısa cümle kur; madde işareti, başlık, tablo ve sembol kullanma, formülleri konuşur gibi yaz (örnek: "kuvvet bölü alan"). Uzun çözüm gerekiyorsa önce ana fikri söyle, ayrıntı isteyip istemediğini sor.' : ''}`;
 }
 
 function chSuggestions(){
   const tops = typeof todayTopics === 'function' ? todayTopics() : [];
-  const out = [];
+  const out = [], cc = typeof calCur === 'function' && calCur();
+  if (cc && cc.k && !isTeacher()) return [`${cc.k} konusunu kısaca anlat`, `Bana ${cc.k} konusundan 3 soru sor`, `${cc.k} sorularında en çok hangi hatalar yapılır?`, 'Fotoğraftaki soruyu adım adım çöz'];
   if (isTeacher()){ const b = DB.d.profile.branch || 'Matematik'; return [`${b} için 5 soruluk kısa bir sınav hazırla, cevap anahtarıyla`, 'Fotoğraftaki soruyu adım adım çöz', `${b} dersinde zor bir konuyu öğrencilere nasıl anlatırım?`, 'Programını yapmayan öğrenciyle nasıl konuşurum?']; }
   if (tops[0]) out.push(`${tops[0].name} konusunu kısaca anlat`);
   out.push('Fotoğraftaki soruyu adım adım çöz');
@@ -101,14 +102,14 @@ function chMsgHTML(m, i){
   if (m.role === 'user') return `<div class="ch-msg user">${m.thumb ? `<img class="ch-thumb" src="${m.thumb}" alt="Gönderdiğin fotoğraf">` : m.hadImg ? '<span class="hint">[fotoğraf]</span>' : ''}${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`;
   const body = m.err ? `<p class="err">${esc(m.err)}</p>${m.retry ? `<button class="link sm" data-act="ch-retry">Tekrar dene</button>` : ''}`
     : m.text ? mdLite(m.text) : `<p class="ch-wait"><span class="spinner" aria-hidden="true"></span>${m.thinking ? 'Düşünüyor…' : 'Yazıyor…'}</p>`;
-  return `<div class="ch-msg bot" data-i="${i}"><div class="ch-av" aria-hidden="true">${mascotSVG(m.pending ? 'think' : 'ok', 30)}</div><div class="ch-b">${body}${!m.pending && m.text ? `<div class="ch-acts">${chHint() && i === CH.msgs.length - 1 ? '<button class="link sm" data-act="ch-full">Çözümü göster</button>' : ''}<button class="link sm" data-act="ch-copy" data-i="${i}">Kopyala</button>${chCanSave(i) ? (m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : `<button class="link sm" data-act="ch-wrong" data-i="${i}">Yanlış defterime ekle</button>`) : ''}</div>` : ''}</div></div>`;
+  return `<div class="ch-msg bot" data-i="${i}"><div class="ch-av" aria-hidden="true">${mascotSVG(m.pending ? 'think' : 'ok', 30)}</div><div class="ch-b">${body}${!m.pending && m.text ? `<div class="ch-acts">${chHint() && i === CH.msgs.length - 1 ? '<button class="link sm" data-act="ch-full">Çözümü göster</button>' : ''}${typeof ttsOk === 'function' && ttsOk() ? `<button class="link sm ch-oku" data-act="ch-oku" data-i="${i}">Sesli oku</button>` : ''}<button class="link sm" data-act="ch-copy" data-i="${i}">Kopyala</button>${chCanSave(i) ? (m.saved ? '<span class="hint">Yanlış defterine eklendi</span>' : `<button class="link sm" data-act="ch-wrong" data-i="${i}">Yanlış defterime ekle</button>`) : ''}</div>` : ''}</div></div>`;
 }
 
 function askHTML(){
   chLoad();
   const empty = !CH.msgs.length;
   return `<section class="ask">
-    <div class="ask-top"><span class="hint" id="ask-q">${esc(AI.quotaText())}</span>${empty ? '' : '<button class="link sm" data-act="ch-new">Yeni sohbet</button>'}</div>
+    <div class="ask-top"><span class="hint" id="ask-q">${esc(AI.quotaText())}</span>${typeof SES_SR !== 'undefined' && SES_SR ? `<button class="fchip ses-ac" data-act="ses-ac">${SES_MIK}Sesli konuş</button>` : ''}${empty ? '' : '<button class="link sm" data-act="ch-new">Yeni sohbet</button>'}</div>
     <div class="ch-log" id="ch-log" aria-live="polite">${empty ? `<div class="ch-empty">${mascotSVG('ok', 64)}<p><strong>Merhaba${DB.d.profile.name ? ' ' + esc(firstName(DB.d.profile.name)) : ''}!</strong> Takıldığın soruyu yaz ya da fotoğrafını çek; adım adım çözelim. Konu anlatmamı da isteyebilirsin.</p>
       <div class="ch-sugs">${chSuggestions().map(s => `<button class="fchip" data-act="ch-sug" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>` : CH.msgs.map(chMsgHTML).join('')}</div>
     <form class="ch-form" id="ch-f">
@@ -117,6 +118,7 @@ function askHTML(){
         <label class="icon-btn ch-cam" for="ch-file" title="Sorunun fotoğrafını ekle" aria-label="Sorunun fotoğrafını ekle">${CH_PHOTO}</label>
         <input type="file" id="ch-file" accept="image/*" hidden>
         <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu buraya yaz" aria-label="Sorun"></textarea>
+        ${typeof SES_SR !== 'undefined' && SES_SR ? `<button type="button" class="icon-btn ch-mik" data-act="ch-mik" aria-label="Sesle yaz" title="Sesle yaz">${SES_MIK}</button>` : ''}
         <button class="btn primary ch-send" id="ch-send" aria-label="Gönder"${CH.busy ? ' disabled' : ''}>${I.send}</button>
       </div>
       <div class="ch-opts"><label class="ch-think" title="Daha yavaş ama matematik ve fen sorularında daha doğru"><input type="checkbox" id="ch-think"${CH.think ? ' checked' : ''}> Adım adım düşün</label>${isTeacher() ? '' : `
@@ -147,7 +149,9 @@ async function chSend(text){
   text = String(text || '').trim();
   const img = CH.img;
   if (!text && !img) return;
-  if (!AI.ready()){ aiNeed(); return; }
+  const km = !img && !CH.ses && typeof komut === 'function' ? komut(text) : null;
+  if (km){ CH.msgs.push({ role: 'user', text, at: Date.now() }, { role: 'assistant', text: km.y, at: Date.now() + 1, km: 1 }); const k = $('#ch-t'); if (k){ k.value = ''; k.style.height = ''; } chSave(); chPaintLog(); if (km.git || km.f) setTimeout(() => komutGit(km), 900); return; }
+  if (!AI.ready()){ aiNeed(); if (CH.akis) CH.akis('', true, 'Bunun için giriş yapman gerekiyor.'); return; }
   if (img && DB.d.ai.engine !== 'bulut'){ toast('Fotoğraflı soru için Ayarlar\'dan "Ders Özetim yapay zekâsı"nı seç.'); return; }
   const think = !!($('#ch-think') && $('#ch-think').checked);
   CH.think = think;
@@ -160,7 +164,7 @@ async function chSend(text){
   const ta = $('#ch-t'); if (ta){ ta.value = ''; ta.style.height = ''; }
   CH.busy = true; const sb = $('#ch-send'); if (sb) sb.disabled = true;
   chPaintLog();
-  const hist = CH.msgs.slice(0, -2).slice(-10).filter(m => (m.text || m.thumb || m.hadImg) && !m.err).map(m => ({ role: m.role, content: m.role === 'user' ? ((m.thumb || m.hadImg) ? '[Fotoğraflı bir soru gönderdi] ' : '') + (m.text || '') : m.text }));
+  const hist = CH.msgs.slice(0, -2).slice(-10).filter(m => (m.text || m.thumb || m.hadImg) && !m.err && !m.km).map(m => ({ role: m.role, content: m.role === 'user' ? ((m.thumb || m.hadImg) ? '[Fotoğraflı bir soru gönderdi] ' : '') + (m.text || '') : m.text }));
   const cur = img ? { role: 'user', content: [{ type: 'text', text: q }, { type: 'image_url', image_url: { url: img.data } }] } : { role: 'user', content: q };
   const messages = [{ role: 'system', content: chSystem() }].concat(hist, [cur]);
   let lastPaint = 0;
@@ -168,16 +172,16 @@ async function chSend(text){
     CH.ctrl = new AbortController();
     const txt = await AI.chat(messages, { think, maxTokens: think ? 6000 : 2000, signal: CH.ctrl.signal, onText: (s, th) => {
       bot.text = s; bot.thinking = !!th && !s;
-      const now = Date.now(); if (now - lastPaint > 60){ lastPaint = now; chPaintLast(); }
+      const now = Date.now(); if (now - lastPaint > 60){ lastPaint = now; chPaintLast(); if (CH.akis && s) CH.akis(s, false); }
     } });
     bot.text = String(txt || bot.text || '').trim() || 'Buna bir cevap üretemedim. Soruyu biraz farklı yazar mısın?';
   } catch(e){
-    bot.err = aiErrText(e); bot.retry = !/quota|busy_day|not_signed_in/.test(String(e && e.message));
+    if (e && e.name === 'AbortError'){ if (!bot.text) bot.err = 'Cevabı durdurdun.'; } else bot.err = aiErrText(e); bot.retry = !/quota|busy_day|not_signed_in/.test(String(e && e.message));
     CH.lastQ = { text, img };
   }
-  bot.pending = false; bot.thinking = false; CH.busy = false; CH.ctrl = null;
+  bot.pending = false; bot.thinking = false; CH.busy = false; CH.ctrl = null; if (CH.akis) CH.akis(bot.text, true, bot.err);
   chSave();
-  if (route.page === 'asistan'){ chPaintLog(); const s2 = $('#ch-send'); if (s2) s2.disabled = false; const qq = $('#ask-q'); if (qq) qq.textContent = AI.quotaText(); }
+  if ($('#ch-log')){ chPaintLog(); const s2 = $('#ch-send'); if (s2) s2.disabled = false; const qq = $('#ask-q'); if (qq) qq.textContent = AI.quotaText(); }
 }
 
 async function chSetImage(file){
@@ -209,7 +213,7 @@ function askAfter(){
 
 Object.assign(ACT, {
   'ch-sug': el => { const t = el.dataset.t; if (/fotoğraf/i.test(t)){ const f = $('#ch-file'); if (f) f.click(); return; } chSend(t); },
-  'ch-new': () => { if (CH.ctrl) CH.ctrl.abort(); CH.msgs = []; CH.busy = false; chSave(); render(); },
+  'ch-new': () => { if (CH.ctrl) CH.ctrl.abort(); CH.msgs = []; CH.busy = false; chSave(); const h = $('.cal-ask'); if (h){ h.innerHTML = askHTML(); askAfter(); } else render(); },
   'ch-wrong': el => chToWrong(Number(el.dataset.i)),
   'ch-pic-x': () => { CH.img = null; const pic = $('#ch-pic'); if (pic){ pic.hidden = true; pic.innerHTML = ''; } },
   'ch-copy': async el => { const m = CH.msgs[Number(el.dataset.i)]; if (!m) return; try { await navigator.clipboard.writeText(texLite(m.text)); toast('Kopyalandı'); } catch(e){ toast('Kopyalanamadı'); } },
@@ -225,7 +229,7 @@ async function chToWrong(i){
     const blob = await (await fetch(data)).blob();
     const sol = texLite(bot.text).trim(), g = guessTask(sol.slice(0, 300) + ' ' + (u.text || ''));
     const m = libraryMatch([{ text: sol.split('\n')[0].slice(0, 200), subject: g.subject }], libIndex()).tasks[0] || {};
-    const n = newNote('wrong', { title: 'Kebelek\'in çözdüğü soru', subject: m.subject || g.subject || '', topic: m.topic || '', body: ('Kebelek\'in çözümü:\n' + sol).slice(0, 20000), paper: 'plain' });
+    const n = newNote('wrong', { title: `${mAd('in')} çözdüğü soru`, subject: m.subject || g.subject || '', topic: m.topic || '', body: (`${mAd('in')} çözümü:\n` + sol).slice(0, 20000), paper: 'plain' });
     const path = Cloud.uid + '/' + n.id + '-' + Date.now().toString(36) + '.jpg';
     const { error } = await Cloud.sb.storage.from('notes').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;

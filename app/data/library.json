@@ -15,8 +15,8 @@
      "Konjugasyon, transformasyon ve transdüksiyon kavramlarını birbirine karıştırmak",
      "Zorunlu anaerob bakterilerin oksijensiz ortamda yaşayamayacağını düşünmek, oysa tam tersi geçerlidir"
     ],
-    "oneLiner": "Prokaryot canlı alemlerinden olan bakteri ve arkeler, zarlı organeli olmayan ama yapısal ve metabolik çeşitlilik bakımından oldukça zengin tek hücreli canlılardır.",
-    "overview": "Bakteri ve Arke, canlıların sınıflandırılmasında ayrı birer alem (hatta günümüzde ayrı birer domain) olarak kabul edilen prokaryot canlılardır. Zarla çevrili çekirdek ve organel bulundurmazlar ama DNA, ribozom gibi yapılara sahiptirler. YKS'de hücre yapısı, beslenme şekilleri, üreme (eşeysiz çoğalma, konjugasyon, transformasyon, transdüksiyon) ve ekonomik/ekolojik önemleri sıkça sorulur. Arkeler, özellikle ekstrem ortamlarda yaşamaları ve bazı biyokimyasal özellikleriyle bakterilerden ayrılır. Genellikle karşılaştırma tabloları (bakteri-arke-ökaryot) şeklinde soru gelir.",
+    "oneLiner": "Prokaryot canlı âlemlerinden olan bakteri ve arkeler, zarlı organeli olmayan ama yapısal ve metabolik çeşitlilik bakımından oldukça zengin tek hücreli canlılardır.",
+    "overview": "Bakteri ve Arke, canlıların sınıflandırılmasında ayrı birer âlem (hatta günümüzde ayrı birer domain) olarak kabul edilen prokaryot canlılardır. Zarla çevrili çekirdek ve organel bulundurmazlar ama DNA, ribozom gibi yapılara sahiptirler. YKS'de hücre yapısı, beslenme şekilleri, üreme (eşeysiz çoğalma, konjugasyon, transformasyon, transdüksiyon) ve ekonomik/ekolojik önemleri sıkça sorulur. Arkeler, özellikle ekstrem ortamlarda yaşamaları ve bazı biyokimyasal özellikleriyle bakterilerden ayrılır. Genellikle karşılaştırma tabloları (bakteri-arke-ökaryot) şeklinde soru gelir.",
     "questions": [
      {
       "a": "Transformasyon. Bakteri, ölü hücrelerden çevreye yayılan DNA'yı doğrudan alıp hücresine katar.",
@@ -45,7 +45,7 @@
     ],
     "sections": [
      {
-      "example": "Bir bakterinin antibiyotiğe dirençli hale gelmesi genellikle plazmit üzerindeki genlerle açıklanır.",
+      "example": "Bir bakterinin antibiyotiğe dirençli hâle gelmesi genellikle plazmit üzerindeki genlerle açıklanır.",
       "explanation": "Bakteri ve arkeler prokaryot hücre yapısına sahiptir, yani çekirdek zarı ve zarlı organelleri yoktur. Hücre zarı, sitoplazma, ribozom, halkasal DNA (nükleoid bölgesi) ve çoğunda hücre duvarı bulunur. Bazı bakterilerde ek olarak kapsül, kamçı (flagella), pilus gibi yapılar da görülür. Plazmit adı verilen küçük, halkasal ek DNA parçaları da bulunabilir ve genellikle antibiyotik direnci gibi genler taşır.",
       "points": [
        "Zarlı organel yok, ribozom var (70S tipi)",
@@ -292,13 +292,13 @@
    "summary": {
     "formulas": [],
     "mistakes": [
-     "Sınıflandırma basamaklarının sıralamasını (alemden türe mi türden aleme mi) karıştırmak",
+     "Sınıflandırma basamaklarının sıralamasını (âlemden türe mi türden âleme mi) karıştırmak",
      "İkili adlandırmada cins ve tür adının büyük/küçük harf kurallarını yanlış uygulamak",
-     "Virüsleri bir aleme dahil etmek veya canlı olarak kabul etmek",
-     "Mantarları bitki alemiyle karıştırmak, oysa Fungi ayrı bir alemdir"
+     "Virüsleri bir âleme dahil etmek veya canlı olarak kabul etmek",
+     "Mantarları bitki âlemiyle karıştırmak, oysa Fungi ayrı bir âlemdir"
     ],
     "oneLiner": "Canlılar, akrabalık derecelerine ve ortak özelliklerine göre belirli bir hiyerarşi içinde gruplandırılır.",
-    "overview": "Canlıların sınıflandırılması, dünya üzerindeki milyonlarca türü ortak özelliklerine göre gruplara ayırarak incelenmesini kolaylaştıran bir sistemdir. Bu sayede canlılar arasındaki akrabalık ilişkileri ortaya konur ve bilim insanları arasında ortak bir isimlendirme dili oluşturulur. Konu, hem TYT hem AYT biyolojide tür kavramı, sınıflandırma basamakları, isimlendirme kuralları ve alemlerin özellikleri şeklinde sorulur. Özellikle ikili adlandırma, basamak sıralaması ve alemlerin karşılaştırılması sınavda sık çıkan noktalardır. Bu konuyu iyi öğrenmek, sonraki ünitelerdeki canlı çeşitliliği konularını anlamayı da kolaylaştırır.",
+    "overview": "Canlıların sınıflandırılması, dünya üzerindeki milyonlarca türü ortak özelliklerine göre gruplara ayırarak incelenmesini kolaylaştıran bir sistemdir. Bu sayede canlılar arasındaki akrabalık ilişkileri ortaya konur ve bilim insanları arasında ortak bir isimlendirme dili oluşturulur. Konu, hem TYT hem AYT biyolojide tür kavramı, sınıflandırma basamakları, isimlendirme kuralları ve âlemlerin özellikleri şeklinde sorulur. Özellikle ikili adlandırma, basamak sıralaması ve âlemlerin karşılaştırılması sınavda sık çıkan noktalardır. Bu konuyu iyi öğrenmek, sonraki ünitelerdeki canlı çeşitliliği konularını anlamayı da kolaylaştırır.",
     "questions": [
      {
       "a": "Ortak özellik sayısı artar, birey sayısı azalır.",
@@ -310,11 +310,11 @@
      },
      {
       "a": "Çünkü mantarlar fotosentez yapmaz, saprofit beslenir ve hücre duvarlarında selüloz yerine kitin bulunur.",
-      "q": "Mantarlar neden bitkiler alemine değil ayrı bir alem olan Fungi'ye dahil edilir?"
+      "q": "Mantarlar neden bitkiler âlemine değil ayrı bir âlem olan Fungi'ye dahil edilir?"
      },
      {
       "a": "Çünkü hücresel yapıya sahip değildirler ve konak hücre dışında kendi başlarına yaşamsal faaliyet (çoğalma, metabolizma) gösteremezler.",
-      "q": "Virüsler neden beş alemden herhangi birine dahil edilmez?"
+      "q": "Virüsler neden beş âlemden herhangi birine dahil edilmez?"
      },
      {
       "a": "Prokaryotlarda zarla çevrili gerçek çekirdek ve zarlı organel bulunmaz, ökaryotlarda bulunur.",
@@ -338,9 +338,9 @@
      },
      {
       "example": "Kedi ile aslan aynı familyada (Felidae) yer alır ama farklı cins ve türdedir, bu yüzden doğada çiftleşip verimli döl oluşturamazlar.",
-      "explanation": "Canlılar en geniş gruptan en dar gruba doğru alem, şube (filum), sınıf, takım, familya, cins ve tür basamaklarında sınıflandırılır. Basamak sayısı arttıkça (alemden türe doğru gidildikçe) birey sayısı azalır ama ortak özellik sayısı artar. Aynı türe ait bireyler çiftleştiğinde verimli (kısır olmayan) döller oluşturabilir. Tür, sınıflandırmanın en küçük ve temel birimidir.",
+      "explanation": "Canlılar en geniş gruptan en dar gruba doğru âlem, şube (filum), sınıf, takım, familya, cins ve tür basamaklarında sınıflandırılır. Basamak sayısı arttıkça (âlemden türe doğru gidildikçe) birey sayısı azalır ama ortak özellik sayısı artar. Aynı türe ait bireyler çiftleştiğinde verimli (kısır olmayan) döller oluşturabilir. Tür, sınıflandırmanın en küçük ve temel birimidir.",
       "points": [
-       "Sıralama: Alem, Şube, Sınıf, Takım, Familya, Cins, Tür",
+       "Sıralama: Âlem, Şube, Sınıf, Takım, Familya, Cins, Tür",
        "Türe yaklaştıkça ortak özellik sayısı artar, birey sayısı azalır",
        "Aynı türün bireyleri kısır olmayan döller verir"
       ],
@@ -357,8 +357,8 @@
       "title": "İkili Adlandırma (Binominal Nomenklatür)"
      },
      {
-      "example": "Maya mantarı tek hücreli olmasına rağmen Fungi alemine aittir çünkü hücre duvarı kitin içerir ve saprofit beslenir.",
-      "explanation": "Canlılar genel olarak Bakteriler (Monera), Protista, Fungi (Mantarlar), Bitkiler (Plantae) ve Hayvanlar (Animalia) olmak üzere beş alemde incelenir. Bazı sınıflandırmalarda bakteriler kendi içinde Arkebakteriler ve Ökbakteriler olarak ikiye ayrılır. Hücre yapısına göre canlılar prokaryot (çekirdeksiz, bakteriler) ve ökaryot (gerçek çekirdekli, diğer tüm alemler) olarak iki grupta toplanır. Her alemin beslenme şekli, hücre yapısı ve organizasyon düzeyi farklıdır.",
+      "example": "Maya mantarı tek hücreli olmasına rağmen Fungi âlemine aittir çünkü hücre duvarı kitin içerir ve saprofit beslenir.",
+      "explanation": "Canlılar genel olarak Bakteriler (Monera), Protista, Fungi (Mantarlar), Bitkiler (Plantae) ve Hayvanlar (Animalia) olmak üzere beş âlemde incelenir. Bazı sınıflandırmalarda bakteriler kendi içinde Arkebakteriler ve Ökbakteriler olarak ikiye ayrılır. Hücre yapısına göre canlılar prokaryot (çekirdeksiz, bakteriler) ve ökaryot (gerçek çekirdekli, diğer tüm âlemler) olarak iki grupta toplanır. Her âlemin beslenme şekli, hücre yapısı ve organizasyon düzeyi farklıdır.",
       "points": [
        "Monera: prokaryot, tek hücreli (bakteriler)",
        "Protista: ökaryot, genellikle tek hücreli (amip, öglena, paramesyum)",
@@ -366,20 +366,20 @@
        "Plantae: ökaryot, çok hücreli, fotosentez yapar (bitkiler)",
        "Animalia: ökaryot, çok hücreli, heterotrof beslenir (hayvanlar)"
       ],
-      "title": "Alemler ve Genel Özellikleri"
+      "title": "Âlemler ve Genel Özellikleri"
      },
      {
       "example": "",
-      "explanation": "Virüsler, hücresel yapıya sahip olmadıkları ve kendi başlarına metabolizma gerçekleştiremedikleri için beş alemin hiçbirine dahil edilmezler. Canlı bir konak hücreye girdiklerinde çoğalabilirler, bu yüzden bazı bilim insanlarınca canlı-cansız arası varlıklar olarak kabul edilir. Sınavda genellikle alemlerle karşılaştırmalı şekilde sorulur.",
+      "explanation": "Virüsler, hücresel yapıya sahip olmadıkları ve kendi başlarına metabolizma gerçekleştiremedikleri için beş âlemin hiçbirine dahil edilmezler. Canlı bir konak hücreye girdiklerinde çoğalabilirler, bu yüzden bazı bilim insanlarınca canlı-cansız arası varlıklar olarak kabul edilir. Sınavda genellikle âlemlerle karşılaştırmalı şekilde sorulur.",
       "points": [
        "Virüsler hücresel yapıda değildir",
-       "Alemlerin hiçbirine dahil edilmezler",
+       "Âlemlerin hiçbirine dahil edilmezler",
        "Konak hücre dışında çoğalamazlar"
       ],
       "title": "Virüslerin Sınıflandırmadaki Yeri"
      }
     ],
-    "studyTip": "Sınıflandırma basamaklarını ezberlemek için 'Alem Şube Sınıf Takım Familya Cins Tür' baş harflerinden kısa bir cümle uydur, ardından her alemin tek bir temsilci canlısını (örnek: bakteri, amip, mantar, çiçekli bitki, kedi) kafanda canlandırarak özelliklerini eşleştir.",
+    "studyTip": "Sınıflandırma basamaklarını ezberlemek için 'Âlem Şube Sınıf Takım Familya Cins Tür' baş harflerinden kısa bir cümle uydur, ardından her âlemin tek bir temsilci canlısını (örnek: bakteri, amip, mantar, çiçekli bitki, kedi) kafanda canlandırarak özelliklerini eşleştir.",
     "terms": [
      {
       "definition": "Ortak atadan gelen, benzer özelliklere sahip, çiftleştiğinde verimli döller oluşturabilen bireyler topluluğu.",
@@ -399,7 +399,7 @@
      },
      {
       "definition": "Sınıflandırmanın en geniş basamaklarından biri; en fazla sayıda canlıyı içerir.",
-      "term": "Alem (Regnum)"
+      "term": "Âlem (Regnum)"
      },
      {
       "definition": "Canlı türleri arasındaki evrimsel akrabalık ilişkilerinin incelenmesi.",
@@ -513,7 +513,7 @@
      },
      {
       "example": "Küf mantarı, hücre duvarı taşıması ve heterotrof beslenmesiyle bitkilerden ayrılır.",
-      "explanation": "Canlılar alem, şube, sınıf gibi taksonomik kategorilere ayrılır. Bakteri, arke, protista, mantar, bitki ve hayvanlar alemi temel özellikleriyle karşılaştırmalı olarak öğrenilmelidir.",
+      "explanation": "Canlılar âlem, şube, sınıf gibi taksonomik kategorilere ayrılır. Bakteri, arke, protista, mantar, bitki ve hayvanlar âlemi temel özellikleriyle karşılaştırmalı olarak öğrenilmelidir.",
       "points": [
        "Bakteriler prokaryot, çekirdeksizdir",
        "Mantarlar heterotrof beslenir, hücre duvarında kitin bulunur",
@@ -658,7 +658,7 @@
       "title": "Tuzlar"
      }
     ],
-    "studyTip": "Su, mineraller, asit-baz-tuz konularını birbirinden kopuk ezberlemek yerine, her birinin vücutta hangi işlevi gördüğünü bir tablo haline getirip görsel olarak çalış; böylece soru çözerken hangi bilgiyi nerede kullanacağını daha kolay hatırlarsın.",
+    "studyTip": "Su, mineraller, asit-baz-tuz konularını birbirinden kopuk ezberlemek yerine, her birinin vücutta hangi işlevi gördüğünü bir tablo hâline getirip görsel olarak çalış; böylece soru çözerken hangi bilgiyi nerede kullanacağını daha kolay hatırlarsın.",
     "terms": [
      {
       "definition": "Elektron dağılımı eşit olmayan, kısmi pozitif ve negatif uçları bulunan molekül",
@@ -730,7 +730,7 @@
      },
      {
       "a": "İzomeri; aynı atom sayısına sahip olsalar da atomların uzaydaki diziliş şekli farklıdır.",
-      "q": "Glikoz, fruktoz ve galaktozun molekül formülü aynı olduğu halde farklı özellik göstermesinin nedeni nedir?"
+      "q": "Glikoz, fruktoz ve galaktozun molekül formülü aynı olduğu hâlde farklı özellik göstermesinin nedeni nedir?"
      },
      {
       "a": "Selüloz",
@@ -802,7 +802,7 @@
       "title": "Dehidrasyon Sentezi ve Hidroliz"
      }
     ],
-    "studyTip": "Monosakkarit-disakkarit-polisakkarit örneklerini bir tablo haline getirip her birinin nerede depo veya yapı maddesi olarak kullanıldığını yazarak ezberle, böylece bitki-hayvan karşılaştırma sorularında karışıklık yaşamazsın.",
+    "studyTip": "Monosakkarit-disakkarit-polisakkarit örneklerini bir tablo hâline getirip her birinin nerede depo veya yapı maddesi olarak kullanıldığını yazarak ezberle, böylece bitki-hayvan karşılaştırma sorularında karışıklık yaşamazsın.",
     "terms": [
      {
       "definition": "Hidrolize uğramayan en basit karbonhidrat birimi",
@@ -850,12 +850,12 @@
     "formulas": [],
     "mistakes": [
      "Lipitlerin tamamen enerji amaçlı olduğunu düşünüp yapısal görevlerini (zar yapısı, hormon) unutmak.",
-     "Doymuş ve doymamış yağ asitlerinin fiziksel hallerini (katı-sıvı) karıştırmak.",
+     "Doymuş ve doymamış yağ asitlerinin fiziksel hâllerini (katı-sıvı) karıştırmak.",
      "Fosfolipit ile trigliseriti karıştırmak; fosfolipitte 2 yağ asidi ve 1 fosfat olduğunu unutmak.",
      "Steroitlerin de bir lipit türü olduğunu, gliserol ve yağ asidi içermediğini unutmak."
     ],
     "oneLiner": "Lipitler, suda çözünmeyen ama organik çözücülerde çözünen, yapı ve enerji görevi üstlenen organik bileşiklerdir.",
-    "overview": "Lipitler canlılarda hem enerji deposu hem de hücre zarının temel yapı taşı olarak görev yapan organik moleküllerdir. Karbon, hidrojen ve oksijen içerirler ama oksijen oranı karbonhidratlara göre daha azdır, bu yüzden daha fazla enerji verirler. YKS'de genellikle karbonhidratlarla karşılaştırmalı sorular, yağ asidi türleri, fosfolipit yapısı ve steroidler üzerinden sorulur. TYT'de temel özellikler, AYT'de ise yapı-fonksiyon ilişkisi ve metabolizmadaki rolü daha ayrıntılı sorgulanır. Konuyu iyi kavramak hem biyoloji hem de biyokimya temelli diğer konulara da yardımcı olur.",
+    "overview": "Lipitler canlılarda hem enerji deposu hem de hücre zarının temel yapı taşı olarak görev yapan organik moleküllerdir. Karbon, hidrojen ve oksijen içerirler ama oksijen oranı karbonhidratlara göre daha azdır, bu yüzden daha fazla enerji verirler. YKS'de genellikle karbonhidratlarla karşılaştırmalı sorular, yağ asidi türleri, fosfolipit yapısı ve steroitler üzerinden sorulur. TYT'de temel özellikler, AYT'de ise yapı-fonksiyon ilişkisi ve metabolizmadaki rolü daha ayrıntılı sorgulanır. Konuyu iyi kavramak hem biyoloji hem de biyokimya temelli diğer konulara da yardımcı olur.",
     "questions": [
      {
       "a": "3 mol su açığa çıkar çünkü 1 gliserol ile 3 yağ asidi arasında 3 ester bağı kurulur, her bağ kurulumunda 1 su çıkar.",
@@ -939,7 +939,7 @@
       "title": "Lipitlerin Görevleri"
      }
     ],
-    "studyTip": "Lipitleri çalışırken dört alt grubu (nötral yağ, fosfolipit, steroit, mum) bir tablo halinde karşılaştırarak yaz; her birinin yapı taşlarını ve görevini yan yana görmek karışıklığı önler.",
+    "studyTip": "Lipitleri çalışırken dört alt grubu (nötral yağ, fosfolipit, steroit, mum) bir tablo hâlinde karşılaştırarak yaz; her birinin yapı taşlarını ve görevini yan yana görmek karışıklığı önler.",
     "terms": [
      {
       "definition": "Karbon atomları arasında yalnızca tek bağ bulunan, oda sıcaklığında katı olan yağ asidi türü.",
@@ -991,7 +991,7 @@
      "Hangi mineralin hangi eksiklik hastalığına yol açtığını karıştırmak (demir-anemi, iyot-guatr, kalsiyum-osteoporoz)",
      "Fosforun sadece kemik yapısında olduğunu sanıp ATP ve nükleik asit bağlantısını atlamak"
     ],
-    "oneLiner": "Canlıların yapısında ve metabolik faaliyetlerinde görev alan, inorganik yapıdaki temel besin öğeleridir.",
+    "oneLiner": "Canlıların yapısında ve metabolik faaliyetlerinde görev alan, inorganik yapıdaki temel besin ögeleridir.",
     "overview": "Mineraller, canlıların dışarıdan besinlerle almak zorunda olduğu inorganik maddelerdir. Enzim yapısına katılma, hücre zarından madde geçişini sağlama, kemik ve diş yapısı oluşturma gibi birçok görevi vardır. YKS'de genellikle organik bileşiklerle (karbonhidrat, protein, yağ, vitamin) karşılaştırmalı sorularda veya eksikliğinde oluşan hastalıklarla ilgili sorularda karşımıza çıkar. TYT ve AYT Biyoloji'de 'inorganik bileşikler' başlığı altında su ve minerallerle birlikte işlenir. Mineral-vitamin ayrımı ve minerallerin yapıya katılıp katılmaması sık sorulan noktalardandır.",
     "questions": [
      {
@@ -1266,12 +1266,12 @@
     "formulas": [],
     "mistakes": [
      "Öglena'nın sadece bitkisel ya da sadece hayvansı protista olduğunu sanmak; aslında miksotrof olduğunu unutmak",
-     "Mantarsı protistaları gerçek mantar (Fungi) alemiyle karıştırmak",
+     "Mantarsı protistaları gerçek mantar (Fungi) âlemiyle karıştırmak",
      "Protozoaların hareket organellerine göre sınıflandırılmasını (kamçılı, kirpikli, yalancı ayaklı, sporlu) karıştırmak",
      "Algleri her zaman tek hücreli sanmak, çok hücreli deniz yosunlarının da alg olduğunu unutmak"
     ],
-    "oneLiner": "Protista, çoğunlukla tek hücreli ve genellikle ökaryot olan canlıları içeren; hayvansı, bitkisel ve mantarsı protistalar olarak sınıflandırılan canlılar alemidir.",
-    "overview": "Protista alemi, diğer dört alemin (bitki, hayvan, mantar, bakteri) özelliklerini net olarak taşımayan, genellikle tek hücreli ökaryot canlıları kapsar. Bazıları koloni oluşturabilir ya da çok hücreli olabilir ama doku farklılaşması görülmez. YKS'de genellikle canlıların sınıflandırılması konusunun bir alt başlığı olarak, örnek canlılar (amip, öglena, paramecium, algler) ve beslenme şekilleriyle karşımıza çıkar. Genellikle kısa, bilgi ölçen sorular şeklinde sorulur. Hayvansı, bitkisel ve mantarsı protistaların özelliklerinin karıştırılmaması önemlidir.",
+    "oneLiner": "Protista, çoğunlukla tek hücreli ve genellikle ökaryot olan canlıları içeren; hayvansı, bitkisel ve mantarsı protistalar olarak sınıflandırılan canlılar âlemidir.",
+    "overview": "Protista âlemi, diğer dört âlemin (bitki, hayvan, mantar, bakteri) özelliklerini net olarak taşımayan, genellikle tek hücreli ökaryot canlıları kapsar. Bazıları koloni oluşturabilir ya da çok hücreli olabilir ama doku farklılaşması görülmez. YKS'de genellikle canlıların sınıflandırılması konusunun bir alt başlığı olarak, örnek canlılar (amip, öglena, paramecium, algler) ve beslenme şekilleriyle karşımıza çıkar. Genellikle kısa, bilgi ölçen sorular şeklinde sorulur. Hayvansı, bitkisel ve mantarsı protistaların özelliklerinin karıştırılmaması önemlidir.",
     "questions": [
      {
       "a": "Yalancı ayak (psödopod) ile hareket eder ve besinleri çevreler.",
@@ -1303,12 +1303,12 @@
       "example": "",
       "explanation": "Protistalar genellikle tek hücreli ökaryot canlılardır, bazı türler koloni oluşturabilir. Nemli ve sulu ortamlarda yaşarlar; deniz, tatlı su, toprak gibi ortamlarda bulunabilirler. Hücre yapıları ökaryot olduğu için zarla çevrili çekirdek ve organeller taşırlar. Beslenme şekillerine göre üç grupta incelenirler: hayvansı (heterotrof), bitkisel (ototrof), mantarsı (saprofit) protistalar.",
       "points": [
-       "Çoğunlukla tek hücreli, bazen koloni halinde",
+       "Çoğunlukla tek hücreli, bazen koloni hâlinde",
        "Ökaryot hücre yapısına sahiptir",
        "Nemli/sulu ortamlarda yaşarlar",
        "Beslenme şekline göre üçe ayrılır"
       ],
-      "title": "Protista Alemi Genel Özellikleri"
+      "title": "Protista Âlemi Genel Özellikleri"
      },
      {
       "example": "Plazmodyum, anofel türü dişi sivrisinek aracılığıyla insana bulaşarak sıtma hastalığına neden olur.",
@@ -1338,7 +1338,7 @@
       "points": [
        "Saprofit (çürükçül) beslenirler",
        "Sporla üreyebilirler",
-       "Gerçek mantar değildirler, mantar alemine dahil edilmezler",
+       "Gerçek mantar değildirler, mantar âlemine dahil edilmezler",
        "Örnek: cıvık mantarlar"
       ],
       "title": "Mantarsı Protistalar"
@@ -1357,7 +1357,7 @@
     "studyTip": "Protozoaları hareket organeline göre dört gruba ayırıp (kamçılı, kirpikli, yalancı ayaklı, sporlu) her biri için bir örnek canlı ve kısa özellik yazarak küçük bir tablo çıkar; sınavda bu ayrım en çok karıştırılan nokta olduğu için görsel bir tablo kalıcı öğrenmeyi kolaylaştırır.",
     "terms": [
      {
-      "definition": "Genellikle tek hücreli ökaryot canlıları içeren canlılar alemi.",
+      "definition": "Genellikle tek hücreli ökaryot canlıları içeren canlılar âlemi.",
       "term": "Protista"
      },
      {
@@ -1437,7 +1437,7 @@
       "q": "Kanın pH değeri normalden düşerse bu duruma ne ad verilir ve hangi sistemler devreye girer?"
      },
      {
-      "a": "Kuvvetli asit suda tamamen iyonlaşırken zayıf asit kısmen iyonlaşır, bu nedenle aynı derişimde kuvvetli asidin pH'ı daha düşüktür.",
+      "a": "Kuvvetli asit suda tamamen iyonlaşırken zayıf asit kısmen iyonlaşır, bu nedenle aynı derişimde kuvvetli asidin pH'si daha düşüktür.",
       "q": "Zayıf asit ile kuvvetli asit arasındaki temel fark nedir?"
      },
      {
@@ -1446,7 +1446,7 @@
      },
      {
       "a": "Her enzimin optimum çalıştığı bir pH aralığı vardır, bu aralığın dışında enzim aktivitesi azalır veya durur, örneğin pepsin asidik ortamda, tripsin bazik ortamda çalışır.",
-      "q": "Enzimlerin çalışmasında pH'ın önemi nedir, örnek veriniz."
+      "q": "Enzimlerin çalışmasında pH'nin önemi nedir, örnek veriniz."
      }
     ],
     "sections": [
@@ -1491,10 +1491,10 @@
       "title": "pH Kavramı ve Ölçeği"
      },
      {
-      "example": "Pepsin enziminin optimum pH'ı asidiktir (mide ortamı), tripsin ise bazik ortamda çalışır (ince bağırsak).",
-      "explanation": "Tampon sistemler, ortama az miktarda asit veya baz eklendiğinde pH'ın büyük ölçüde değişmesini engelleyen sistemlerdir. İnsan kanında pH yaklaşık 7,35-7,45 arasında sabit tutulur, bu dengenin bozulması asidoz veya alkaloz durumlarına yol açar. Böbrekler ve solunum sistemi bu dengenin korunmasında aktif rol oynar.",
+      "example": "Pepsin enziminin optimum pH'si asidiktir (mide ortamı), tripsin ise bazik ortamda çalışır (ince bağırsak).",
+      "explanation": "Tampon sistemler, ortama az miktarda asit veya baz eklendiğinde pH'nin büyük ölçüde değişmesini engelleyen sistemlerdir. İnsan kanında pH yaklaşık 7,35-7,45 arasında sabit tutulur, bu dengenin bozulması asidoz veya alkaloz durumlarına yol açar. Böbrekler ve solunum sistemi bu dengenin korunmasında aktif rol oynar.",
       "points": [
-       "Kan pH'ının normalden düşmesi asidoz, yükselmesi alkaloz olarak adlandırılır",
+       "Kan pH'sinin normalden düşmesi asidoz, yükselmesi alkaloz olarak adlandırılır",
        "Karbonik asit-bikarbonat sistemi kanın önemli tampon sistemlerindendir",
        "Enzimler belirli bir pH aralığında çalışır, pH değişimi enzim aktivitesini etkiler"
       ],
@@ -1528,15 +1528,15 @@
       "term": "Zayıf asit/baz"
      },
      {
-      "definition": "Kan pH'ının normal değerin altına düşmesi durumu",
+      "definition": "Kan pH'sinin normal değerin altına düşmesi durumu",
       "term": "Asidoz"
      },
      {
-      "definition": "Kan pH'ının normal değerin üstüne çıkması durumu",
+      "definition": "Kan pH'sinin normal değerin üstüne çıkması durumu",
       "term": "Alkaloz"
      },
      {
-      "definition": "Ortama eklenen az miktarda asit veya bazın pH'ı büyük ölçüde değiştirmesini önleyen sistem",
+      "definition": "Ortama eklenen az miktarda asit veya bazın pH'si büyük ölçüde değiştirmesini önleyen sistem",
       "term": "Tampon sistem"
      }
     ],
@@ -1554,7 +1554,7 @@
      {
       "formula": "P = h x d x g",
       "name": "Sıvı Basıncı",
-      "note": "P: sıvı basıncı (Pascal), h: sıvının derinliği (metre), d: sıvının yoğunluğu (kg/m3), g: yerçekimi ivmesi (yaklaşık 10 m/s2)"
+      "note": "P: sıvı basıncı (Pascal), h: sıvının derinliği (metre), d: sıvının yoğunluğu (kg/m3), g: yer çekimi ivmesi (yaklaşık 10 m/s2)"
      },
      {
       "formula": "P gaz = P açık hava + h",
@@ -1604,7 +1604,7 @@
     "sections": [
      {
       "example": "Yoğunluğu 1000 kg/m3 olan su, 2 metre derinlikte bir noktaya P = h·d·g = 2·1000·10 = 20000 Pa basınç uygular.",
-      "explanation": "Bir sıvının bulunduğu kabın tabanına ve yan yüzeylerine uyguladığı basınca sıvı basıncı denir. Sıvı basıncı; sıvının yoğunluğuna, sıvının derinliğine (yüksekliğine) ve yerçekimi ivmesine bağlıdır. Kabın şekline, sıvının kesit alanına veya sıvının toplam miktarına (hacmine) bağlı değildir. Aynı sıvı içinde aynı derinlikteki her noktanın basıncı birbirine eşittir.",
+      "explanation": "Bir sıvının bulunduğu kabın tabanına ve yan yüzeylerine uyguladığı basınca sıvı basıncı denir. Sıvı basıncı; sıvının yoğunluğuna, sıvının derinliğine (yüksekliğine) ve yer çekimi ivmesine bağlıdır. Kabın şekline, sıvının kesit alanına veya sıvının toplam miktarına (hacmine) bağlı değildir. Aynı sıvı içinde aynı derinlikteki her noktanın basıncı birbirine eşittir.",
       "points": [
        "Sıvı basıncı kabın şekline bağlı değildir, sadece derinliğe bağlıdır",
        "Aynı derinlikteki noktaların basıncı eşittir",
@@ -1707,7 +1707,7 @@
      {
       "formula": "P = h · d · g",
       "name": "Sıvı Basıncı",
-      "note": "P: sıvı basıncı (Pa), h: derinlik (m), d: sıvının yoğunluğu (kg/m3), g: yerçekimi ivmesi (m/s2)"
+      "note": "P: sıvı basıncı (Pa), h: derinlik (m), d: sıvının yoğunluğu (kg/m3), g: yer çekimi ivmesi (m/s2)"
      },
      {
       "formula": "P(toplam) = P(açık hava) + h · d · g",
@@ -1742,7 +1742,7 @@
      },
      {
       "a": "Ortak yüzeyden itibaren her iki kolun yükseklik ile yoğunluk çarpımları (h.d) birbirine eşitlenir.",
-      "q": "Bir U boruda su ve civa dengede ise hangi büyüklükler eşitlenerek denklem kurulur?"
+      "q": "Bir U boruda su ve cıva dengede ise hangi büyüklükler eşitlenerek denklem kurulur?"
      },
      {
       "a": "P(toplam)=P(açık hava)+h.d.g=100000+2x1000x10=120000 Pa bulunur.",
@@ -1762,9 +1762,9 @@
      },
      {
       "example": "Yoğunluğu 1000 kg/m3 olan suda 2 metre derinlikte basınç, 1000x2x10=20000 Pa olur (g=10 m/s2 alınırsa).",
-      "explanation": "Sıvı basıncı, sıvının derinliğine, yoğunluğuna ve yerçekimi ivmesine bağlıdır; kabın şekline veya sıvının kütlesine bağlı değildir. Aynı sıvıda aynı derinlikteki her noktanın basıncı eşittir. Bu prensip birleşik kaplar ve U borularda denge koşulunu belirler.",
+      "explanation": "Sıvı basıncı, sıvının derinliğine, yoğunluğuna ve yer çekimi ivmesine bağlıdır; kabın şekline veya sıvının kütlesine bağlı değildir. Aynı sıvıda aynı derinlikteki her noktanın basıncı eşittir. Bu prensip birleşik kaplar ve U borularda denge koşulunu belirler.",
       "points": [
-       "Sıvı basıncı yalnızca derinlik, yoğunluk ve yerçekimine bağlıdır.",
+       "Sıvı basıncı yalnızca derinlik, yoğunluk ve yer çekimine bağlıdır.",
        "Kabın şekli ve sıvı miktarı basıncı etkilemez.",
        "Birleşik kaplarda aynı sıvı için sıvı seviyeleri eşit olur."
       ],
@@ -1840,7 +1840,7 @@
      {
       "formula": "P = h · d · g",
       "name": "Sıvı basıncı formülü (manometre ve barometre hesaplarında kullanılır)",
-      "note": "P: basınç, h: sıvı yüksekliği (metre), d: sıvının yoğunluğu (kg/m3), g: yerçekimi ivmesi (m/s2)"
+      "note": "P: basınç, h: sıvı yüksekliği (metre), d: sıvının yoğunluğu (kg/m3), g: yer çekimi ivmesi (m/s2)"
      },
      {
       "formula": "P(gaz) = P(açık hava) + h",
@@ -2003,8 +2003,8 @@
      },
      {
       "formula": "EP = m · g · h",
-      "name": "Yerçekimi Potansiyel Enerjisi",
-      "note": "EP: potansiyel enerji (Joule), m: kütle (kg), g: yerçekimi ivmesi (m/s^2), h: yükseklik (m)"
+      "name": "Yer çekimi Potansiyel Enerjisi",
+      "note": "EP: potansiyel enerji (Joule), m: kütle (kg), g: yer çekimi ivmesi (m/s^2), h: yükseklik (m)"
      },
      {
       "formula": "W_net = EK_son - EK_ilk",
@@ -2078,13 +2078,13 @@
       "points": [
        "Kinetik enerji her zaman pozitiftir veya sıfırdır, negatif olamaz",
        "Hız iki katına çıkarsa kinetik enerji dört katına çıkar çünkü hızın karesiyle orantılıdır",
-       "Net iş, kinetik enerji değişimine eşittir: W_net = delta EK"
+       "Net iş, kinetik enerji değişimine eşittir: W_net = ΔEK"
       ],
       "title": "Kinetik Enerji"
      },
      {
       "example": "2 kg'lık bir cisim yerden 3 metre yükseklikte ise potansiyel enerjisi 2 x 10 x 3 = 60 Joule'dür (g=10 m/s^2 alınırsa).",
-      "explanation": "Bir cismin konumundan dolayı sahip olduğu enerjiye potansiyel enerji denir. Yerden yüksekte bulunan cisimler yerçekimi potansiyel enerjisine, sıkıştırılmış veya gerilmiş yaylar ise yay potansiyel enerjisine sahiptir. Yerçekimi potansiyel enerjisi referans seviyesine bağlıdır, bu yüzden hangi seviyenin sıfır kabul edildiği önemlidir.",
+      "explanation": "Bir cismin konumundan dolayı sahip olduğu enerjiye potansiyel enerji denir. Yerden yüksekte bulunan cisimler yer çekimi potansiyel enerjisine, sıkıştırılmış veya gerilmiş yaylar ise yay potansiyel enerjisine sahiptir. Yer çekimi potansiyel enerjisi referans seviyesine bağlıdır, bu yüzden hangi seviyenin sıfır kabul edildiği önemlidir.",
       "points": [
        "Yükseklik arttıkça potansiyel enerji doğru orantılı olarak artar",
        "Yay potansiyel enerjisi, yayın sıkışma veya gerilme miktarının karesiyle orantılıdır",
@@ -2150,9 +2150,9 @@
    "summary": {
     "formulas": [
      {
-      "formula": "Q = m · c · deltaT",
+      "formula": "Q = m · c · ΔT",
       "name": "Isı Miktarı",
-      "note": "Q: ısı (joule veya kalori), m: kütle (gram veya kg), c: öz ısı (cal/g·°C veya J/kg·°C), deltaT: sıcaklık değişimi (°C veya K)"
+      "note": "Q: ısı (joule veya kalori), m: kütle (gram veya kg), c: öz ısı (cal/g·°C veya J/kg·°C), ΔT: sıcaklık değişimi (°C veya K)"
      },
      {
       "formula": "C = m · c",
@@ -2177,14 +2177,14 @@
      "Isı alışverişi sorularında dış ortama kaçan ısıyı hesaba katmayı unutmak (eğer soruda belirtilmişse)"
     ],
     "oneLiner": "Isı, sıcaklık farkından dolayı aktarılan enerjidir; sıcaklık ise maddenin tanecik hareketliliğinin bir ölçüsüdür.",
-    "overview": "Isı ve sıcaklık konusu TYT ve AYT fizikte hem tek başına hem de hal değişimi, genleşme ve termodinamik konularının temelini oluşturur. Bu konuda ısı, sıcaklık, iç enerji gibi kavramların birbirinden farkını iyi anlamak gerekir. Sınavlarda genellikle öz ısı, ısı alışverişi denklemleri ve termometre ölçekleri arasında dönüşüm soruları çıkar. Grafik yorumlama soruları da sık görülür. Kavramsal karışıklıklar (ısı ile sıcaklığı karıştırmak gibi) sınavda tuzak olarak kullanılır.",
+    "overview": "Isı ve sıcaklık konusu TYT ve AYT fizikte hem tek başına hem de hâl değişimi, genleşme ve termodinamik konularının temelini oluşturur. Bu konuda ısı, sıcaklık, iç enerji gibi kavramların birbirinden farkını iyi anlamak gerekir. Sınavlarda genellikle öz ısı, ısı alışverişi denklemleri ve termometre ölçekleri arasında dönüşüm soruları çıkar. Grafik yorumlama soruları da sık görülür. Kavramsal karışıklıklar (ısı ile sıcaklığı karıştırmak gibi) sınavda tuzak olarak kullanılır.",
     "questions": [
      {
       "a": "Isı, sıcaklık farkından dolayı aktarılan bir enerjidir ve madde miktarına bağlıdır; sıcaklık ise taneciklerin ortalama kinetik enerjisinin ölçüsüdür ve madde miktarından bağımsızdır.",
       "q": "Isı ile sıcaklık arasındaki temel fark nedir?"
      },
      {
-      "a": "Demir daha çok ısınır çünkü demirin öz ısısı sudan küçüktür; aynı ısı verildiğinde öz ısısı küçük olan madde daha fazla sıcaklık değişimi yaşar (Q = m·c·deltaT formülünden deltaT, c ile ters orantılıdır).",
+      "a": "Demir daha çok ısınır çünkü demirin öz ısısı sudan küçüktür; aynı ısı verildiğinde öz ısısı küçük olan madde daha fazla sıcaklık değişimi yaşar (Q = m·c·ΔT formülünden ΔT, c ile ters orantılıdır).",
       "q": "50 gram su ile 50 gram demir aynı ısıyı aldığında hangisi daha çok ısınır? Neden?"
      },
      {
@@ -2266,7 +2266,7 @@
       "title": "Isının Yayılma Yolları"
      }
     ],
-    "studyTip": "Isı ve sıcaklık konusunda formülleri ezberlemeden önce kavramları günlük hayattan örneklerle (çay, buz, termos gibi) ilişkilendir; sonra Q=m·c·deltaT formülüyle bol örnek çöz, özellikle iki cisim arasındaki ısı denge sorularına odaklan.",
+    "studyTip": "Isı ve sıcaklık konusunda formülleri ezberlemeden önce kavramları günlük hayattan örneklerle (çay, buz, termos gibi) ilişkilendir; sonra Q=m·c·ΔT formülüyle bol örnek çöz, özellikle iki cisim arasındaki ısı denge sorularına odaklan.",
     "terms": [
      {
       "definition": "Taneciklerin ortalama kinetik enerjisinin ölçüsü, skaler büyüklük",
@@ -2319,7 +2319,7 @@
      {
       "formula": "F_k = d_sıvı · V_batan · g",
       "name": "Kaldırma Kuvveti",
-      "note": "F_k: kaldırma kuvveti (N), d_sıvı: sıvının yoğunluğu (kg/m3 veya g/cm3), V_batan: cismin sıvıya batan kısmının hacmi (m3 veya cm3), g: yerçekimi ivmesi (yaklaşık 10 m/s2)"
+      "note": "F_k: kaldırma kuvveti (N), d_sıvı: sıvının yoğunluğu (kg/m3 veya g/cm3), V_batan: cismin sıvıya batan kısmının hacmi (m3 veya cm3), g: yer çekimi ivmesi (yaklaşık 10 m/s2)"
      },
      {
       "formula": "G_görünür = G_gerçek - F_k",
@@ -2358,8 +2358,8 @@
       "q": "Öz kütlesi suyunkine eşit olan bir cisim suya bırakılırsa ne olur?"
      },
      {
-      "a": "Civada daha büyüktür çünkü civanın yoğunluğu sudan çok daha fazladır ve kaldırma kuvveti sıvı yoğunluğuyla doğru orantılıdır.",
-      "q": "Aynı cisim hem saf suya hem de civaya daldırılıyor. Hangisinde kaldırma kuvveti daha büyüktür?"
+      "a": "Cıvada daha büyüktür çünkü cıvanın yoğunluğu sudan çok daha fazladır ve kaldırma kuvveti sıvı yoğunluğuyla doğru orantılıdır.",
+      "q": "Aynı cisim hem saf suya hem de cıvaya daldırılıyor. Hangisinde kaldırma kuvveti daha büyüktür?"
      },
      {
       "a": "Balona etki eden havanın kaldırma kuvveti, balonun ve içindeki gazın toplam ağırlığından büyüktür.",
@@ -2468,7 +2468,7 @@
      {
       "formula": "G = m · g",
       "name": "Ağırlık Formülü",
-      "note": "G: ağırlık (Newton, N), m: kütle (kilogram, kg), g: yerçekimi ivmesi (yaklaşık 10 m/s2 kabul edilir)"
+      "note": "G: ağırlık (Newton, N), m: kütle (kilogram, kg), g: yer çekimi ivmesi (yaklaşık 10 m/s2 kabul edilir)"
      }
     ],
     "mistakes": [
@@ -2518,7 +2518,7 @@
      },
      {
       "example": "10 N ağırlığındaki bir cisim 2 metrekarelik yüzeye konulursa basınç 5 pascal olur, 0,5 metrekarelik yüzeye konulursa basınç 20 pascal olur.",
-      "explanation": "Bir cismin yere uyguladığı basınç, cismin ağırlığının (G) temas yüzey alanına (A) bölünmesiyle bulunur. Ağırlık, cismin kütlesi ile yerçekimi ivmesinin çarpımıdır. Kütle sabitse ve yüzey alanı değişiyorsa basınç ters orantılı değişir.",
+      "explanation": "Bir cismin yere uyguladığı basınç, cismin ağırlığının (G) temas yüzey alanına (A) bölünmesiyle bulunur. Ağırlık, cismin kütlesi ile yer çekimi ivmesinin çarpımıdır. Kütle sabitse ve yüzey alanı değişiyorsa basınç ters orantılı değişir.",
       "points": [
        "Ağırlık G = m·g formülüyle bulunur",
        "Kütle değişmeden yüzey küçülürse basınç artar",
@@ -2568,7 +2568,7 @@
       "term": "Pascal (Pa)"
      },
      {
-      "definition": "Bir cisme yerçekiminin uyguladığı kuvvettir, kütle ile yerçekimi ivmesinin çarpımına eşittir.",
+      "definition": "Bir cisme yer çekiminin uyguladığı kuvvettir, kütle ile yer çekimi ivmesinin çarpımına eşittir.",
       "term": "Ağırlık"
      },
      {
@@ -2616,28 +2616,28 @@
      }
     ],
     "mistakes": [
-     "Kütle ile ağırlığı karıştırmak; ağırlığın yerçekimine bağlı bir kuvvet olduğunu unutmak.",
+     "Kütle ile ağırlığı karıştırmak; ağırlığın yer çekimine bağlı bir kuvvet olduğunu unutmak.",
      "Özkütlenin madde miktarına bağlı olduğunu düşünmek; oysa özkütle ayırt edici bir özelliktir, miktardan bağımsızdır.",
-     "Hal değişimi sırasında sıcaklığın da değiştiğini sanmak; oysa hal değişimi süresince sıcaklık sabit kalır.",
-     "Esneklik sınırının aşılabileceğini ve her zaman eski hale dönüleceğini varsaymak."
+     "Hâl değişimi sırasında sıcaklığın da değiştiğini sanmak; oysa hâl değişimi süresince sıcaklık sabit kalır.",
+     "Esneklik sınırının aşılabileceğini ve her zaman eski hâle dönüleceğini varsaymak."
     ],
-    "oneLiner": "Maddenin kütle, hacim, özkütle, esneklik ve hal özelliklerini inceleyen; YKS'de sık soru gelen temel fizik konusu.",
-    "overview": "Madde ve Özellikleri konusu, maddeyi tanımlayan kütle, hacim, özkütle, esneklik (dayanıklılık) ve hâl değişimleri gibi temel kavramları kapsar. Bu konu hem TYT hem AYT'de doğrudan sorularla karşımıza çıkar, ayrıca basınç, kaldırma kuvveti gibi ileri konuların da temelini oluşturur. Özellikle özkütle ve karışım hesaplamaları sayısal sorularda, madde halleri ve esneklik ise kavramsal sorularda sıkça karşımıza çıkar. Bu hafta özkütle-dayanıklılık ve maddenin halleri konularını birlikte pekiştirmek, birbirini tamamlayan bu iki alt başlığı bütünlüklü kavramana yardımcı olur.",
+    "oneLiner": "Maddenin kütle, hacim, özkütle, esneklik ve hâl özelliklerini inceleyen; YKS'de sık soru gelen temel fizik konusu.",
+    "overview": "Madde ve Özellikleri konusu, maddeyi tanımlayan kütle, hacim, özkütle, esneklik (dayanıklılık) ve hâl değişimleri gibi temel kavramları kapsar. Bu konu hem TYT hem AYT'de doğrudan sorularla karşımıza çıkar, ayrıca basınç, kaldırma kuvveti gibi ileri konuların da temelini oluşturur. Özellikle özkütle ve karışım hesaplamaları sayısal sorularda, madde hâlleri ve esneklik ise kavramsal sorularda sıkça karşımıza çıkar. Bu hafta özkütle-dayanıklılık ve maddenin hâlleri konularını birlikte pekiştirmek, birbirini tamamlayan bu iki alt başlığı bütünlüklü kavramana yardımcı olur.",
     "questions": [
      {
       "a": "d = m/V = 250/50 = 5 g/cm3",
       "q": "Kütlesi 250 gram, hacmi 50 cm3 olan bir cismin özkütlesi kaç g/cm3'tür?"
      },
      {
-      "a": "Kütlesi değişmez çünkü madde miktarı sabittir; ağırlığı azalır çünkü Ay'ın yerçekimi ivmesi Dünya'dan küçüktür.",
+      "a": "Kütlesi değişmez çünkü madde miktarı sabittir; ağırlığı azalır çünkü Ay'ın yer çekimi ivmesi Dünya'dan küçüktür.",
       "q": "Bir cisim Dünya'dan Ay'a götürülürse kütlesi ve ağırlığı nasıl değişir?"
      },
      {
-      "a": "Verilen ısı, sıcaklığı artırmak yerine tanecikler arası bağları koparmak için kullanılır, bu yüzden hal değişimi tamamlanana kadar sıcaklık sabittir.",
-      "q": "Katı halden sıvı hale geçerken sıcaklık neden sabit kalır?"
+      "a": "Verilen ısı, sıcaklığı artırmak yerine tanecikler arası bağları koparmak için kullanılır, bu yüzden hâl değişimi tamamlanana kadar sıcaklık sabittir.",
+      "q": "Katı hâlden sıvı hâle geçerken sıcaklık neden sabit kalır?"
      },
      {
-      "a": "Esnek cisim kuvvet kalktığında eski şekline döner; kırılgan cisim ise şekil değiştirmeden kırılır, eski haline dönme yeteneği yoktur.",
+      "a": "Esnek cisim kuvvet kalktığında eski şekline döner; kırılgan cisim ise şekil değiştirmeden kırılır, eski hâline dönme yeteneği yoktur.",
       "q": "Esnek bir cisim ile kırılgan bir cisim arasındaki temel fark nedir?"
      },
      {
@@ -2652,10 +2652,10 @@
     "sections": [
      {
       "example": "Ay'da bir cismin kütlesi Dünya'dakiyle aynıdır ama ağırlığı yaklaşık 6 kat azalır.",
-      "explanation": "Kütle, bir maddenin içerdiği madde miktarıdır ve yerçekiminden etkilenmez, her yerde sabittir. Hacim ise maddenin uzayda kapladığı yerdir ve şekle, sıcaklığa bağlı olarak değişebilir. Kütle eylemsizlik özelliği gösterirken, ağırlık yerçekimine bağlı bir kuvvettir ve bu ikisi sık karıştırılır.",
+      "explanation": "Kütle, bir maddenin içerdiği madde miktarıdır ve yer çekiminden etkilenmez, her yerde sabittir. Hacim ise maddenin uzayda kapladığı yerdir ve şekle, sıcaklığa bağlı olarak değişebilir. Kütle eylemsizlik özelliği gösterirken, ağırlık yer çekimine bağlı bir kuvvettir ve bu ikisi sık karıştırılır.",
       "points": [
        "Kütle skaler bir büyüklüktür, birimi kilogram (kg) veya gram (g)'dır.",
-       "Ağırlık bir kuvvettir, birimi Newton (N)'dur ve yerçekimine bağlıdır.",
+       "Ağırlık bir kuvvettir, birimi Newton (N)'dur ve yer çekimine bağlıdır.",
        "Hacim birimi metreküp (m3) veya santimetreküp (cm3) ya da litre (L) olabilir."
       ],
       "title": "Kütle ve Hacim"
@@ -2672,9 +2672,9 @@
      },
      {
       "example": "Bir yayı gerip bıraktığınızda eski uzunluğuna dönmesi elastik davranıştır; ama çok fazla gerilirse kalıcı olarak uzayabilir.",
-      "explanation": "Esneklik, bir cismin üzerine uygulanan kuvvet kalktığında eski haline dönebilme yeteneğidir. Bu özellik maddenin cinsine, sıcaklığa ve uygulanan kuvvetin büyüklüğüne bağlıdır. Kırılganlık ise maddenin dış kuvvet etkisiyle şekil değiştirmeden kırılma eğilimidir; esnek olmayan maddeler genelde kırılgandır.",
+      "explanation": "Esneklik, bir cismin üzerine uygulanan kuvvet kalktığında eski hâline dönebilme yeteneğidir. Bu özellik maddenin cinsine, sıcaklığa ve uygulanan kuvvetin büyüklüğüne bağlıdır. Kırılganlık ise maddenin dış kuvvet etkisiyle şekil değiştirmeden kırılma eğilimidir; esnek olmayan maddeler genelde kırılgandır.",
       "points": [
-       "Elastik sınır aşılırsa madde eski haline dönemez, kalıcı şekil değişikliği (plastik deformasyon) oluşur.",
+       "Elastik sınır aşılırsa madde eski hâline dönemez, kalıcı şekil değişikliği (plastik deformasyon) oluşur.",
        "Yay, lastik gibi maddeler esnek; cam, tebeşir gibi maddeler kırılgandır.",
        "Sıcaklık arttıkça genelde esneklik artar, kırılganlık azalır."
       ],
@@ -2682,13 +2682,13 @@
      },
      {
       "example": "Buz (katı) ısıtıldığında 0°C'de erimeye başlar, tüm buz eriyene kadar sıcaklık 0°C'de sabit kalır.",
-      "explanation": "Madde katı, sıvı ve gaz olmak üzere üç temel halde bulunur; plazma dördüncü hal olarak kabul edilir. Katıda tanecikler arası çekim kuvveti güçlü, tanecikler düzenli ve sabit yerlerdedir; şekil ve hacim bellidir. Sıvıda tanecikler birbirine yakın ama hareketli olup akışkanlık gösterir, hacim belli şekil değişkendir. Gazda tanecikler arası boşluk fazla, çekim kuvveti zayıftır; ne şekli ne hacmi bellidir, sıkıştırılabilir.",
+      "explanation": "Madde katı, sıvı ve gaz olmak üzere üç temel hâlde bulunur; plazma dördüncü hâl olarak kabul edilir. Katıda tanecikler arası çekim kuvveti güçlü, tanecikler düzenli ve sabit yerlerdedir; şekil ve hacim bellidir. Sıvıda tanecikler birbirine yakın ama hareketli olup akışkanlık gösterir, hacim belli şekil değişkendir. Gazda tanecikler arası boşluk fazla, çekim kuvveti zayıftır; ne şekli ne hacmi bellidir, sıkıştırılabilir.",
       "points": [
-       "Hal değişimleri sırasında sıcaklık sabit kalır, verilen/alınan ısı gizli ısı olarak taneciklerin bağlarını koparmak için kullanılır.",
-       "Erime, kaynama, donma, yoğuşma, süblimleşme ve kırağılaşma temel hal değişim türleridir.",
-       "Plazma, çok yüksek sıcaklıkta gazın iyonlaşmış halidir; yıldızlar plazma halindedir."
+       "Hâl değişimleri sırasında sıcaklık sabit kalır, verilen/alınan ısı gizli ısı olarak taneciklerin bağlarını koparmak için kullanılır.",
+       "Erime, kaynama, donma, yoğuşma, süblimleşme ve kırağılaşma temel hâl değişim türleridir.",
+       "Plazma, çok yüksek sıcaklıkta gazın iyonlaşmış hâlidir; yıldızlar plazma halindedir."
       ],
-      "title": "Maddenin Halleri"
+      "title": "Maddenin Hâlleri"
      },
      {
       "example": "",
@@ -2701,7 +2701,7 @@
       "title": "Ayırt Edici ve Ortak Özellikler"
      }
     ],
-    "studyTip": "Özkütle formülünü ezberlemek yerine birim analizini kullanarak öğren: g/cm3 ifadesi zaten m/V demektir, bu yüzden formülü unutsan bile birimden yeniden türetebilirsin. Ayrıca hal değişim grafiklerini kendi elinle çiz, sıcaklık-zaman grafiğinde düz kısımların hal değişimini gösterdiğini görselleştir.",
+    "studyTip": "Özkütle formülünü ezberlemek yerine birim analizini kullanarak öğren: g/cm3 ifadesi zaten m/V demektir, bu yüzden formülü unutsan bile birimden yeniden türetebilirsin. Ayrıca hâl değişim grafiklerini kendi elinle çiz, sıcaklık-zaman grafiğinde düz kısımların hâl değişimini gösterdiğini görselleştir.",
     "terms": [],
     "title": "Madde ve Özellikleri"
    }
@@ -2717,7 +2717,7 @@
      {
       "formula": "P = h x d x g",
       "name": "Sıvı Basıncı",
-      "note": "P: basınç (Pascal), h: sıvı yüksekliği/derinlik (metre), d: sıvının özkütlesi/yoğunluğu (kg/metreküp), g: yerçekimi ivmesi (metre/saniyekare, genelde 10 alınır)"
+      "note": "P: basınç (Pascal), h: sıvı yüksekliği/derinlik (metre), d: sıvının özkütlesi/yoğunluğu (kg/metreküp), g: yer çekimi ivmesi (metre/saniyekare, genelde 10 alınır)"
      },
      {
       "formula": "P toplam = P atmosfer + h x d x g",
@@ -2751,7 +2751,7 @@
       "q": "Bir U borusunun iki koluna karışmayan iki farklı sıvı konulduğunda, hangi sıvı sütunu daha yüksek olur?"
      },
      {
-      "a": "Eğim, sıvının yoğunluğu ile yerçekimi ivmesinin çarpımını (d x g) ifade eder.",
+      "a": "Eğim, sıvının yoğunluğu ile yer çekimi ivmesinin çarpımını (d x g) ifade eder.",
       "q": "Derinlik-basınç grafiğinde doğrunun eğimi neyi ifade eder?"
      },
      {
@@ -2762,9 +2762,9 @@
     "sections": [
      {
       "example": "Aynı sıvıyla dolu ama farklı şekillerdeki (silindir, koni, düzensiz) kapların tabanında, sıvı yüksekliği eşitse taban basıncı da eşittir.",
-      "explanation": "Durgun bir sıvı içindeki bir noktaya etkiyen basınç, o noktanın sıvı yüzeyinden derinliğine, sıvının yoğunluğuna ve yerçekimi ivmesine bağlıdır. Kabın şekli, sıvının miktarı veya kesit alanı basıncı etkilemez. Bu yüzden aynı derinlikte, aynı sıvı içinde, kabın şekli ne olursa olsun basınç aynıdır.",
+      "explanation": "Durgun bir sıvı içindeki bir noktaya etkiyen basınç, o noktanın sıvı yüzeyinden derinliğine, sıvının yoğunluğuna ve yer çekimi ivmesine bağlıdır. Kabın şekli, sıvının miktarı veya kesit alanı basıncı etkilemez. Bu yüzden aynı derinlikte, aynı sıvı içinde, kabın şekli ne olursa olsun basınç aynıdır.",
       "points": [
-       "Basınç sadece derinlik, yoğunluk ve yerçekimine bağlıdır",
+       "Basınç sadece derinlik, yoğunluk ve yer çekimine bağlıdır",
        "Kabın şekli ve sıvı miktarı basıncı etkilemez",
        "Basınç bir skaler büyüklüktür, yönü yoktur ama her yöne eşit etki eder"
       ],
@@ -2772,7 +2772,7 @@
      },
      {
       "example": "Yoğunluğu 1000 kg/metreküp olan suda, yüzeyden 2 metre derinlikte basınç: P = h.d.g = 2 x 1000 x 10 = 20000 Pascal (sıvının kendi ağırlığından doğan basınç).",
-      "explanation": "Sıvı basıncı, sıvının yüksekliği ile yoğunluğunun ve yerçekimi ivmesinin çarpımına eşittir. Bu formül sıvı içindeki herhangi bir noktanın basıncını bulmak için kullanılır. Noktanın kaptaki konumu değil, sıvı yüzeyinden dikey uzaklığı önemlidir.",
+      "explanation": "Sıvı basıncı, sıvının yüksekliği ile yoğunluğunun ve yer çekimi ivmesinin çarpımına eşittir. Bu formül sıvı içindeki herhangi bir noktanın basıncını bulmak için kullanılır. Noktanın kaptaki konumu değil, sıvı yüzeyinden dikey uzaklığı önemlidir.",
       "points": [
        "Basınç yükseklikle doğru orantılıdır",
        "Basınç yoğunlukla doğru orantılıdır",
@@ -2805,7 +2805,7 @@
       "explanation": "Sınavlarda sıklıkla derinlik-basınç grafiği verilir ve öğrencinin doğru orantıyı yorumlaması istenir. Ayrıca farklı yoğunluklu sıvıların aynı derinlikte karşılaştırılması veya aynı sıvıda farklı derinliklerin karşılaştırılması istenir. Bu tür sorularda formülü ezbere bilmek yetmez, orantısal düşünme becerisi gerekir.",
       "points": [
        "Derinlik-basınç grafiği doğrusal ve orijinden geçer",
-       "Eğim, sıvının yoğunluğu ile yerçekiminin çarpımına eşittir",
+       "Eğim, sıvının yoğunluğu ile yer çekiminin çarpımına eşittir",
        "Karşılaştırma sorularında oranlama yöntemi kullanılır"
       ],
       "title": "Sıvı Basıncı ile İlgili Grafik ve Karşılaştırma Soruları"
@@ -2871,7 +2871,7 @@
       "q": "Dershane dersinden en çok verim nasıl alınır?"
      },
      {
-      "a": "Konu not edilip aynı gün ek kaynaklardan tekrar çalışılmalı, hala anlaşılmıyorsa bir sonraki derste öğretmene sorulmalı.",
+      "a": "Konu not edilip aynı gün ek kaynaklardan tekrar çalışılmalı, hâlâ anlaşılmıyorsa bir sonraki derste öğretmene sorulmalı.",
       "q": "Anlaşılmayan bir konu dershanede tam kavranmazsa ne yapılmalı?"
      },
      {
@@ -2918,7 +2918,7 @@
       "term": "Konu tekrarı"
      },
      {
-      "definition": "Öğrenilen bilginin soru çözerek veya tekrar ederek kalıcı hale getirilmesi",
+      "definition": "Öğrenilen bilginin soru çözerek veya tekrar ederek kalıcı hâle getirilmesi",
       "term": "Pekiştirme"
      },
      {
@@ -3134,7 +3134,7 @@
      },
      {
       "example": "30-60-90 üçgeninde kısa kenar 5 cm ise, 60 derecenin karşısındaki kenar 5 kök 3 cm, hipotenüs 10 cm olur.",
-      "explanation": "Açıları 30, 60, 90 derece olan üçgende kenarlar arasında sabit bir oran vardır ve bu oran ezberlenirse trigonometri kullanmadan hızlı çözüm yapılabilir. Aynı şekilde 45-45-90 üçgeni ikizkenar dik üçgendir ve kendine has bir kenar oranına sahiptir. Bu üçgenler sınavda zaman kazandıran kısayollardır.",
+      "explanation": "Açıları 30, 60, 90 derece olan üçgende kenarlar arasında sabit bir oran vardır ve bu oran ezberlenirse trigonometri kullanmadan hızlı çözüm yapılabilir. Aynı şekilde 45-45-90 üçgeni ikizkenar dik üçgendir ve kendine has bir kenar oranına sahiptir. Bu üçgenler sınavda zaman kazandıran kısa yollardır.",
       "points": [
        "30-60-90 üçgeninde kenar oranı: karşı kenarlar sırasıyla 1, kök 3, 2 birimdir",
        "45-45-90 üçgeninde dik kenarlar eşittir, hipotenüs dik kenar çarpı kök 2'dir",
@@ -3310,7 +3310,7 @@
       "title": "Dış Açı ve Açı Hesaplama Soruları"
      }
     ],
-    "studyTip": "Her soruda önce şekli çiz, eşit kenarları işaretle, tepe açısından tabana dikme çizmeyi alışkanlık haline getir; bu tek çizgi çoğu soruyu dik üçgen problemine çevirip çözümü kolaylaştırır.",
+    "studyTip": "Her soruda önce şekli çiz, eşit kenarları işaretle, tepe açısından tabana dikme çizmeyi alışkanlık hâline getir; bu tek çizgi çoğu soruyu dik üçgen problemine çevirip çözümü kolaylaştırır.",
     "terms": [],
     "title": "İkizkenar Üçgen"
    }
@@ -3345,8 +3345,8 @@
       "q": "Metallerin elektriği iyi iletmesinin nedeni nedir?"
      },
      {
-      "a": "Katı halde iyonlar sabit konumda, kristal örgüde bulunduğu için hareket edemez ve akım iletilmez; erimiş veya çözünmüş halde iyonlar serbestçe hareket edebildiği için iletken olur.",
-      "q": "İyonik bileşikler neden katı halde elektriği iletmez?"
+      "a": "Katı hâlde iyonlar sabit konumda, kristal örgüde bulunduğu için hareket edemez ve akım iletilmez; erimiş veya çözünmüş hâlde iyonlar serbestçe hareket edebildiği için iletken olur.",
+      "q": "İyonik bileşikler neden katı hâlde elektriği iletmez?"
      },
      {
       "a": "Kovalent bağdır çünkü karbon ve oksijen ikisi de ametaldir; C=O arasında polar kovalent bağ vardır.",
@@ -3360,11 +3360,11 @@
     "sections": [
      {
       "example": "NaCl bileşiğinde Na atomu bir elektron verip Na+ iyonuna, Cl atomu bir elektron alıp Cl- iyonuna dönüşür. Bu zıt yüklü iyonlar arasındaki çekim iyonik bağı oluşturur.",
-      "explanation": "Metal ile ametal atomları arasında, elektron alışverişi sonucu oluşan elektrostatik çekim kuvvetidir. Metal elektron vererek katyon, ametal elektron alarak anyon haline gelir ve zıt yüklü iyonlar birbirini çeker. İyonik bileşikler genellikle yüksek erime ve kaynama noktasına sahiptir, katı halde elektriği iletmez ama sıvı veya sulu çözeltide iletir. Kristal örgü yapısı oluştururlar, yani molekül halinde değil, iyonların düzenli dizilimi şeklinde bulunurlar.",
+      "explanation": "Metal ile ametal atomları arasında, elektron alışverişi sonucu oluşan elektrostatik çekim kuvvetidir. Metal elektron vererek katyon, ametal elektron alarak anyon hâline gelir ve zıt yüklü iyonlar birbirini çeker. İyonik bileşikler genellikle yüksek erime ve kaynama noktasına sahiptir, katı hâlde elektriği iletmez ama sıvı veya sulu çözeltide iletir. Kristal örgü yapısı oluştururlar, yani molekül hâlinde değil, iyonların düzenli dizilimi şeklinde bulunurlar.",
       "points": [
        "Elektronegatiflik farkı genellikle 1.7 ve üzerinde olduğunda iyonik bağ beklenir",
        "Metal + ametal arasında oluşur",
-       "Katı halde iletken değildir, erimiş veya çözünmüş halde iletkendir",
+       "Katı hâlde iletken değildir, erimiş veya çözünmüş hâlde iletkendir",
        "Kristal örgü yapısı vardır, formülleri en küçük tam sayı oranını gösterir"
       ],
       "title": "İyonik Bağ"
@@ -3382,7 +3382,7 @@
      },
      {
       "example": "Bakır telin elektriği iyi iletmesinin nedeni, bakır atomları arasındaki serbest elektronların metalik bağ sayesinde kolayca hareket edebilmesidir.",
-      "explanation": "Metal atomlarının değerlik elektronlarını ortak bir elektron denizi şeklinde paylaşmasıyla oluşan bağ türüdür. Elektronlar belirli bir atoma bağlı kalmadığı için serbestçe hareket eder, bu da metallerin elektrik ve ısıyı iyi iletmesini sağlar. Metalik bağ, metallerin parlaklık, dövülebilirlik, tel haline gelebilme gibi fiziksel özelliklerinin de nedenidir.",
+      "explanation": "Metal atomlarının değerlik elektronlarını ortak bir elektron denizi şeklinde paylaşmasıyla oluşan bağ türüdür. Elektronlar belirli bir atoma bağlı kalmadığı için serbestçe hareket eder, bu da metallerin elektrik ve ısıyı iyi iletmesini sağlar. Metalik bağ, metallerin parlaklık, dövülebilirlik, tel hâline gelebilme gibi fiziksel özelliklerinin de nedenidir.",
       "points": [
        "Metal atomları arasında oluşur",
        "Elektron denizi modeliyle açıklanır",
@@ -3421,7 +3421,7 @@
       "term": "Elektronegatiflik"
      },
      {
-      "definition": "Atomların son yörüngede 8 elektron bulundurarak kararlı hale gelme eğilimi",
+      "definition": "Atomların son yörüngede 8 elektron bulundurarak kararlı hâle gelme eğilimi",
       "term": "Oktet kuralı"
      },
      {
@@ -3514,7 +3514,7 @@
       "points": [
        "Metal oksit + su → baz",
        "Ametal oksit + su → asit",
-       "Amfoter oksitler hem asit hem bazla tepkir (Al2O3, ZnO gibi)",
+       "Amfoter oksitler hem asit hem bazla tepkimeye girer (Al2O3, ZnO gibi)",
        "Nötr oksitler asit ya da baz özelliği göstermez (CO, NO gibi)"
       ],
       "title": "Oksitler"
@@ -3564,7 +3564,7 @@
       "title": "pH ve pOH Kavramı"
      }
     ],
-    "studyTip": "Oksit, asit, baz ve tuz adlandırma kurallarını bir tablo halinde yaz ve her gün 5 dakika tekrar et; ardından bol örnek soru çözerek pH-pOH hesaplamalarını hız kazanana kadar pratik yap.",
+    "studyTip": "Oksit, asit, baz ve tuz adlandırma kurallarını bir tablo hâlinde yaz ve her gün 5 dakika tekrar et; ardından bol örnek soru çözerek pH-pOH hesaplamalarını hız kazanana kadar pratik yap.",
     "terms": [
      {
       "definition": "Oksijenin metal veya ametallerle yaptığı ikili bileşik",
@@ -3617,19 +3617,19 @@
     "mistakes": [
      "İyonik bağı sadece metal-ametal ile sınırlı düşünüp NH4+ gibi çok atomlu iyonlar içeren bileşikleri gözden kaçırmak",
      "Formül yazarken yükleri çaprazlamayı unutmak veya indisleri sadeleştirmemek",
-     "İyonik bileşiklerin katı halde de elektrik ilettiğini sanmak (oysa yalnızca sıvı halde veya suda çözündüğünde iletirler)",
+     "İyonik bileşiklerin katı hâlde de elektrik ilettiğini sanmak (oysa yalnızca sıvı hâlde veya suda çözündüğünde iletirler)",
      "Geçiş metallerinin tek bir sabit yük aldığını zannetmek (örneğin demirin hem +2 hem +3 olabileceğini unutmak)"
     ],
     "oneLiner": "İyonik bileşikler, metal ile ametal atomlarının elektron alışverişi yaparak oluşturduğu, zıt yüklü iyonların elektrostatik çekimiyle bir arada durduğu bileşiklerdir.",
-    "overview": "İyonik bağ, genellikle metal ile ametal atomları arasında elektron transferi sonucu oluşan güçlü bir bağ türüdür. Metal atomu elektron vererek pozitif yüklü katyon, ametal atomu elektron alarak negatif yüklü anyon haline gelir ve bu zıt yüklü iyonlar birbirini elektrostatik kuvvetle çeker. YKS'de hem TYT hem AYT kimyada kimyasal bağlar konusunun temelini oluşturur; iyonik bağın oluşumu, iyonik bileşiklerin özellikleri ve kovalent bağla karşılaştırılması sıkça sorulur. Erime-kaynama noktası, elektrik iletkenliği, kristal yapı gibi fiziksel özellikler de soru köklerinde sık karşımıza çıkar. Bu konu, periyodik özellikler (iyonlaşma enerjisi, elektron ilgisi, elektronegatiflik) konularıyla iç içe çalışılmalıdır.",
+    "overview": "İyonik bağ, genellikle metal ile ametal atomları arasında elektron transferi sonucu oluşan güçlü bir bağ türüdür. Metal atomu elektron vererek pozitif yüklü katyon, ametal atomu elektron alarak negatif yüklü anyon hâline gelir ve bu zıt yüklü iyonlar birbirini elektrostatik kuvvetle çeker. YKS'de hem TYT hem AYT kimyada kimyasal bağlar konusunun temelini oluşturur; iyonik bağın oluşumu, iyonik bileşiklerin özellikleri ve kovalent bağla karşılaştırılması sıkça sorulur. Erime-kaynama noktası, elektrik iletkenliği, kristal yapı gibi fiziksel özellikler de soru köklerinde sık karşımıza çıkar. Bu konu, periyodik özellikler (iyonlaşma enerjisi, elektron ilgisi, elektronegatiflik) konularıyla iç içe çalışılmalıdır.",
     "questions": [
      {
       "a": "Na2O. Çünkü Na, +1 yüklü katyon; O, -2 yüklü anyon oluşturur ve yükler çaprazlanınca 2 tane Na ile 1 tane O nötr bileşik oluşturur.",
       "q": "Na ve O atomları arasında oluşan iyonik bileşiğin doğru formülü nedir?"
      },
      {
-      "a": "Çünkü katı halde iyonlar kristal örgü içinde sabit konumdadır ve serbestçe hareket edemez, bu yüzden elektrik akımını taşıyamazlar.",
-      "q": "İyonik bileşikler neden katı halde elektriği iletmez?"
+      "a": "Çünkü katı hâlde iyonlar kristal örgü içinde sabit konumdadır ve serbestçe hareket edemez, bu yüzden elektrik akımını taşıyamazlar.",
+      "q": "İyonik bileşikler neden katı hâlde elektriği iletmez?"
      },
      {
       "a": "CaCl2. Ca, +2 yüklü katyon; Cl, -1 yüklü anyon oluşturduğu için nötr olmak üzere 1 Ca'ya karşılık 2 Cl gerekir.",
@@ -3644,8 +3644,8 @@
       "q": "Magnezyum oksit (MgO) bileşiğinde Mg ve O hangi yüklerde iyon oluşturur?"
      },
      {
-      "a": "Katı halde iletkenlik, iyonik bileşiklerin genel özelliği değildir çünkü katı halde iyonlar hareket edemez.",
-      "q": "Aşağıdakilerden hangisi iyonik bileşiklerin genel özelliği değildir: yüksek erime noktası, suda iyi çözünme, katı halde iletkenlik, kristal yapı?"
+      "a": "Katı hâlde iletkenlik, iyonik bileşiklerin genel özelliği değildir çünkü katı hâlde iyonlar hareket edemez.",
+      "q": "Aşağıdakilerden hangisi iyonik bileşiklerin genel özelliği değildir: yüksek erime noktası, suda iyi çözünme, katı hâlde iletkenlik, kristal yapı?"
      }
     ],
     "sections": [
@@ -3660,7 +3660,7 @@
       "title": "İyonik Bağın Oluşumu"
      },
      {
-      "example": "Magnezyum (Mg+2) ile klor (Cl-) birleşirken yükler çaprazlanır: MgCl2. Çünkü 1 tane Mg+2, 2 tane Cl- ile nötr hale gelir.",
+      "example": "Magnezyum (Mg+2) ile klor (Cl-) birleşirken yükler çaprazlanır: MgCl2. Çünkü 1 tane Mg+2, 2 tane Cl- ile nötr hâle gelir.",
       "explanation": "İyonik bileşiklerde formül yazılırken bileşiğin elektrikçe nötr olması gerekir, yani toplam pozitif yük toplam negatif yüke eşit olmalıdır. Katyon ve anyonun yükleri çaprazlanarak en küçük tam sayı oranında alt indis olarak yazılır. Formülde önce katyon (metal), sonra anyon (ametal veya kök) yazılır.",
       "points": [
        "Bileşik mutlaka nötr olmalıdır",
@@ -3671,11 +3671,11 @@
      },
      {
       "example": "Katı NaCl elektriği iletmez, fakat NaCl suda çözündüğünde veya eritildiğinde Na+ ve Cl- iyonları serbest kalır ve çözelti/sıvı elektriği iletir.",
-      "explanation": "İyonik bileşikler katı halde düzenli bir kristal örgü (iyon kafesi) oluşturur ve bu yapı oldukça kararlıdır. Erime ve kaynama noktaları genellikle yüksektir çünkü iyonlar arasındaki elektrostatik çekim kuvvetini kırmak fazla enerji gerektirir. Katı halde elektriği iletmezler çünkü iyonlar sabit konumdadır, ancak su içinde çözündüklerinde veya erimiş (sıvı) halde iyonlar serbest hale geçtiği için elektriği iletirler.",
+      "explanation": "İyonik bileşikler katı hâlde düzenli bir kristal örgü (iyon kafesi) oluşturur ve bu yapı oldukça kararlıdır. Erime ve kaynama noktaları genellikle yüksektir çünkü iyonlar arasındaki elektrostatik çekim kuvvetini kırmak fazla enerji gerektirir. Katı hâlde elektriği iletmezler çünkü iyonlar sabit konumdadır, ancak su içinde çözündüklerinde veya erimiş (sıvı) hâlde iyonlar serbest hâle geçtiği için elektriği iletirler.",
       "points": [
        "Oda sıcaklığında genellikle katıdırlar",
        "Kristal yapı serttir ama kırılgandır (gevrek)",
-       "Katı halde yalıtkan, sıvı halde ve suda çözündüğünde iletkendirler",
+       "Katı hâlde yalıtkan, sıvı hâlde ve suda çözündüğünde iletkendirler",
        "Çoğu polar çözücülerde (örneğin suda) iyi çözünür"
       ],
       "title": "İyonik Bileşiklerin Fiziksel Özellikleri"
@@ -3691,7 +3691,7 @@
       "title": "İyon Oluşumu ve Kararlı Elektron Dizilimi"
      },
      {
-      "example": "NaCl iyonik bağ içerirken, H2O (su) molekülü kovalent bağ içerir; su molekülleri ayrı birimler halinde bulunurken NaCl sürekli bir kristal örgü oluşturur.",
+      "example": "NaCl iyonik bağ içerirken, H2O (su) molekülü kovalent bağ içerir; su molekülleri ayrı birimler hâlinde bulunurken NaCl sürekli bir kristal örgü oluşturur.",
       "explanation": "İyonik bağda elektron transferi, kovalent bağda ise elektron ortaklaşması söz konusudur. İyonik bağ genellikle metal-ametal arasında, kovalent bağ ise ametal-ametal arasında görülür. İyonik bileşiklerin erime noktası genelde kovalent bileşiklerden (moleküler yapıdaki) daha yüksektir çünkü kristal örgüdeki elektrostatik çekim kuvvetleri daha güçlüdür.",
       "points": [
        "İyonik bağ: elektron verme-alma; kovalent bağ: elektron ortaklaşma",
@@ -3701,14 +3701,14 @@
       "title": "İyonik Bağ ile Kovalent Bağın Karşılaştırılması"
      }
     ],
-    "studyTip": "Periyodik tabloyu yanına alıp hangi grubun kaç elektron verip aldığını (1A: +1, 2A: +2, 6A: -2, 7A: -1 gibi) ezberle, sonra bol bol formül yazma alıştırması yap; yük çaprazlama işlemini otomatik hale getirmek en çok soru çözdüren beceridir.",
+    "studyTip": "Periyodik tabloyu yanına alıp hangi grubun kaç elektron verip aldığını (1A: +1, 2A: +2, 6A: -2, 7A: -1 gibi) ezberle, sonra bol bol formül yazma alıştırması yap; yük çaprazlama işlemini otomatik hâle getirmek en çok soru çözdüren beceridir.",
     "terms": [
      {
-      "definition": "Elektron vererek pozitif yüklü hale gelen iyon.",
+      "definition": "Elektron vererek pozitif yüklü hâle gelen iyon.",
       "term": "Katyon"
      },
      {
-      "definition": "Elektron alarak negatif yüklü hale gelen iyon.",
+      "definition": "Elektron alarak negatif yüklü hâle gelen iyon.",
       "term": "Anyon"
      },
      {
@@ -3728,7 +3728,7 @@
       "term": "Kristal örgü (iyon kafesi)"
      },
      {
-      "definition": "Atomların kararlı hale gelmek için ulaşmaya çalıştığı, en dış yörüngesi tam dolu elektron dizilimi.",
+      "definition": "Atomların kararlı hâle gelmek için ulaşmaya çalıştığı, en dış yörüngesi tam dolu elektron dizilimi.",
       "term": "Soy gaz elektron dizilimi"
      },
      {
@@ -3783,7 +3783,7 @@
     ],
     "sections": [
      {
-      "example": "NaCl'de Na metal, Cl ametal olduğu için aralarında iyonik bağ oluşur; katı halde iyi bir iletken değildir ama çözeltide iyonlarına ayrılınca iletken olur.",
+      "example": "NaCl'de Na metal, Cl ametal olduğu için aralarında iyonik bağ oluşur; katı hâlde iyi bir iletken değildir ama çözeltide iyonlarına ayrılınca iletken olur.",
       "explanation": "İyonik bağ, metal ile ametal arasında elektron alışverişiyle oluşur ve elektronegatiflik farkı büyüktür. Kovalent bağ, ametal atomları arasında elektron ortaklaşımıyla oluşur ve polar ya da apolar olabilir. Metalik bağ ise metal atomlarının serbest elektron denizi içinde bir arada tutulmasıyla oluşur. Bu bağlar molekül içi (intramoleküler) etkileşimlerdir ve genellikle zayıf etkileşimlerden çok daha kuvvetlidir.",
       "points": [
        "İyonik bağ: elektronegatiflik farkı genellikle 1.7'den büyük olduğunda beklenir",
@@ -3816,7 +3816,7 @@
      },
      {
       "example": "CCl4 molekülü polar C-Cl bağlarına sahip olsa da simetrik tetrahedral yapısı nedeniyle apolardır ve moleküller arasında sadece London kuvveti etkilidir.",
-      "explanation": "Bir molekülün polar mı apolar mı olduğunu anlamak, hangi tür moleküller arası etkileşime sahip olacağını belirlemede kritiktir. Molekül simetrikse ve bağ dipolleri birbirini götürüyorsa molekül apolar olur, aksi halde polar olur. Polarlık belirlerken hem bağların polar olup olmadığına hem de molekül geometrisine bakılmalıdır.",
+      "explanation": "Bir molekülün polar mı apolar mı olduğunu anlamak, hangi tür moleküller arası etkileşime sahip olacağını belirlemede kritiktir. Molekül simetrikse ve bağ dipolleri birbirini götürüyorsa molekül apolar olur, aksi hâlde polar olur. Polarlık belirlerken hem bağların polar olup olmadığına hem de molekül geometrisine bakılmalıdır.",
       "points": [
        "CO2 gibi doğrusal ve simetrik moleküller polar bağlara rağmen apolar olabilir",
        "H2O gibi açısal moleküller polar bağ ve asimetrik geometri nedeniyle polardır",
@@ -3896,7 +3896,7 @@
      "İyonik ve kovalent bağ ayrımını sadece elementlerin metal/ametal olmasına bakmadan rastgele yapmak."
     ],
     "oneLiner": "Kovalent bağ, ametal atomlarının ortaklaşa elektron kullanarak oktetlerini tamamladığı bağ türüdür.",
-    "overview": "Kovalent bağ, ametal-ametal atomları arasında elektron ortaklaşması ile oluşan güçlü bir kimyasal bağdır. Atomlar kararlı hale gelmek için elektron alışverişi yerine elektronlarını paylaşır. Bu konu TYT ve AYT kimyada hem teorik soru hem de molekül geometrisi, polarlık gibi ileri konularla bağlantılı sorular şeklinde karşımıza çıkar. Apolar ve polar kovalent bağ ayrımı, bağ sayısı, Lewis yapıları sınavda sıkça sorulan noktalardır. İyonik bağ ile karşılaştırmalı sorular da sık görülür.",
+    "overview": "Kovalent bağ, ametal-ametal atomları arasında elektron ortaklaşması ile oluşan güçlü bir kimyasal bağdır. Atomlar kararlı hâle gelmek için elektron alışverişi yerine elektronlarını paylaşır. Bu konu TYT ve AYT kimyada hem teorik soru hem de molekül geometrisi, polarlık gibi ileri konularla bağlantılı sorular şeklinde karşımıza çıkar. Apolar ve polar kovalent bağ ayrımı, bağ sayısı, Lewis yapıları sınavda sıkça sorulan noktalardır. İyonik bağ ile karşılaştırmalı sorular da sık görülür.",
     "questions": [
      {
       "a": "H2 ve Cl2'deki bağlar apolar kovalent bağdır çünkü aynı cins atomlar arasındadır. HCl'deki bağ ise polar kovalent bağdır çünkü H ve Cl farklı elektronegatifliğe sahiptir.",
@@ -3915,7 +3915,7 @@
       "q": "NaCl ve HCl bileşiklerindeki bağ türlerini karşılaştırınız."
      },
      {
-      "a": "Bağ sayısı arttıkça (tekliden üçlüye doğru) bağ enerjisi artar ve bağ uzunluğu kısalır, yani bağ daha güçlü hale gelir.",
+      "a": "Bağ sayısı arttıkça (tekliden üçlüye doğru) bağ enerjisi artar ve bağ uzunluğu kısalır, yani bağ daha güçlü hâle gelir.",
       "q": "Bağ sayısı ile bağ enerjisi arasındaki ilişki nasıldır?"
      },
      {
@@ -3976,7 +3976,7 @@
      },
      {
       "example": "NaCl iyonik bağlıdır çünkü Na metaldir ve elektronunu Cl'a verir; HCl ise kovalent bağlıdır çünkü ikisi de ametaldir.",
-      "explanation": "İyonik bağda elektron tamamen bir atomdan diğerine transfer olurken, kovalent bağda elektronlar ortaklaşa kullanılır. İyonik bağ genelde metal-ametal arasında, kovalent bağ ise ametal-ametal arasında görülür. İyonik bileşikler katı halde elektrik akımını iletmezken kovalent bileşiklerin çoğu hem katı hem sıvı halde iletken değildir.",
+      "explanation": "İyonik bağda elektron tamamen bir atomdan diğerine transfer olurken, kovalent bağda elektronlar ortaklaşa kullanılır. İyonik bağ genelde metal-ametal arasında, kovalent bağ ise ametal-ametal arasında görülür. İyonik bileşikler katı hâlde elektrik akımını iletmezken kovalent bileşiklerin çoğu hem katı hem sıvı hâlde iletken değildir.",
       "points": [
        "İyonik bağ: elektron transferi, metal-ametal arası.",
        "Kovalent bağ: elektron ortaklaşması, ametal-ametal arası.",
@@ -3985,10 +3985,10 @@
       "title": "İyonik Bağ ile Karşılaştırma"
      }
     ],
-    "studyTip": "Birkaç basit molekülün (H2, HCl, N2, NH4+) Lewis yapısını kendi elinle çizerek bağ sayısını, polarlığını ve ortaklanmamış elektron çiftlerini işaretle; çizerek öğrenmek bu konuyu ezbersiz kalıcı hale getirir.",
+    "studyTip": "Birkaç basit molekülün (H2, HCl, N2, NH4+) Lewis yapısını kendi elinle çizerek bağ sayısını, polarlığını ve ortaklanmamış elektron çiftlerini işaretle; çizerek öğrenmek bu konuyu ezbersiz kalıcı hâle getirir.",
     "terms": [
      {
-      "definition": "Atomların son yörüngesinde 8 elektron bulundurarak kararlı hale gelme eğilimi.",
+      "definition": "Atomların son yörüngesinde 8 elektron bulundurarak kararlı hâle gelme eğilimi.",
       "term": "Oktet kuralı"
      },
      {
@@ -4037,7 +4037,7 @@
      "Katyon ve anyon yarıçaplarını karşılaştırırken izoelektronik türlerde çekirdek yükünü hesaba katmamak",
      "Yarı dolu ve tam dolu orbitallerin kararlılık istisnalarını (N, O gibi) göz ardı etmek"
     ],
-    "oneLiner": "Elementlerin atom numarasına göre periyot ve gruplar halinde sıralandığı, özelliklerinin belirli düzen içinde değiştiği sistemdir.",
+    "oneLiner": "Elementlerin atom numarasına göre periyot ve gruplar hâlinde sıralandığı, özelliklerinin belirli düzen içinde değiştiği sistemdir.",
     "overview": "Periyodik sistem, elementlerin atom numarası artışına göre satır (periyot) ve sütun (grup) şeklinde düzenlendiği bir tablodur. Elementlerin kimyasal ve fiziksel özellikleri bu düzende belirli bir örüntü izler, bu yüzden periyodik sistemi bilmek elementlerin davranışını tahmin etmeyi kolaylaştırır. YKS'de hem TYT hem AYT kimyada periyodik özellikler (atom yarıçapı, iyonlaşma enerjisi, elektronegatiflik gibi) karşılaştırmalı sorular ve elektron dizilimiyle grup-periyot bulma soruları şeklinde sıkça çıkar. Bu konu, kimyasal bağlar ve bileşik oluşumu gibi ilerideki konuların temelini oluşturduğu için önemlidir. Soru çözümü sırasında genellikle iki veya daha fazla elementin özelliklerini karşılaştırma mantığı kullanılır.",
     "questions": [
      {
@@ -4132,11 +4132,11 @@
       "term": "Atom yarıçapı"
      },
      {
-      "definition": "Gaz halindeki bir atomdan bir elektron koparmak için gereken minimum enerjidir.",
+      "definition": "Gaz hâlindeki bir atomdan bir elektron koparmak için gereken minimum enerjidir.",
       "term": "İyonlaşma enerjisi"
      },
      {
-      "definition": "Gaz halindeki bir atomun bir elektron alarak anyon oluşturması sırasında açığa çıkan veya harcanan enerjidir.",
+      "definition": "Gaz hâlindeki bir atomun bir elektron alarak anyon oluşturması sırasında açığa çıkan veya harcanan enerjidir.",
       "term": "Elektron ilgisi"
      },
      {
@@ -4185,7 +4185,7 @@
     "questions": [
      {
       "a": "84 = 2 üssü 2 çarpı 3 çarpı 7",
-      "q": "84 sayısının asal çarpanlara ayrılmış hali nedir"
+      "q": "84 sayısının asal çarpanlara ayrılmış hâli nedir"
      },
      {
       "a": "15 tane asal sayı vardır: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47",
@@ -4310,12 +4310,12 @@
      {
       "formula": "x = (c - b) / a",
       "name": "Bilinmeyeni yalnız bırakma",
-      "note": "a·x + b = c denkleminden x çekilmiş halidir"
+      "note": "a·x + b = c denkleminden x çekilmiş hâlidir"
      }
     ],
     "mistakes": [
      "Terim karşıya geçerken işaret değiştirmeyi unutmak",
-     "Negatif katsayı ile bölme yaparken eşitsizlik yönü değişmediği halde işaret hatası yapmak",
+     "Negatif katsayı ile bölme yaparken eşitsizlik yönü değişmediği hâlde işaret hatası yapmak",
      "Denklem kurarken problemdeki bilgiyi yanlış bilinmeyene bağlamak",
      "Sıfıra bölme gibi tanımsız işlemleri fark etmeden yapmak"
     ],
@@ -4380,7 +4380,7 @@
      },
      {
       "example": "Bir sayının 3 katının 5 fazlası 20 ise sayıyı bulunuz: 3x + 5 = 20, x = 5",
-      "explanation": "Günlük hayat problemlerini çözmek için önce bilinmeyen bir harfle tanımlanır, sonra problemdeki ilişkiler denklem haline getirilir. Bu adım problem çözmenin en kritik kısmıdır çünkü doğru denklem kurulmazsa sonuç yanlış çıkar.",
+      "explanation": "Günlük hayat problemlerini çözmek için önce bilinmeyen bir harfle tanımlanır, sonra problemdeki ilişkiler denklem hâline getirilir. Bu adım problem çözmenin en kritik kısmıdır çünkü doğru denklem kurulmazsa sonuç yanlış çıkar.",
       "points": [
        "Önce ne aranıyor sorusu sorulmalı ve bilinmeyen ona göre seçilmeli",
        "Problemdeki sayısal ilişkiler dikkatlice denkleme aktarılmalı",
@@ -4592,7 +4592,7 @@
      "Sıfırın her sayıya tam bölündüğünü ama hiçbir sayının sıfıra bölünemeyeceğini karıştırmak"
     ],
     "oneLiner": "Bir sayının başka bir sayıya kalansız veya kalanlı bölünmesini inceleyen, YKS'de sayılar konusunun temelini oluşturan bir başlık.",
-    "overview": "Bölme ve bölünebilme, sayılar konusunun en temel yapı taşlarından biridir ve EBOB-EKOK, asal sayılar, üslü sayılar gibi birçok konunun temelini oluşturur. TYT ve AYT'de genellikle bölünebilme kurallarını kullanarak hızlı işlem yapmayı, kalan bulmayı ve bir sayının kaç böleni olduğunu tespit etmeyi ölçen sorular çıkar. Bu konu iyi öğrenilirse hem zaman kazandırır hem de birçok karma soruda kısayol sağlar. Sınavda genellikle sayı bulmaca tarzı, kalan bulma ve bölen sayısı hesaplama şeklinde karşımıza çıkar. Ezber değil mantık gerektiren bir konu olduğu için bol örnekle pekiştirmek gerekir.",
+    "overview": "Bölme ve bölünebilme, sayılar konusunun en temel yapı taşlarından biridir ve EBOB-EKOK, asal sayılar, üslü sayılar gibi birçok konunun temelini oluşturur. TYT ve AYT'de genellikle bölünebilme kurallarını kullanarak hızlı işlem yapmayı, kalan bulmayı ve bir sayının kaç böleni olduğunu tespit etmeyi ölçen sorular çıkar. Bu konu iyi öğrenilirse hem zaman kazandırır hem de birçok karma soruda kısa yol sağlar. Sınavda genellikle sayı bulmaca tarzı, kalan bulma ve bölen sayısı hesaplama şeklinde karşımıza çıkar. Ezber değil mantık gerektiren bir konu olduğu için bol örnekle pekiştirmek gerekir.",
     "questions": [
      {
       "a": "Rakamlar toplamı 3+6+2+4=15, 15 9'a tam bölünmediği için 3624 sayısı 9'a tam bölünmez.",
@@ -4622,7 +4622,7 @@
     "sections": [
      {
       "example": "17 sayısı 5'e bölünürse: 17 = 5.3 + 2, bölüm 3, kalan 2 olur.",
-      "explanation": "Bir sayıyı başka bir sayıya böldüğümüzde bölünen, bölen, bölüm ve kalan olmak üzere dört temel eleman ortaya çıkar. Kalan her zaman bölenden küçük olmak zorundadır, aksi halde bölme işlemi tam yapılmamış demektir. Kalan sıfırsa bölünen sayı, bölene tam bölünür deriz.",
+      "explanation": "Bir sayıyı başka bir sayıya böldüğümüzde bölünen, bölen, bölüm ve kalan olmak üzere dört temel eleman ortaya çıkar. Kalan her zaman bölenden küçük olmak zorundadır, aksi hâlde bölme işlemi tam yapılmamış demektir. Kalan sıfırsa bölünen sayı, bölene tam bölünür deriz.",
       "points": [
        "Bölünen = Bölen çarpı Bölüm artı Kalan",
        "Kalan, bölenden küçük olmalıdır (0 dahil)",
@@ -4648,7 +4648,7 @@
      },
      {
       "example": "2 üzeri 10 sayısının 3'e bölümünden kalanı bulmak için: 2'nin 3'e bölümünden kalan 2, 2 kare 3'e bölümünden kalan 1, kalanlar 2,1,2,1... şeklinde tekrar eder; 10 çift olduğu için kalan 1'dir.",
-      "explanation": "Bazı sorularda sayının kendisi değil, belirli bir sayıya bölündüğünde kalanı sorulur. Bu tür sorularda büyük sayıyı bölmek yerine, kalanları çarpma ve toplama özelliklerini kullanarak kısayoldan kalan bulunabilir. Özellikle üslü ifadelerin kalanı sorulduğunda tekrar eden kalan döngüleri aranır.",
+      "explanation": "Bazı sorularda sayının kendisi değil, belirli bir sayıya bölündüğünde kalanı sorulur. Bu tür sorularda büyük sayıyı bölmek yerine, kalanları çarpma ve toplama özelliklerini kullanarak kısa yoldan kalan bulunabilir. Özellikle üslü ifadelerin kalanı sorulduğunda tekrar eden kalan döngüleri aranır.",
       "points": [
        "Toplamın kalanı, kalanların toplamının kalanına eşittir",
        "Çarpımın kalanı, kalanların çarpımının kalanına eşittir",
@@ -4869,7 +4869,7 @@
      "EBOB ile EKOK çarpım ilişkisini üç veya daha fazla sayıya uygulamaya çalışmak"
     ],
     "oneLiner": "EBOB-EKOK, iki veya daha fazla sayının ortak bölenlerini ve ortak katlarını bulmayı öğreten bölünebilme konusudur.",
-    "overview": "EBOB-EKOK, sayıların asal çarpanlarına ayrılması ve bölünebilme kurallarıyla doğrudan bağlantılı bir konudur. TYT matematikte sıkça karşımıza çıkar, bazen doğrudan hesaplama sorusu olarak, bazen de problem içinde gizlenmiş şekilde sorulur. Özellikle paylaştırma, kutu doldurma, zil çalma, sefer düzenleme gibi günlük hayat problemlerinde EBOB ve EKOK kullanılır. Konu, asal sayılar ve asal çarpanlara ayırma bilgisi üzerine kuruludur, bu yüzden önce o konuların sağlam olması gerekir. İyi kavranırsa hem hızlı çözüm hem de az hata yapma imkanı sağlar.",
+    "overview": "EBOB-EKOK, sayıların asal çarpanlarına ayrılması ve bölünebilme kurallarıyla doğrudan bağlantılı bir konudur. TYT matematikte sıkça karşımıza çıkar, bazen doğrudan hesaplama sorusu olarak, bazen de problem içinde gizlenmiş şekilde sorulur. Özellikle paylaştırma, kutu doldurma, zil çalma, sefer düzenleme gibi günlük hayat problemlerinde EBOB ve EKOK kullanılır. Konu, asal sayılar ve asal çarpanlara ayırma bilgisi üzerine kuruludur, bu yüzden önce o konuların sağlam olması gerekir. İyi kavranırsa hem hızlı çözüm hem de az hata yapma imkânı sağlar.",
     "questions": [
      {
       "a": "18 = 2 · 3^2, 24 = 2^3 · 3. Ortak çarpanlar en küçük üslü: 2^1 · 3^1 = 6. EBOB = 6",
@@ -4943,7 +4943,7 @@
       "title": "Zil Çalma ve Sefer Problemleri (EKOK Uygulaması)"
      }
     ],
-    "studyTip": "Önce asal çarpanlara ayırmayı hızlı ve hatasız yapabildiğinden emin ol, ardından EBOB'ta en küçük üs, EKOK'ta en büyük üs kuralını birkaç örnekle pekiştir; problem sorularında anahtar kelimeleri altını çizerek EBOB mu EKOK mu gerektiğini belirlemeyi alışkanlık haline getir.",
+    "studyTip": "Önce asal çarpanlara ayırmayı hızlı ve hatasız yapabildiğinden emin ol, ardından EBOB'da en küçük üs, EKOK'ta en büyük üs kuralını birkaç örnekle pekiştir; problem sorularında anahtar kelimeleri altını çizerek EBOB mu EKOK mu gerektiğini belirlemeyi alışkanlık hâline getir.",
     "terms": [
      {
       "definition": "En Büyük Ortak Bölen, verilen sayıların ortak bölenlerinden en büyüğüdür",
@@ -5128,7 +5128,7 @@
      "Çoklu çarpım ve bölümlerde negatif sayı sayısını yanlış saymak"
     ],
     "oneLiner": "Sayı doğrusunda sıfırın sağındaki ve solundaki sayılarla dört işlem kurallarını öğrendiğimiz temel konu.",
-    "overview": "Pozitif ve negatif sayılar, tam sayılar kümesinin temelini oluşturur ve neredeyse tüm matematik konularının alt yapısında yer alır. Toplama çıkarma çarpma bölme işlemlerinde işaret kurallarını doğru uygulamak sınavda hata yapmamak için kritik önem taşır. TYT'de doğrudan işlem sorularında, AYT'de ise fonksiyon, denklem ve eşitsizlik sorularının içinde işaret hatası yapmamak için bu konuya hakim olmak gerekir. Basit görünse de dikkatsizlik yüzünden en çok puan kaybettiren konulardan biridir. Bu yüzden kuralları ezberlemek yerine mantığını kavramak daha kalıcı olur.",
+    "overview": "Pozitif ve negatif sayılar, tam sayılar kümesinin temelini oluşturur ve neredeyse tüm matematik konularının alt yapısında yer alır. Toplama çıkarma çarpma bölme işlemlerinde işaret kurallarını doğru uygulamak sınavda hata yapmamak için kritik önem taşır. TYT'de doğrudan işlem sorularında, AYT'de ise fonksiyon, denklem ve eşitsizlik sorularının içinde işaret hatası yapmamak için bu konuya hâkim olmak gerekir. Basit görünse de dikkatsizlik yüzünden en çok puan kaybettiren konulardan biridir. Bu yüzden kuralları ezberlemek yerine mantığını kavramak daha kalıcı olur.",
     "questions": [
      {
       "a": "-3 çünkü büyük mutlak değer 8'e ait ve işareti negatif, 8 ile 5'in farkı 3'tür.",
@@ -5226,7 +5226,7 @@
       "term": "Sayı doğrusu"
      },
      {
-      "definition": "Bir sayının işareti değiştirilmiş hali, toplamları sıfır eder.",
+      "definition": "Bir sayının işareti değiştirilmiş hâli, toplamları sıfır eder.",
       "term": "Ters işaretli sayı"
      },
      {
@@ -5312,7 +5312,7 @@
      },
      {
       "example": "2 bölü 3 artı 1 bölü 6 işleminde paydalar eşitlenir: 4 bölü 6 artı 1 bölü 6 eşittir 5 bölü 6.",
-      "explanation": "Toplama ve çıkarmada paydalar eşitlenir, paylar toplanır ya da çıkarılır. Çarpmada pay paya, payda paydaya çarpılır. Bölmede ise bölen kesirin ters çevrilmiş hali ile çarpma işlemi yapılır. İşlem önceliği burada da geçerlidir: önce parantez, sonra çarpma-bölme, sonra toplama-çıkarma.",
+      "explanation": "Toplama ve çıkarmada paydalar eşitlenir, paylar toplanır ya da çıkarılır. Çarpmada pay paya, payda paydaya çarpılır. Bölmede ise bölen kesrin ters çevrilmiş hâli ile çarpma işlemi yapılır. İşlem önceliği burada da geçerlidir: önce parantez, sonra çarpma-bölme, sonra toplama-çıkarma.",
       "points": [
        "Paydaları eşitlemeden toplama çıkarma yapılamaz.",
        "Bölme işleminde bölünen sayı, bölenin tersiyle çarpılır.",
@@ -5332,7 +5332,7 @@
      },
      {
       "example": "Eksi 3 bölü 4 ile eksi 1 bölü 2 karşılaştırılırken, eksi 3 bölü 4 sayı doğrusunda daha solda olduğu için daha küçüktür.",
-      "explanation": "İki rasyonel sayıyı karşılaştırmak için paydalar eşitlenir ya da ondalık hale getirilir, sonra paylar karşılaştırılır. Negatif sayılarda sıralama ters döner, yani mutlak değeri büyük olan negatif sayı aslında küçüktür. Sayı doğrusunda rasyonel sayılar arasında sonsuz tane başka rasyonel sayı bulunabilir, bu özelliğe yoğunluk denir.",
+      "explanation": "İki rasyonel sayıyı karşılaştırmak için paydalar eşitlenir ya da ondalık hâle getirilir, sonra paylar karşılaştırılır. Negatif sayılarda sıralama ters döner, yani mutlak değeri büyük olan negatif sayı aslında küçüktür. Sayı doğrusunda rasyonel sayılar arasında sonsuz tane başka rasyonel sayı bulunabilir, bu özelliğe yoğunluk denir.",
       "points": [
        "Negatif kesirlerde payda ve pay işaretine dikkat edilmeli.",
        "İki rasyonel sayı arasında her zaman sonsuz rasyonel sayı vardır.",
@@ -5351,7 +5351,7 @@
       "title": "Problemlerde Rasyonel Sayı Kullanımı"
      }
     ],
-    "studyTip": "Devirli ondalık - kesir dönüşüm formüllerini ezberlemek yerine birkaç örnek üzerinde mantığını kavra, sonra bol tekrar yaparak hızını artır; işlem hatalarını azaltmak için her çözümde paydaları eşitlemeyi ve işaretleri kontrol etmeyi alışkanlık haline getir.",
+    "studyTip": "Devirli ondalık - kesir dönüşüm formüllerini ezberlemek yerine birkaç örnek üzerinde mantığını kavra, sonra bol tekrar yaparak hızını artır; işlem hatalarını azaltmak için her çözümde paydaları eşitlemeyi ve işaretleri kontrol etmeyi alışkanlık hâline getir.",
     "terms": [
      {
       "definition": "İki tam sayının oranı şeklinde yazılabilen, paydası sıfırdan farklı sayı.",
@@ -5374,7 +5374,7 @@
       "term": "Karma devirli kesir"
      },
      {
-      "definition": "Bir kesrin pay ve paydasını ortak bir bölene bölerek daha basit hale getirme işlemi.",
+      "definition": "Bir kesrin pay ve paydasını ortak bir bölene bölerek daha basit hâle getirme işlemi.",
       "term": "Sadeleştirme"
      },
      {
@@ -5576,7 +5576,7 @@
      },
      {
       "example": "'yaz' kelimesi hem mevsim adı olan isim köküdür hem de 'yazmak' fiilinin köküdür.",
-      "explanation": "Yazılışı ve okunuşu aynı olduğu halde farklı anlamlara gelen köklere sesteş kök denir. Bu kökler bazen isim bazen fiil kökü olarak kullanılabilir. Sınavda genellikle 'aşağıdaki kelimelerin kökleri sesteştir' şeklinde sorularla karşımıza çıkar.",
+      "explanation": "Yazılışı ve okunuşu aynı olduğu hâlde farklı anlamlara gelen köklere sesteş kök denir. Bu kökler bazen isim bazen fiil kökü olarak kullanılabilir. Sınavda genellikle 'aşağıdaki kelimelerin kökleri sesteştir' şeklinde sorularla karşımıza çıkar.",
       "points": [
        "Sesteşlik anlamla değil, yazılış ve okunuşla ilgilidir.",
        "Bir kökün isim mi fiil mi olduğunu cümledeki kullanımına bakarak anlarız."
@@ -5694,7 +5694,7 @@
       "q": "Giriş cümlesinin özelliği nedir?"
      },
      {
-      "a": "Çünkü boşluğa gelecek cümle, önceki cümleyle anlam ve bağlaç uyumu göstermelidir, aksi halde anlam bütünlüğü bozulur.",
+      "a": "Çünkü boşluğa gelecek cümle, önceki cümleyle anlam ve bağlaç uyumu göstermelidir, aksi hâlde anlam bütünlüğü bozulur.",
       "q": "Paragraf tamamlama sorularında boşluktan önceki cümleye neden dikkat edilmelidir?"
      }
     ],
@@ -6376,7 +6376,7 @@
    "summary": {
     "title": "Hormonlar",
     "oneLiner": "Hormonlar, endokrin bezlerden kana verilen ve hedef hücrelerin çalışmasını düzenleyen kimyasal habercilerdir.",
-    "overview": "Hormonlar çok az miktarda salgılanır, kanla taşınır ve yalnızca kendi reseptörü bulunan hedef hücrelerde etki eder. Yapılarına göre protein/peptit hormonlar ve steroid (lipit) hormonlar olarak ayrılırlar. TYT'de hormonların özellikleri, hormon ile enzim farkı ve temel hormonların görevleri sorulur.",
+    "overview": "Hormonlar çok az miktarda salgılanır, kanla taşınır ve yalnızca kendi reseptörü bulunan hedef hücrelerde etki eder. Yapılarına göre protein/peptit hormonlar ve steroit (lipit) hormonlar olarak ayrılırlar. TYT'de hormonların özellikleri, hormon ile enzim farkı ve temel hormonların görevleri sorulur.",
     "sections": [
      {
       "title": "Genel özellikler",
@@ -6394,7 +6394,7 @@
       "explanation": "Hormonlar kimyasal yapılarına göre iki ana grupta incelenir. Yapı, hormonun hücreye nasıl etki edeceğini belirler.",
       "points": [
        "Protein/peptit hormonlar: İnsülin, glukagon, büyüme hormonu, ADH, oksitosin. Hücre zarındaki reseptöre bağlanırlar.",
-       "Steroid hormonlar: Kolesterolden yapılır; östrojen, progesteron, testosteron, kortizol. Lipit yapılı oldukları için hücre zarından geçer ve hücre içindeki reseptöre bağlanır.",
+       "Steroit hormonlar: Kolesterolden yapılır; östrojen, progesteron, testosteron, kortizol. Lipit yapılı oldukları için hücre zarından geçer ve hücre içindeki reseptöre bağlanır.",
        "Amino asit türevi hormonlar: Tiroksin, adrenalin."
       ],
       "example": ""
@@ -6443,7 +6443,7 @@
     ],
     "mistakes": [
      "Hormonların enzim gibi tepkimeyi hızlandırdığını sanmak.",
-     "Tüm hormonların protein olduğunu sanmak; steroid hormonlar lipit yapılıdır.",
+     "Tüm hormonların protein olduğunu sanmak; steroit hormonlar lipit yapılıdır.",
      "İnsülin ile glukagonu karıştırmak; insülin kan şekerini düşürür.",
      "Endokrin bezlerin salgılarını kanalla iletildiğini sanmak; kanalsız bezlerdir ve kana salgılarlar."
     ],
@@ -6453,7 +6453,7 @@
       "a": "İnsülin salgılanır; hücreler glikozu alır, karaciğer glikojene çevirir ve kan şekeri düşer."
      },
      {
-      "q": "Steroid hormonlar hücre zarından neden kolayca geçer?",
+      "q": "Steroit hormonlar hücre zarından neden kolayca geçer?",
       "a": "Lipit yapılı oldukları için zardaki fosfolipitlerin arasından geçebilirler; reseptörleri hücre içindedir."
      },
      {
@@ -6477,7 +6477,7 @@
    "summary": {
     "title": "Güçlü ve Zayıf Etkileşimler",
     "oneLiner": "Atomları bir arada tutan güçlü etkileşimler (bağlar) ile moleküller arasındaki zayıf etkileşimler farklı özellikler gösterir.",
-    "overview": "Kimyasal türler arasındaki etkileşimler güçlü (kimyasal bağlar) ve zayıf (moleküller arası) olarak ikiye ayrılır. Hal değişiminde zayıf, kimyasal olayda güçlü etkileşimler kırılır. Molekülün polar ya da apolar olması, hangi zayıf etkileşimin oluşacağını ve kaynama noktasını belirler.",
+    "overview": "Kimyasal türler arasındaki etkileşimler güçlü (kimyasal bağlar) ve zayıf (moleküller arası) olarak ikiye ayrılır. Hâl değişiminde zayıf, kimyasal olayda güçlü etkileşimler kırılır. Molekülün polar ya da apolar olması, hangi zayıf etkileşimin oluşacağını ve kaynama noktasını belirler.",
     "sections": [
      {
       "title": "Güçlü etkileşimler (kimyasal bağlar)",
@@ -6491,7 +6491,7 @@
      },
      {
       "title": "Zayıf etkileşimler",
-      "explanation": "Moleküller (ya da iyon ve molekül) arasındaki çekim kuvvetleridir. Hal değişimi gibi fiziksel olaylarda kırılırlar, kovalent bağlar kırılmaz.",
+      "explanation": "Moleküller (ya da iyon ve molekül) arasındaki çekim kuvvetleridir. Hâl değişimi gibi fiziksel olaylarda kırılırlar, kovalent bağlar kırılmaz.",
       "points": [
        "Dipol-dipol: Polar moleküller arasında.",
        "İyon-dipol: İyon ile polar molekül arasında (tuzun suda çözünmesi).",
@@ -6547,7 +6547,7 @@
     "mistakes": [
      "Hidrojen bağını kimyasal bağ sanmak; zayıf bir moleküller arası etkileşimdir.",
      "Molekülde H varsa hidrojen bağı vardır sanmak; H atomunun F, O ya da N'ye bağlı olması gerekir (CH₄'te yoktur).",
-     "Hal değişiminde kovalent bağların koptuğunu sanmak.",
+     "Hâl değişiminde kovalent bağların koptuğunu sanmak.",
      "CO₂ bağları polar olduğu için molekülün polar olduğunu sanmak; molekül doğrusal ve simetriktir, apolardır.",
      "Apolar moleküller arasında etkileşim olmadığını sanmak; London kuvvetleri vardır."
     ],
@@ -6583,13 +6583,13 @@
    "source": "konu",
    "createdAt": 1791837555875,
    "summary": {
-    "title": "Maddenin Halleri",
-    "oneLiner": "Madde katı, sıvı, gaz ve plazma halinde bulunur; hal değişimleri fiziksel olaydır.",
-    "overview": "Maddenin halleri, tanecikler arasındaki uzaklığa ve taneciklerin hareketine göre ayrılır. Hal değişimleri sırasında maddenin kimliği değişmez, saf maddelerde sıcaklık sabit kalır. TYT'de tanecik modeli, hal değişim adları, ısıtma grafikleri ve temel gaz ilişkileri sorulur.",
+    "title": "Maddenin Hâlleri",
+    "oneLiner": "Madde katı, sıvı, gaz ve plazma hâlinde bulunur; hâl değişimleri fiziksel olaydır.",
+    "overview": "Maddenin hâlleri, tanecikler arasındaki uzaklığa ve taneciklerin hareketine göre ayrılır. Hâl değişimleri sırasında maddenin kimliği değişmez, saf maddelerde sıcaklık sabit kalır. TYT'de tanecik modeli, hâl değişim adları, ısıtma grafikleri ve temel gaz ilişkileri sorulur.",
     "sections": [
      {
       "title": "Katı, sıvı ve gaz özellikleri",
-      "explanation": "Üç halin farkı taneciklerin dizilişinden ve hareketinden gelir. Plazma ise iyonlaşmış gazdır (güneş, yıldızlar, neon lambası).",
+      "explanation": "Üç hâlin farkı taneciklerin dizilişinden ve hareketinden gelir. Plazma ise iyonlaşmış gazdır (güneş, yıldızlar, neon lambası).",
       "points": [
        "Katı: Tanecikler sıkı ve düzenli, yalnızca titreşir; belirli şekli ve hacmi vardır, sıkıştırılamaz.",
        "Sıvı: Tanecikler birbirine yakın ama düzensiz, kayarak hareket eder; belirli hacmi vardır, kabın şeklini alır.",
@@ -6598,21 +6598,21 @@
       "example": ""
      },
      {
-      "title": "Hal değişimleri",
-      "explanation": "Hal değişimleri taneciklerin kendisini değil, aralarındaki uzaklığı ve çekimi etkiler. Isı alan hal değişimleri endotermik, ısı veren hal değişimleri ekzotermiktir.",
+      "title": "Hâl değişimleri",
+      "explanation": "Hâl değişimleri taneciklerin kendisini değil, aralarındaki uzaklığı ve çekimi etkiler. Isı alan hâl değişimleri endotermik, ısı veren hâl değişimleri ekzotermiktir.",
       "points": [
        "Erime (katı → sıvı), buharlaşma (sıvı → gaz), süblimleşme (katı → gaz): ısı alır.",
        "Donma (sıvı → katı), yoğuşma (gaz → sıvı), kırağılaşma (gaz → katı): ısı verir.",
        "Süblimleşme örnekleri: naftalin, iyot, kuru buz (katı CO₂).",
-       "Hal değişiminde tanecik sayısı, kütle ve kimlik değişmez."
+       "Hâl değişiminde tanecik sayısı, kütle ve kimlik değişmez."
       ],
       "example": ""
      },
      {
       "title": "Isıtma grafikleri",
-      "explanation": "Saf bir maddeyi sürekli ısıtırken sıcaklık-zaman grafiğinde eğik bölümlerde tek bir hal ısınır, yatay bölümlerde ise hal değişimi olur ve sıcaklık sabit kalır. Verilen ısı bu sırada tanecikler arası çekimi yenmeye harcanır.",
+      "explanation": "Saf bir maddeyi sürekli ısıtırken sıcaklık-zaman grafiğinde eğik bölümlerde tek bir hâl ısınır, yatay bölümlerde ise hâl değişimi olur ve sıcaklık sabit kalır. Verilen ısı bu sırada tanecikler arası çekimi yenmeye harcanır.",
       "points": [
-       "Saf maddelerde erime ve kaynama sıcaklığı sabittir; karışımlarda hal değişimi boyunca sıcaklık değişir.",
+       "Saf maddelerde erime ve kaynama sıcaklığı sabittir; karışımlarda hâl değişimi boyunca sıcaklık değişir.",
        "Yatay bölgenin sıcaklığı erime ya da kaynama noktasıdır."
       ],
       "example": "Buz -10°C'den ısıtılırsa: katı ısınır, 0°C'de erir (sabit), sıvı ısınır, 100°C'de kaynar (sabit), gaz ısınır."
@@ -6672,16 +6672,16 @@
      },
      {
       "term": "Süblimleşme",
-      "definition": "Katının sıvı hale geçmeden doğrudan gaza dönüşmesi"
+      "definition": "Katının sıvı hâle geçmeden doğrudan gaza dönüşmesi"
      },
      {
       "term": "Plazma",
-      "definition": "İyonlaşmış gaz hali"
+      "definition": "İyonlaşmış gaz hâli"
      }
     ],
     "mistakes": [
-     "Hal değişiminde tanecik büyüklüğünün değiştiğini sanmak; değişen tanecikler arası uzaklıktır.",
-     "Saf maddede hal değişimi sırasında sıcaklığın artacağını düşünmek; sıcaklık sabit kalır.",
+     "Hâl değişiminde tanecik büyüklüğünün değiştiğini sanmak; değişen tanecikler arası uzaklıktır.",
+     "Saf maddede hâl değişimi sırasında sıcaklığın artacağını düşünmek; sıcaklık sabit kalır.",
      "Süblimleşme ile kırağılaşmayı karıştırmak; süblimleşme katıdan gaza geçiştir.",
      "Suyun yalnızca 100°C'de kaynadığını sanmak; kaynama noktası dış basınca bağlıdır.",
      "Gaz yasalarında Celsius'u Kelvin'e çevirmeyi unutmak."
@@ -6708,7 +6708,7 @@
       "a": "T₁ = 300 K, T₂ = 600 K; V₂ / V₁ = 2, yani 2 katına çıkar."
      }
     ],
-    "studyTip": "Hal değişimi adlarını okla gösterilen bir şema olarak çiz ve her oka \"ısı alır\" ya da \"ısı verir\" yaz. Grafik sorularında yatay bölgeler hal değişimidir."
+    "studyTip": "Hâl değişimi adlarını okla gösterilen bir şema olarak çiz ve her oka \"ısı alır\" ya da \"ısı verir\" yaz. Grafik sorularında yatay bölgeler hâl değişimidir."
    }
   },
   "kimya--katilar": {
@@ -6735,7 +6735,7 @@
       "title": "İyonik katılar",
       "explanation": "Katyon ve anyonlar iyonik bağla bir arada tutulur. Sert ama kırılgandırlar, erime noktaları yüksektir.",
       "points": [
-       "Katı halde elektriği iletmez; sıvı halde ve sulu çözeltide iletir.",
+       "Katı hâlde elektriği iletmez; sıvı hâlde ve sulu çözeltide iletir.",
        "Örnekler: NaCl, CaO, KBr."
       ],
       "example": ""
@@ -6752,7 +6752,7 @@
      },
      {
       "title": "Metalik katılar",
-      "explanation": "Metal atomlarının değerlik elektronları ortak bir elektron denizi oluşturur. Bu yüzden elektriği ve ısıyı iyi iletirler, parlaktırlar, dövülebilir ve tel haline getirilebilirler.",
+      "explanation": "Metal atomlarının değerlik elektronları ortak bir elektron denizi oluşturur. Bu yüzden elektriği ve ısıyı iyi iletirler, parlaktırlar, dövülebilir ve tel hâline getirilebilirler.",
       "points": [
        "Örnekler: Fe, Cu, Na, Al.",
        "Erime noktaları çok geniş bir aralıkta değişir (Na düşük, W çok yüksek)."
@@ -6790,13 +6790,13 @@
     ],
     "mistakes": [
      "Grafitin elektriği iletmediğini düşünmek; grafit iletir, elmas iletmez.",
-     "İyonik katıların katı halde de elektriği ilettiğini sanmak; iyonlar hareket edemez.",
+     "İyonik katıların katı hâlde de elektriği ilettiğini sanmak; iyonlar hareket edemez.",
      "Buzu ve şekeri iyonik katı sanmak; ikisi de moleküler katıdır.",
      "Amorf katıların belirli bir erime noktası olduğunu sanmak."
     ],
     "questions": [
      {
-      "q": "Katı halde elektriği iletmeyen, sıvı halde ileten madde hangi tür katıdır?",
+      "q": "Katı hâlde elektriği iletmeyen, sıvı hâlde ileten madde hangi tür katıdır?",
       "a": "İyonik katı (örneğin NaCl)."
      },
      {

@@ -111,7 +111,7 @@ function pushSheet() {
       try {
         yield pushEnable(at, $("#pu-p", box).checked);
         closeSheet();
-        toast(at ? "Tamam, her gün ".concat(at, "'de hatırlatırım.") : "Bildirimler açık.");
+        toast(at ? "Tamam, her gün ".concat(ek(at, "de"), " hatırlatırım.") : "Bildirimler açık.");
         render();
       } catch (x) {
         b.disabled = false;

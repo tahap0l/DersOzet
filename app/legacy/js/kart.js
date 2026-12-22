@@ -90,6 +90,7 @@ function ktAnswer(ok) {
   KT.done++;
   KT.i++;
   KT.show = false;
+  bump(dayKey(), "kart", 1);
   DB.save();
   if (KT.i >= KT.q.length && typeof celebrate === "function") celebrate();
   render();
