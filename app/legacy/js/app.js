@@ -31,6 +31,8 @@ var __async = (__this, __arguments, generator) => {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const I = {
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M10 7V5h4v2M7 7.5l.8 11.5h8.4L17 7.5M10.3 11v5M13.7 11v5"/></svg>',
   sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5V20"/></svg>',
@@ -44,6 +46,8 @@ const I = {
   target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>',
   medal: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 10 6 3.5h4l2 4M15.5 10 18 3.5h-4l-2 4"/><path d="m12 12.3.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3Z"/></svg>',
   school: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 5l9 4.5-9 4.5Z"/><path d="M7 11.5v4.5c1.5 1.3 3.2 2 5 2s3.5-.7 5-2v-4.5M21 9.5v5"/></svg>',
+  aktar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6.500A1.500 1.500 0 0 0 18.500 5h-14A1.500 1.500 0 0 0 3 6.500V14.500h9M1.500 18H12"/><rect x="15" y="11" width="6.500" height="10" rx="1.600"/><path d="M17.700 18.500h1.100"/></svg>',
+  oda: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9.5L12 4l8 5.5V20ZM4 15.5h16M8 15.5V20M16 15.5V20M10 9.5h4v3h-4Z"/></svg>',
   rooms: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 14.6c.6-.2 1.3-.3 2-.3 2.2 0 4 1.3 4.5 4.2"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>',
   mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
@@ -155,7 +159,7 @@ const chip = (s) => s ? '<span class="chip" style="--c:'.concat(subjColor(s), '"
 function taskRow(wk, t) {
   const slug = t.topic ? topicSlug(t.subject, t.topic) : "";
   const has = slug && sumFor(slug);
-  const link = !t.topic ? "" : has ? '<a class="tlink" href="#/konu/'.concat(encodeURIComponent(slug), '">Özeti aç</a>') : '<a class="tlink soft" href="#/asistan/ozet/'.concat(encodeURIComponent((t.subject || "") + "|" + t.topic), '">Özet çıkar</a>');
+  const link = (typeof ktpLink === "function" ? ktpLink(t) : "") + (!t.topic ? "" : has ? '<a class="tlink" href="#/konu/'.concat(encodeURIComponent(slug), '">Özeti aç</a>') : '<a class="tlink soft" href="#/asistan/ozet/'.concat(encodeURIComponent((t.subject || "") + "|" + t.topic), '">Özet çıkar</a>'));
   return '<li class="task'.concat(t.done ? " done" : "").concat(ui.biten === t.id ? " yeni" : "", '" style="--c:').concat(subjColor(t.subject), '">\n    <label class="check"><input type="checkbox" data-done="').concat(wk, "|").concat(esc(t.id), '"').concat(t.done ? " checked" : "", ' aria-label="').concat(esc(t.label || t.text), ' tamamlandı"><span class="box" aria-hidden="true"></span></label>\n    <div class="task-b"><p class="task-t">').concat(esc(t.label || sentence(t.text)), "</p>").concat((() => {
     const vid = typeof taskVideoHTML === "function" ? taskVideoHTML(wk, t) : "";
     return (t.subject || link || t.src === "dershane" || t.mv != null || t.tk ? '<div class="task-m">'.concat(chip(t.subject)).concat(typeof kcTasindi === "function" ? kcTasindi(t) : "").concat(t.src === "dershane" ? '<span class="from-sc" title="'.concat(esc(t.school || "Dershane"), '">').concat(I.school, "Dershane</span>") : "").concat(link, "</div>") : "") + vid;
@@ -170,10 +174,10 @@ function taskDone(wk, id, on) {
     bump(task.doneOn, "tasks", 1);
     const mk = typeof mufAutoMark === "function" && mufAutoMark(task);
     if (mk) setTimeout(() => toast("Konu takibine eklendi: ".concat(mk.name)), 900);
-  } else {
-    bump(task.doneOn || dayKey(), "tasks", -1);
-    delete task.doneOn;
-  }
+  } else bump(task.doneOn || dayKey(), "tasks", -1);
+  if (typeof KMP !== "undefined") KMP.gorevBitti(task, on);
+  if (typeof KTP !== "undefined") KTP.gorevBitti(task, on);
+  if (!on) delete task.doneOn;
   if (task.src === "dershane" && task.pid) Cloud.queueProgress(task.pid);
   const bag = task.of || task.tk;
   if (bag) {
@@ -257,17 +261,17 @@ function programView() {
   const wk = ui.week, w = DB.week(wk), isThis = wk === thisWeek(), mon = fromKey(wk);
   if (ui.day == null) ui.day = isThis ? todayIdx() : 0;
   const tasks = w ? w.tasks : [];
-  const dayTasks = tasks.filter((t) => t.day === ui.day);
+  const dayTasks = tasks.filter((t) => t.day === ui.day), tas = isTeacher() ? [] : kcTasma(wk), yuk = isTeacher() ? 0 : kcYuk(wk, ui.day);
   const chips = DAYS_S.map((d, i) => {
     const n = tasks.filter((t) => t.day === i).length, dn = tasks.filter((t) => t.day === i && t.done).length;
     const today = isThis && i === todayIdx();
-    return '<button class="dchip'.concat(i === ui.day ? " on" : "").concat(today ? " today" : "", '" data-act="day" data-i="').concat(i, '" role="tab" aria-selected="').concat(i === ui.day, '">\n      <span class="dc-d">').concat(d, '</span><span class="dc-n">').concat(addDays(mon, i).getDate(), '</span><span class="dc-c" aria-label="').concat(n, ' görev">').concat(n ? dn === n ? "✓" : n : "", "</span></button>");
+    return '<button class="dchip'.concat(i === ui.day ? " on" : "").concat(today ? " today" : "").concat(tas.some((x) => x.d === i) ? " tas" : "", '" data-act="day" data-i="').concat(i, '" role="tab" aria-selected="').concat(i === ui.day, '">\n      <span class="dc-d">').concat(d, '</span><span class="dc-n">').concat(addDays(mon, i).getDate(), '</span><span class="dc-c" aria-label="').concat(n, ' görev">').concat(n ? dn === n ? "✓" : n : "", "</span></button>");
   }).join("");
   const ready = tasks.filter((t) => t.topic && sumFor(topicSlug(t.subject, t.topic))).length;
   return '\n  <header class="page-head"><h1>Program</h1></header>\n  <div class="weeknav">\n    <button class="icon-btn" data-act="wk" data-d="-1" aria-label="Önceki hafta">'.concat(I.back, '</button>\n    <div class="wk-mid"><p class="wk-r">').concat(weekRange(wk), '</p><p class="wk-l">').concat(isThis ? "Bu hafta" : '<button class="link" data-act="wk-now">Bu haftaya dön</button>').concat(w && w.label ? ", " + esc(w.label) : "", '</p></div>\n    <button class="icon-btn" data-act="wk" data-d="1" aria-label="Sonraki hafta">').concat(I.next, "</button>\n  </div>\n  ").concat((() => {
     const wp = weekProgress(wk);
     return wp ? '<div class="wprog" aria-label="Haftanın yüzde '.concat(ek(wp.pct, "si"), ' tamam"><div class="wprog-bar"><div style="width:').concat(wp.pct, '%"></div></div><span>%').concat(wp.pct, "</span></div>") : "";
-  })(), '\n  <div class="days" role="tablist" aria-label="Günler">').concat(chips, '</div>\n  <section class="block">\n    <div class="block-head"><h2>').concat(DAYS[ui.day], ", ").concat(fmtDay(addDays(mon, ui.day)), "</h2>").concat(dayTasks.length ? '<span class="hint">'.concat(dayTasks.filter((t) => t.done).length, "/").concat(dayTasks.length, "</span>") : "", "</div>\n    ").concat(dayTasks.length ? '<ul class="tasks">'.concat(dayTasks.map((t) => taskRow(wk, t)).join(""), "</ul>") : '<p class="hint">'.concat(tasks.length ? "Bu günde görev yok." : "Bu hafta için program yok. Excel yükle, görev yaz ya da plan oluştur.", "</p>"), '\n  </section>\n  <div class="actions">\n    <button class="btn primary" data-act="add">Görev ekle</button>\n    <button class="btn" data-act="upload">Excel yükle</button>\n    <a class="btn" href="#/asistan/plan">').concat(I.spark, "Plan oluştur</a>\n  </div>\n  ").concat(tasks.length ? '<p class="hint">'.concat(tasks.length, " görev, ").concat(tasks.filter((t) => t.done).length, " tamamlandı, ").concat(ready, ' görevin konu özeti hazır.</p>\n  <div class="row links"><button class="link" data-act="week-pdf">Haftalık PDF indir</button><button class="link danger" data-act="week-clear">Haftayı temizle</button></div>\n  ').concat(weekOverviewHTML(wk, w)) : "");
+  })(), '\n  <div class="days" role="tablist" aria-label="Günler">').concat(chips, "</div>\n  ").concat(kcTasSerit(tas)).concat(knuSerit(wk), '\n  <section class="block">\n    <div class="block-head"><h2>').concat(DAYS[ui.day], ", ").concat(fmtDay(addDays(mon, ui.day)), "</h2>").concat(dayTasks.length ? '<span class="hint">'.concat(yuk ? dkYaz(yuk) + " · " : "").concat(dayTasks.filter((t) => t.done).length, "/").concat(dayTasks.length, "</span>") : "", "</div>\n    ").concat(dayTasks.length ? '<ul class="tasks">'.concat(dayTasks.map((t) => taskRow(wk, t)).join(""), "</ul>") : '<p class="hint">'.concat(tasks.length ? "Bu günde görev yok." : "Bu hafta için program yok. Excel yükle, görev yaz ya da plan oluştur.", "</p>"), '\n  </section>\n  <div class="actions">\n    <button class="btn primary" data-act="add">Görev ekle</button>\n    <button class="btn" data-act="upload">Excel yükle</button>\n    <a class="btn" href="#/asistan/plan">').concat(I.spark, "Plan oluştur</a>\n  </div>\n  ").concat(tasks.length ? '<p class="hint">'.concat(tasks.length, " görev, ").concat(tasks.filter((t) => t.done).length, " tamamlandı, ").concat(ready, ' görevin konu özeti hazır.</p>\n  <div class="row links"><button class="link" data-act="week-pdf">Haftalık PDF indir</button><button class="link danger" data-act="week-clear">Haftayı temizle</button></div>\n  ').concat(weekOverviewHTML(wk, w)) : "");
 }
 function weekOverviewHTML(wk, w) {
   const auto = weekAuto(wk);
@@ -318,7 +322,7 @@ function topicView() {
   const w = DB.week(thisWeek());
   const tasks = w ? w.tasks.filter((t) => t.topic && topicSlug(t.subject, t.topic) === slug) : [];
   const tp = { slug, subject: sd.subject, name: sd.name, tasks };
-  return '<header class="page-head slim"><button class="back" data-act="back">'.concat(I.back, 'Geri</button>\n    <div class="row">').concat(typeof ttsOk === "function" && ttsOk() ? '<button class="btn sm" data-act="tts-start"'.concat(typeof TTS !== "undefined" && TTS.on && TTS.slug === slug ? " hidden" : "", '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>') : "", '<button class="btn sm" data-act="topic-pdf">PDF indir</button>').concat(mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : "", "</div></header>\n    ").concat(typeof simLinksHTML === "function" ? simLinksHTML(slug) : "", "\n    ").concat(typeof tsKonuLink === "function" ? tsKonuLink(sd.subject, sd.name) : "", '\n    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="').concat(esc(sd.name || ""), '">').concat(I.chat, "Bu konuda takıldığın yeri ").concat(mAd("e"), ' sor</button></div>\n    <div class="reader">').concat(topicDocHTML(tp, Object.assign({ mine }, sd), false), "</div>");
+  return '<header class="page-head slim"><button class="back" data-act="back">'.concat(I.back, 'Geri</button>\n    <div class="row">').concat(typeof ttsOk === "function" && ttsOk() ? '<button class="btn sm" data-act="tts-start"'.concat(typeof TTS !== "undefined" && TTS.on && TTS.slug === slug ? " hidden" : "", '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>') : "", '<button class="btn sm" data-act="topic-pdf">PDF indir</button>').concat(mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : "", "</div></header>\n    ").concat(typeof simLinksHTML === "function" ? simLinksHTML(slug) : "", "\n    ").concat(typeof tsKonuLink === "function" ? tsKonuLink(sd.subject, sd.name) : "", '\n    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="').concat(esc(sd.name || ""), '">').concat(I.chat, "Bu konuda takıldığın yeri ").concat(mAd("e"), " sor</button>").concat(anlLinks(sd.subject, sd.name), '</div>\n    <div class="reader">').concat(topicDocHTML(tp, Object.assign({ mine }, sd), false), "</div>");
 }
 function profileView() {
   const p = DB.d.profile, c = p.city;
@@ -338,18 +342,20 @@ function assistantView() {
     const i = a.indexOf("/");
     return i < 0 ? [a, ""] : [a.slice(0, i), a.slice(i + 1)];
   })();
-  const seg = '<div class="seg" role="tablist">'.concat([["sor", "Soru sor"], ["plan", "Program"], ["ozet", "Özet"], ["ayar", "Ayarlar"]].map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/asistan/').concat(k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>");
-  const eng = tab === "sor" || DB.d.ai.engine === "bulut" && tab !== "ayar" ? "" : '<div class="engine"><span class="eng-dot'.concat(AI.ready() ? " on" : "", '" aria-hidden="true"></span><span>Yapay zekâ: <strong>').concat(esc(AI.label()), "</strong></span>").concat(tab !== "ayar" ? '<a href="#/asistan/ayar">Değiştir</a>' : "", "</div>");
+  const seg = '<div class="seg as-seg" role="tablist">'.concat([["sor", "Soru sor"]].concat(isTeacher() ? [] : [["ogretmen", "Öğretmen"]], [["plan", "Program"], ["ozet", "Özet"], ["ayar", "Ayarlar"]]).map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/asistan/').concat(k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>");
+  const eng = tab === "sor" || tab === "ogretmen" || DB.d.ai.engine === "bulut" && tab !== "ayar" ? "" : '<div class="engine"><span class="eng-dot'.concat(AI.ready() ? " on" : "", '" aria-hidden="true"></span><span>Yapay zekâ: <strong>').concat(esc(AI.label()), "</strong></span>").concat(tab !== "ayar" ? '<a href="#/asistan/ayar">Değiştir</a>' : "", "</div>");
   let body = "";
   if (tab === "ayar") body = aiSettingsHTML();
   else if (tab === "ozet") body = summaryFormHTML(rest);
   else if (tab === "plan") body = planFormHTML();
+  else if (tab === "ogretmen") body = anlHub();
   else body = askHTML();
   return '<header class="page-head slim"><button class="back" data-act="back">'.concat(I.back, 'Geri</button></header>\n    <h1 class="page-title">').concat(I.spark, "Asistan</h1>").concat(seg).concat(eng).concat(body);
 }
 assistantView.after = () => {
   const a = route.arg || "sor";
   if (a === "sor" || a.startsWith("sor/")) askAfter();
+  if (a === "ogretmen") anlHubAfter();
   if (a === "plan" && Cloud.uid && typeof NT !== "undefined" && !NT.list && !ui.ntTried) {
     ui.ntTried = true;
     ntLoad().then(() => {
@@ -733,6 +739,18 @@ function render() {
     window.__DO_READY = true;
     window.__diag && __diag.mark("ready");
   }
+  if (route.page === "aktar" && (route.arg && aktYalin() || aktAcikMi())) {
+    const y = aktYalin();
+    if (!aktAcikMi()) app.innerHTML = aktarView();
+    renderNav(!y);
+    aktarView.after();
+    if (!y) {
+      surePaint();
+      gzPaint();
+      ortBoya();
+    }
+    return;
+  }
   if (Cloud.enabled && !Cloud.uid && (!DB.d.guest || route.page === "giris")) {
     loginPaint();
     renderNav(isGuest() && DB.d.onboarded);
@@ -770,6 +788,7 @@ function render() {
   }
   if (cal && CAL.id === route.arg && $("#cal")) {
     calHead();
+    dnmTazele();
     surePaint();
     gzPaint();
     return;
@@ -790,9 +809,20 @@ function render() {
   syncRadios(app);
   profileNudge();
   checkBadges();
+  segGor(app);
   surePaint();
   if (typeof gzPaint === "function") gzPaint();
+  if (typeof ortBoya === "function") ortBoya();
   if (route.page === "bugun" && DB.d.profile.city && (!WX.data || Date.now() - WX.data.at > 30 * 60 * 1e3) && !WX.loading && !Retry.wait("hava")) wxRefresh();
+}
+function segGor(k) {
+  $$(".seg", k).forEach((s) => {
+    if (s.scrollWidth <= s.clientWidth + 1) return;
+    const b = $(".on", s);
+    if (!b) return;
+    const r = b.getBoundingClientRect(), q = s.getBoundingClientRect();
+    if (r.left < q.left + 4 || r.right > q.right - 4) s.scrollLeft += r.left - q.left - (q.width - r.width) / 2;
+  });
 }
 function bindWelcome() {
   const f = $("#w-form");
@@ -905,14 +935,18 @@ function taskSheet(wk, t) {
   const isNew = !t;
   t = t || { day: route.page === "program" ? ui.day : todayIdx(), text: "", subject: "", topic: "" };
   const mon = fromKey(wk);
-  const topicOpts = (s) => {
-    const list = s ? topicsOfSubject(s) : [];
-    return '<option value="">'.concat(s ? "Konu yok ya da otomatik bul" : "Önce ders seç", "</option>") + list.map((n) => "<option".concat(n === t.topic ? " selected" : "", ">").concat(esc(n), "</option>")).join("");
-  };
+  const topicOpts = (s) => '<option value="">'.concat(s ? "Konu yok ya da otomatik bul" : "Önce ders seç", "</option>") + (s ? knuSecenek(s, t.topic) : "");
+  let elle = false;
   const box = openSheet(isNew ? "Görev ekle" : "Görevi düzenle", '\n    <label class="f-h" for="ts-t">Görev</label>\n    <input id="ts-t" class="input" value="'.concat(esc(t.label || t.text), '" maxlength="140" placeholder="Örn. Mutlak değer 20 soru çöz" autocomplete="off" autofocus>\n    <label class="f-h" for="ts-d">Gün</label>\n    <select id="ts-d">').concat(DAYS.map((d, i) => '<option value="'.concat(i, '"').concat(i === t.day ? " selected" : "", ">").concat(d, ", ").concat(fmtDay(addDays(mon, i)), "</option>")).join(""), '</select>\n    <div class="two">\n      <div><label class="f-h" for="ts-s">Ders</label><select id="ts-s"><option value="">Belirtilmemiş</option>').concat(SUBJ_ORDER.map((s) => "<option".concat(s === t.subject ? " selected" : "", ">").concat(esc(s), "</option>")).join(""), '</select></div>\n      <div><label class="f-h" for="ts-k">Konu</label><select id="ts-k">').concat(topicOpts(t.subject), '</select></div>\n    </div>\n    <p class="err" id="ts-e" role="alert"></p>\n    <div class="row"><button class="btn primary" id="ts-save">').concat(isNew ? "Ekle" : "Kaydet", "</button>").concat(isNew ? "" : '<button class="btn danger" id="ts-del">Sil</button>', "</div>"));
   $("#ts-s", box).addEventListener("change", (e) => {
+    elle = true;
+    const k = t.topic;
     t.topic = "";
     $("#ts-k", box).innerHTML = topicOpts(e.target.value);
+    t.topic = k;
+  });
+  $("#ts-k", box).addEventListener("change", () => {
+    elle = true;
   });
   $("#ts-save", box).addEventListener("click", () => {
     const text = $("#ts-t", box).value.trim();
@@ -922,6 +956,7 @@ function taskSheet(wk, t) {
     }
     const g = guessTask(text);
     let n = { text, label: text, day: Number($("#ts-d", box).value), subject: $("#ts-s", box).value || g.subject, topic: $("#ts-k", box).value, type: g.type };
+    if (elle && $("#ts-s", box).value && knuElle(text, n.subject, n.topic)) n.km = 1;
     if (!n.topic) n = libraryMatch([n], libIndex()).tasks[0];
     const w = DB.ensureWeek(wk);
     if (isNew) w.tasks.push(Object.assign({ id: "m" + uid(), done: false, src: "el" }, n));
@@ -1200,6 +1235,7 @@ function restore(file) {
   r.readAsText(file);
 }
 const ACT = {
+  "knu-sec": (el) => knuSheet(el.dataset.w),
   "sheet-close": () => closeSheet(),
   back: () => {
     if (history.length > 1) history.back();
@@ -1774,12 +1810,16 @@ function boot() {
       render();
       if (!Cloud.uid) sosAyar();
     }
-    sureLoop();
-    if (SW().running && SW().gor) {
-      const uz = Date.now() - SW().gor;
-      SW().gor = 0;
-      sureSor(uz);
+    const kn = DB.d.onboarded ? KNU.yenile() : 0;
+    if (kn && kn.n) {
+      if (/^(bugun|program)$/.test(route.page) && !sheetEl) render();
+      setTimeout(() => toast(kn.yan ? "".concat(kn.n, " görevin dersi ya da konusu düzeltildi") : "".concat(kn.n, " görevin dersi ya da konusu bulundu"), { label: "Geri al", fn: () => {
+        KNU.geriAl();
+        render();
+      } }), 1200);
     }
+    sureLoop();
+    KYD.acilis();
     if (typeof SP !== "undefined" && SP.on) {
       SP.refresh();
       SP.sdk();

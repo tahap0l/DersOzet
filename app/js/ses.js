@@ -14,11 +14,11 @@ const SES_HATA = { 'not-allowed': 'Mikrofon izni kapalı. Adres çubuğundaki ki
 
 /* ---------- dinleme ---------- */
 function sesDinle(o){ // o: { ara(metin), son(metin), hata(kod) }
-  if (!SES_SR){ o.hata('yok'); return null; } sesSus(); sesBirak();
+  if (!SES_SR){ o.hata('yok'); return null; } sesSus(); sesBirak(); ortKis('mik', 1);
   const r = SES.rec = new SES_SR(); r.lang = 'tr-TR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; let tum = '', bitti = false;
   r.onresult = e => { let s = ''; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript + ' '; tum = s.replace(/\s+/g, ' ').trim(); if (o.ara) o.ara(tum); };
   r.onerror = e => { if (bitti || e.error === 'aborted') return; if (e.error === 'no-speech' && tum) return; bitti = true; o.hata(e.error); };
-  r.onend = () => { if (SES.rec === r) SES.rec = null; if (bitti) return; bitti = true; if (tum) o.son(tum); else o.hata('no-speech'); };
+  r.onend = () => { if (SES.rec === r || !SES.rec){ SES.rec = null; ortKis('mik', 0); } if (bitti) return; bitti = true; if (tum) o.son(tum); else o.hata('no-speech'); };
   r.birak = () => { bitti = true; try { r.abort(); } catch(e){} }; try { r.start(); } catch(e){ bitti = true; SES.rec = null; o.hata('audio-capture'); } return r;
 }
 function sesBirak(){ if (SES.rec){ const r = SES.rec; SES.rec = null; r.birak(); } }
@@ -37,12 +37,12 @@ function sesMetin(t){
   return ttsSay(t.replace(/\n+/g, '. ').replace(/\s*\.(\s*\.)+/g, '.'));
 }
 function sesSira(){
-  const p = SES.sira.shift(), tok = SES.tok; if (!p){ SES.on = false; const b = SES.bit; SES.bit = null; if (b) b(); return; } SES.on = true;
+  const p = SES.sira.shift(), tok = SES.tok; ortKis('oku', !!p); if (!p){ SES.on = false; const b = SES.bit; SES.bit = null; if (b) b(); return; } SES.on = true;
   const u = new SpeechSynthesisUtterance(p), v = TTS.voice || ttsPickVoice(); u.lang = v ? v.lang : 'tr-TR'; if (v){ try { u.voice = v; } catch(e){} } u.rate = TTS.rate(); u.pitch = 1.08;
   let ok = false; const ileri = () => { if (ok) return; ok = true; clearTimeout(g); if (tok === SES.tok) sesSira(); }, g = setTimeout(ileri, 5000 + p.length * 150 / TTS.rate()); // sesi biten ama haber vermeyen tarayıcı için
   u.onend = ileri; u.onerror = ileri; SES.u = u; setTimeout(() => { if (tok === SES.tok) speechSynthesis.speak(u); }, 30);
 }
-function sesSus(){ SES.tok++; SES.sira = []; SES.bit = null; SES.on = false; if (ttsOk()) try { speechSynthesis.cancel(); } catch(e){} $$('.ch-oku.on').forEach(b => { b.classList.remove('on'); b.textContent = 'Sesli oku'; }); }
+function sesSus(){ SES.tok++; SES.sira = []; SES.bit = null; SES.on = false; ortKis('oku', 0); if (ttsOk()) try { speechSynthesis.cancel(); } catch(e){} $$('.ch-oku.on').forEach(b => { b.classList.remove('on'); b.textContent = 'Sesli oku'; }); }
 function sesOku(t, bit){ if (typeof TTS !== 'undefined' && TTS.on) ttsStop(); sesSus(); if (!ttsOk()){ if (bit) bit(); return; } SES.sira = ttsChunks(sesMetin(t)); SES.bit = bit || null; sesSira(); }
 /* yazılmakta olan cevabı bitmiş cümlelerine göre okur */
 function sesAkis(bit){
@@ -66,15 +66,21 @@ const kmYer = n => { const d = addDays(new Date(), n); return { wk: wkKey(monday
 const kmKonu = t => { const g = guessTask(t), m = libraryMatch([{ text: t, subject: g.subject || '' }], libIndex()).tasks[0] || {}; return m.topic ? { s: m.subject, k: m.topic } : null; };
 const kmSayfa = [[/program/, 'program', 'Programını'], [/oda(lar|)/, 'odalar', 'Odaları'], [/laboratuvar/, 'lab', 'Laboratuvarı'], [/defter|notlar/, 'defter', 'Defterini'], [/ilerleme|analiz|istatistik/, 'ilerleme', 'İlerlemeni'], [/satranç/, 'satranc', 'Satrancı'], [/kitaplı[kğ]|özetler/, 'kitaplik', 'Kitaplığı'], [/profil|ayar/, 'profil', 'Profilini'], [/yarış|düello/, 'yaris', 'Yarışı'], [/dershane/, 'dershane', 'Dershaneyi'], [/çalışma ekran/, 'calis', 'Çalışma ekranını'], [/ana sayfa|bugün sayfa/, 'bugun', 'Ana sayfayı']];
 /* tanınan komutu yapar ve söyleyeceği cümleyi döner; tanımazsa null (o zaman soru sayılır) */
+/* menüdeki öbür sayfalar: "konu ağacını aç", "kitaplarımı göster" */
+function kmDaha(ad){ const L = stemWords(ad); let e = null, n = 0; NAV_MORE.forEach(m => { if (m[5] && !m[5]()) return; const w = stemWords(typeof m[0] === 'function' ? m[0]() : m[0]); if (w.length > n && L.length <= w.length + 1 && w.every(x => L.some(y => anlKok(x, y)))){ e = m; n = w.length; } }); return e; }
 function komut(ham){
   const t = kmDuz(ham); if (!t || t.length > 140) return null; const d = DB.d, bu = thisWeek(), di = todayIdx(), hoca = isTeacher(); let m, x;
   const gor = n => { const y = kmYer(n), w = DB.week(y.wk); return { y, l: w ? w.tasks.filter(z => z.day === y.day && !z.tk) : [] }; }, dur = () => { if (!sureNow()) return false; sureToggle(); return true; };
   if (/^(sus|sessiz ol|konuşma|kapat|kapan|görüşürüz|hoşça kal|teşekkürler bu kadar)$/.test(t)) return { y: 'Görüşürüz.', kapat: 1 };
   if (/^(ne(ler)? yapabil(ir|iyor)sin|yardım|komutlar)( bana)?$/.test(t)) return { y: 'Sayaç başlatabilir, görevlerini okuyabilir, programına görev ekleyebilir, konu özeti, deney ya da test açabilirim. Örneğin "yarına 40 soru matematik ekle" ya da "basınç özetini aç" diyebilirsin.' };
+  if (sdSuruyor() && /(kronometre|sayaç|sayacı|süreyi|odak turu|pomodoro|mola|durdur|duraklat)/.test(t)) return { y: `Sınıf denemen sürüyor, ${Math.max(1, Math.round(exLeft() / 60))} dakikan var. Süre herkeste aynı anda işler.` };
   if (/^saat kaç$/.test(t)){ const n = new Date(); return { y: `Saat ${n.getHours()}.${String(n.getMinutes()).padStart(2, '0')}.` }; }
   if (/(yks|sınav)\S*( \S+)? (kaç gün|ne kadar)( kaldı| var)?$|^kaç gün kaldı$/.test(t)) return { y: `Sınava ${daysLeft()} gün var.` };
   if ((m = t.match(/^(?:(\d{1,3}) ?(?:dakika(?:lık)?|dk(?:lık)?) )?(?:odak|pomodoro|çalışma)(?: turu| sayacı| sayacını| süresi| süresini)? (?:başlat|aç|kur|başlasın)$/)) || (m = t.match(/^(\d{1,3}) ?(?:dakika|dk)(?:lık)? (?:sayaç|süre|zamanlayıcı) (?:başlat|kur|aç)$/))){
     if (m[1]){ d.focus.focus = Math.max(5, Math.min(120, Number(m[1]))); } if (sureNow()) dur(); pmSetMode('focus'); ui.fmode = 'pm'; pmStart(); DB.save(); sureRepaint(); return { y: `${d.focus.focus} dakikalık odak turunu başlattım. Kolay gelsin.`, kapat: 1, git: '#/odak' }; }
+  if ((x = ortKomut(t))) return x;
+  if (aktVar() && /^(telefon|tablet|bilgisayar)\S*( \S+)? (bağla|eşle|aktar)$|^(kare ?kodu?|qr kodu?)( aç| göster|)$|^telefonla (fotoğraf )?çek$/.test(t)) return { y: 'Aktarım sayfasını açıyorum.', git: '#/aktar', kapat: 1 };
+  if (/^((çalışma )?odam(ı|)|odanı)( aç| göster|)$/.test(t)) return { y: 'Odayı açıyorum.', git: '#/odam', kapat: 1 };
   if (/^(kronometre|kronometreyi|süreyi|süre|sayacı|sayaç) (başlat|aç|çalıştır|devam ettir|başlasın)$/.test(t)){ ui.fmode = 'sw'; if (!SW().running) sureToggle(); return { y: 'Kronometreyi başlattım.', kapat: 1, git: '#/odak' }; }
   if (/^(kronometreyi|süreyi|sayacı|odağı|odak turunu)? ?(durdur|duraklat|beklet)$/.test(t)) return { y: dur() ? 'Süreyi duraklattım.' : 'Çalışan bir sayaç yok.' };
   if (/^(bir |kısa |)(mola|ara)( ver| verelim| başlat| zamanı|)$/.test(t)){ ACT['kc-mola'](); return { y: `${d.focus.brk} dakikalık mola başladı.` }; }
@@ -92,11 +98,14 @@ function komut(ham){
   if ((m = t.match(/^(.+?) deneyini? (?:aç|başlat|göster|yapalım)$/)) && typeof LAB !== 'undefined'){ x = searchAll(m[1]).find(z => z.h.startsWith('#/lab/')); if (x) return { y: `${x.t} deneyini açıyorum.`, git: x.h, kapat: 1 }; }
   if (/^(soru çözelim|test aç|test çözelim|beni sına|günün soruları(nı aç|))$/.test(t)) return { y: 'Bugünün 5 sorusunu açıyorum.', git: '#/test/gun', kapat: 1 };
   if ((m = t.match(/^(.+?)(?:den|dan|ten|tan| konusundan| hakkında| dersinden) (?:soru çözelim|test aç|test çözelim|soru aç|test yap)$/)) && (x = kmKonu(m[1]) || (canonSubject(m[1]) && SUBJ_ORDER.includes(canonSubject(m[1])) ? { s: canonSubject(m[1]), k: '' } : null))) return { y: `${x.k || x.s} sorularını açıyorum.`, kapat: 1, f: () => ACT['kc-konu']({ dataset: { k: x.s + '|' + x.k } }) };
+  if (!hoca && /^(beni )?(sözlü yap|sözlüye kaldır|sözlü sınav( yap)?)$/.test(t)){ const g = todayTopics()[0]; return { y: g ? `${g.name} konusundan sözlü yapıyorum.` : 'Hangi konudan sorayım? Konuyu seç, başlayalım.', git: g ? '#/sozlu/' + encodeURIComponent(anlKey(g.subject, g.name)) : '#/asistan/ogretmen', kapat: 1 }; }
+  if (!hoca && (m = t.match(/^(?:beni )?(.+?)(?:den|dan|ten|tan| konusundan| konusunda| hakkında) (?:beni )?(?:sözlü yap|sözlüye kaldır|sözlü sınav yap)$/)) && (x = kmKonu(m[1]))) return { y: `${x.k} konusundan sözlü yapıyorum.`, git: '#/sozlu/' + encodeURIComponent(anlKey(x.s, x.k)), kapat: 1 };
+  if (!hoca && (m = t.match(/^(?:sana )?(.+?)(?: konusunu|[ıiuü]|y[ıiuü]|n[ıiuü]|) (?:sana )?(?:anlatayım|anlatacağım|anlatmak istiyorum|anlatabilir miyim)$/)) && (x = kmKonu(m[1]))) return { y: `Dinliyorum. Bana ${x.k} konusunu anlat.`, git: '#/anlat/' + encodeURIComponent(anlKey(x.s, x.k)), kapat: 1 };
   if (/^(maskotumu|maskotu|maskot|evrimi|evrimini|gardırobu|gardırop|kostümler|kostümleri|kostüm)( aç| göster| değiştir| izle|)$/.test(t)) return { y: 'Gardırobumu açıyorum.', git: '#/kebelek', kapat: 1 };
   if (!hoca && /^(kaçıncı seviyedeyiz|kaçıncı seviyedeyim|seviyen kaç|seviyem kaç|seviyemiz kaç|kaç xp(m var|im var|imiz var|)|seviye)$/.test(t)){ const s = mkSev(); return { y: `${s.lv}. seviyedeyiz.${s.kal ? ` ${s.lv + 1}. seviyeye ${s.kal} XP kaldı.` : ''}`, git: '#/kebelek' }; }
   if (/^(temayı|temamı) (değiştir|tasarla|aç|düzenle)$|^(yeni tema|temalar|temaları)( yap| tasarla| aç| göster|)$/.test(t)) return { y: 'Temaları açıyorum.', git: '#/tema', kapat: 1 };
   if ((m = t.match(/^(koyu|karanlık|gece|açık|aydınlık|gündüz) (?:tema|tem|mod|görünüm)(?:a geç|ya geç|u aç|ı aç|yı aç|)(?: aç| geç| yap|)$/))){ d.profile.theme = /koyu|karanlık|gece/.test(m[1]) ? 'dark' : 'light'; DB.save(); applyTheme(); return { y: d.profile.theme === 'dark' ? 'Koyu görünüme geçtim.' : 'Açık görünüme geçtim.' }; }
-  if ((m = t.match(/^(.+?)( sayfasını| sayfası|) (aç|göster|git)$/)) && m[1].split(' ').length <= 3){ x = kmSayfa.find(z => z[0].test(m[1])); if (x && NAV.some(n => n.id === x[1])) return { y: `${x[2]} açıyorum.`, git: '#/' + x[1], kapat: 1 }; }
+  if ((m = t.match(/^(.+?)( sayfasını| sayfası|) (aç|göster|git)$/)) && m[1].split(' ').length <= 3){ x = kmSayfa.find(z => z[0].test(m[1])); if (x && NAV.some(n => n.id === x[1])) return { y: `${x[2]} açıyorum.`, git: '#/' + x[1], kapat: 1 }; if ((x = kmDaha(m[1]))) return { y: 'Açıyorum.', git: x[1], kapat: 1 }; }
   return null;
 }
 const komutGit = r => { if (r.f) r.f(); else if (r.git) go(r.git); };

@@ -13,6 +13,8 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
 /* ---------- ikonlar ---------- */
 const I = {
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M10 7V5h4v2M7 7.5l.8 11.5h8.4L17 7.5M10.3 11v5M13.7 11v5"/></svg>',
   sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5V20"/></svg>',
@@ -26,6 +28,8 @@ const I = {
   target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>',
   medal: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 10 6 3.5h4l2 4M15.5 10 18 3.5h-4l-2 4"/><path d="m12 12.3.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3Z"/></svg>',
   school: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 5l9 4.5-9 4.5Z"/><path d="M7 11.5v4.5c1.5 1.3 3.2 2 5 2s3.5-.7 5-2v-4.5M21 9.5v5"/></svg>',
+  aktar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6.500A1.500 1.500 0 0 0 18.500 5h-14A1.500 1.500 0 0 0 3 6.500V14.500h9M1.500 18H12"/><rect x="15" y="11" width="6.500" height="10" rx="1.600"/><path d="M17.700 18.500h1.100"/></svg>',
+  oda: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9.5L12 4l8 5.5V20ZM4 15.5h16M8 15.5V20M16 15.5V20M10 9.5h4v3h-4Z"/></svg>',
   rooms: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 14.6c.6-.2 1.3-.3 2-.3 2.2 0 4 1.3 4.5 4.2"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>',
   mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
@@ -115,8 +119,8 @@ const chip = s => s ? `<span class="chip" style="--c:${subjColor(s)}">${esc(s)}<
 function taskRow(wk, t){
   const slug = t.topic ? topicSlug(t.subject, t.topic) : '';
   const has = slug && sumFor(slug);
-  const link = !t.topic ? '' : has ? `<a class="tlink" href="#/konu/${encodeURIComponent(slug)}">Özeti aç</a>`
-    : `<a class="tlink soft" href="#/asistan/ozet/${encodeURIComponent((t.subject || '') + '|' + t.topic)}">Özet çıkar</a>`;
+  const link = (typeof ktpLink === 'function' ? ktpLink(t) : '') + (!t.topic ? '' : has ? `<a class="tlink" href="#/konu/${encodeURIComponent(slug)}">Özeti aç</a>`
+    : `<a class="tlink soft" href="#/asistan/ozet/${encodeURIComponent((t.subject || '') + '|' + t.topic)}">Özet çıkar</a>`);
   return `<li class="task${t.done ? ' done' : ''}${ui.biten === t.id ? ' yeni' : ''}" style="--c:${subjColor(t.subject)}">
     <label class="check"><input type="checkbox" data-done="${wk}|${esc(t.id)}"${t.done ? ' checked' : ''} aria-label="${esc(t.label || t.text)} tamamlandı"><span class="box" aria-hidden="true"></span></label>
     <div class="task-b"><p class="task-t">${esc(t.label || sentence(t.text))}</p>${(() => { const vid = typeof taskVideoHTML === 'function' ? taskVideoHTML(wk, t) : ''; return (t.subject || link || t.src === 'dershane' || t.mv != null || t.tk ? `<div class="task-m">${chip(t.subject)}${typeof kcTasindi === 'function' ? kcTasindi(t) : ''}${t.src === 'dershane' ? `<span class="from-sc" title="${esc(t.school || 'Dershane')}">${I.school}Dershane</span>` : ''}${link}</div>` : '') + vid; })()}</div>
@@ -128,7 +132,8 @@ function taskDone(wk, id, on){
   const task = DB.task(wk, id); if (!task || !!task.done === !!on) return false;
   task.done = on;
   if (on){ task.doneOn = dayKey(); bump(task.doneOn, 'tasks', 1); const mk = typeof mufAutoMark === 'function' && mufAutoMark(task); if (mk) setTimeout(() => toast(`Konu takibine eklendi: ${mk.name}`), 900); }
-  else { bump(task.doneOn || dayKey(), 'tasks', -1); delete task.doneOn; }
+  else bump(task.doneOn || dayKey(), 'tasks', -1);
+  if (typeof KMP !== 'undefined') KMP.gorevBitti(task, on); if (typeof KTP !== 'undefined') KTP.gorevBitti(task, on); if (!on) delete task.doneOn;
   if (task.src === 'dershane' && task.pid) Cloud.queueProgress(task.pid);
   const bag = task.of || task.tk; if (bag){ const [w2, i2] = bag.split('|'), o = DB.task(w2, i2); if (o && !!o.done !== !!on){ o.done = on; if (on) o.doneOn = dayKey(); else delete o.doneOn; if (o.src === 'dershane' && o.pid) Cloud.queueProgress(o.pid); } } // haftalar arasında taşınan görevin aslı ve kopyası birlikte biter
   if (on && typeof gzTepki === 'function') gzTepki('gorev');
@@ -240,11 +245,11 @@ function programView(){
   const wk = ui.week, w = DB.week(wk), isThis = wk === thisWeek(), mon = fromKey(wk);
   if (ui.day == null) ui.day = isThis ? todayIdx() : 0;
   const tasks = w ? w.tasks : [];
-  const dayTasks = tasks.filter(t => t.day === ui.day);
+  const dayTasks = tasks.filter(t => t.day === ui.day), tas = isTeacher() ? [] : kcTasma(wk), yuk = isTeacher() ? 0 : kcYuk(wk, ui.day);
   const chips = DAYS_S.map((d, i) => {
     const n = tasks.filter(t => t.day === i).length, dn = tasks.filter(t => t.day === i && t.done).length;
     const today = isThis && i === todayIdx();
-    return `<button class="dchip${i === ui.day ? ' on' : ''}${today ? ' today' : ''}" data-act="day" data-i="${i}" role="tab" aria-selected="${i === ui.day}">
+    return `<button class="dchip${i === ui.day ? ' on' : ''}${today ? ' today' : ''}${tas.some(x => x.d === i) ? ' tas' : ''}" data-act="day" data-i="${i}" role="tab" aria-selected="${i === ui.day}">
       <span class="dc-d">${d}</span><span class="dc-n">${addDays(mon, i).getDate()}</span><span class="dc-c" aria-label="${n} görev">${n ? (dn === n ? '✓' : n) : ''}</span></button>`;
   }).join('');
   const ready = tasks.filter(t => t.topic && sumFor(topicSlug(t.subject, t.topic))).length;
@@ -257,8 +262,9 @@ function programView(){
   </div>
   ${(() => { const wp = weekProgress(wk); return wp ? `<div class="wprog" aria-label="Haftanın yüzde ${ek(wp.pct, 'si')} tamam"><div class="wprog-bar"><div style="width:${wp.pct}%"></div></div><span>%${wp.pct}</span></div>` : ''; })()}
   <div class="days" role="tablist" aria-label="Günler">${chips}</div>
+  ${kcTasSerit(tas)}${knuSerit(wk)}
   <section class="block">
-    <div class="block-head"><h2>${DAYS[ui.day]}, ${fmtDay(addDays(mon, ui.day))}</h2>${dayTasks.length ? `<span class="hint">${dayTasks.filter(t => t.done).length}/${dayTasks.length}</span>` : ''}</div>
+    <div class="block-head"><h2>${DAYS[ui.day]}, ${fmtDay(addDays(mon, ui.day))}</h2>${dayTasks.length ? `<span class="hint">${yuk ? dkYaz(yuk) + ' · ' : ''}${dayTasks.filter(t => t.done).length}/${dayTasks.length}</span>` : ''}</div>
     ${dayTasks.length ? `<ul class="tasks">${dayTasks.map(t => taskRow(wk, t)).join('')}</ul>` : `<p class="hint">${tasks.length ? 'Bu günde görev yok.' : 'Bu hafta için program yok. Excel yükle, görev yaz ya da plan oluştur.'}</p>`}
   </section>
   <div class="actions">
@@ -340,7 +346,7 @@ function topicView(){
     <div class="row">${typeof ttsOk === 'function' && ttsOk() ? `<button class="btn sm" data-act="tts-start"${typeof TTS !== 'undefined' && TTS.on && TTS.slug === slug ? ' hidden' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>` : ''}<button class="btn sm" data-act="topic-pdf">PDF indir</button>${mine ? '<button class="btn sm danger" data-act="topic-del">Sil</button>' : ''}</div></header>
     ${typeof simLinksHTML === 'function' ? simLinksHTML(slug) : ''}
     ${typeof tsKonuLink === 'function' ? tsKonuLink(sd.subject, sd.name) : ''}
-    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="${esc(sd.name || '')}">${I.chat}Bu konuda takıldığın yeri ${mAd('e')} sor</button></div>
+    <div class="ask-topic"><button class="btn sm" data-act="ask-topic" data-n="${esc(sd.name || '')}">${I.chat}Bu konuda takıldığın yeri ${mAd('e')} sor</button>${anlLinks(sd.subject, sd.name)}</div>
     <div class="reader">${topicDocHTML(tp, Object.assign({ mine }, sd), false)}</div>`;
 }
 
@@ -417,12 +423,13 @@ function profileView(){
 /* ---------- Yapay zekâ asistanı ---------- */
 function assistantView(){
   const [tab, rest] = (() => { const a = route.arg || 'sor'; const i = a.indexOf('/'); return i < 0 ? [a, ''] : [a.slice(0, i), a.slice(i + 1)]; })();
-  const seg = `<div class="seg" role="tablist">${[['sor', 'Soru sor'], ['plan', 'Program'], ['ozet', 'Özet'], ['ayar', 'Ayarlar']].map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/asistan/${k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>`;
-  const eng = tab === 'sor' || DB.d.ai.engine === 'bulut' && tab !== 'ayar' ? '' : `<div class="engine"><span class="eng-dot${AI.ready() ? ' on' : ''}" aria-hidden="true"></span><span>Yapay zekâ: <strong>${esc(AI.label())}</strong></span>${tab !== 'ayar' ? '<a href="#/asistan/ayar">Değiştir</a>' : ''}</div>`;
+  const seg = `<div class="seg as-seg" role="tablist">${[['sor', 'Soru sor']].concat(isTeacher() ? [] : [['ogretmen', 'Öğretmen']], [['plan', 'Program'], ['ozet', 'Özet'], ['ayar', 'Ayarlar']]).map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/asistan/${k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>`;
+  const eng = tab === 'sor' || tab === 'ogretmen' || DB.d.ai.engine === 'bulut' && tab !== 'ayar' ? '' : `<div class="engine"><span class="eng-dot${AI.ready() ? ' on' : ''}" aria-hidden="true"></span><span>Yapay zekâ: <strong>${esc(AI.label())}</strong></span>${tab !== 'ayar' ? '<a href="#/asistan/ayar">Değiştir</a>' : ''}</div>`;
   let body = '';
   if (tab === 'ayar') body = aiSettingsHTML();
   else if (tab === 'ozet') body = summaryFormHTML(rest);
   else if (tab === 'plan') body = planFormHTML();
+  else if (tab === 'ogretmen') body = anlHub();
   else body = askHTML();
   return `<header class="page-head slim"><button class="back" data-act="back">${I.back}Geri</button></header>
     <h1 class="page-title">${I.spark}Asistan</h1>${seg}${eng}${body}`;
@@ -430,6 +437,7 @@ function assistantView(){
 assistantView.after = () => {
   const a = route.arg || 'sor';
   if (a === 'sor' || a.startsWith('sor/')) askAfter();
+  if (a === 'ogretmen') anlHubAfter();
   if (a === 'plan' && Cloud.uid && typeof NT !== 'undefined' && !NT.list && !ui.ntTried){ ui.ntTried = true; ntLoad().then(() => { if (route.page === 'asistan' && (route.arg || '') === 'plan' && !ui.busy){ ui.plan = null; render(); } }); }
 };
 function summaryFormHTML(rest){
@@ -787,6 +795,7 @@ function render(){
   const cal = route.page === 'calis' && !!route.arg && DB.d.onboarded; document.body.classList.toggle('in-cal', cal);
   if (Cloud.enabled && Cloud.booting){ app.innerHTML = `<div class="boot">${mascotSVG('ok', 72)}<p class="hint">Yükleniyor…</p></div>`; renderNav(false); return; }
   if (!window.__DO_READY){ window.__DO_READY = true; window.__diag && __diag.mark('ready'); }
+  if (route.page === 'aktar' && (route.arg && aktYalin() || aktAcikMi())){ const y = aktYalin(); if (!aktAcikMi()) app.innerHTML = aktarView(); renderNav(!y); aktarView.after(); if (!y){ surePaint(); gzPaint(); ortBoya(); } return; } // kareyi okutan telefonda hesap sorulmaz; açık çizim ve yazı yenilenince silinmez
   if (Cloud.enabled && !Cloud.uid && (!DB.d.guest || route.page === 'giris')){ loginPaint(); renderNav(isGuest() && DB.d.onboarded); return; }
   if (route.page === 'giris'){ route = { page: 'bugun', arg: '' }; history.replaceState(null, '', '#/bugun'); }
   if (Cloud.uid && DB.d.owner !== Cloud.uid && (DB.d.guest || !DB.d.onboarded)){ app.innerHTML = stateWaitView(); renderNav(false); return; } // hesabın verisi inmeden boş hesap gösterme
@@ -794,7 +803,7 @@ function render(){
   if (route.page === 'oda' && Room.id === route.arg && Room.room && $('#room')){ Room.paintGrid(); Room.paintCtl(); return; }
   if (route.page === 'lab' && route.arg && LAB.cur && LAB.yol === route.arg && $('#sim-cv')){ renderNav(true); return; } // çalışan deney arka plandaki güncellemede baştan başlamasın
   if (route.page === 'gonderi' && SF.pid === route.arg && $('#gn-in') && ($('#gn-in').value.trim() || document.activeElement === $('#gn-in'))){ gnCevapCiz(); renderNav(true); return; } // yazılan cevap silinmesin
-  if (cal && CAL.id === route.arg && $('#cal')){ calHead(); surePaint(); gzPaint(); return; } // açık çalışma ekranı (video, çizim) yeniden kurulmaz
+  if (cal && CAL.id === route.arg && $('#cal')){ calHead(); dnmTazele(); surePaint(); gzPaint(); return; } // açık çalışma ekranı (video, çizim) yeniden kurulmaz
   Object.assign(VIEWS, { bugun: todayView, program: programView, kitaplik: libraryView, konu: topicView, odak: focusView, profil: profileView, asistan: assistantView });
   const kapali = SOS_SAYFA[route.page] in SOS.kapali, v = kapali ? () => sosYok(SOS_SAYFA[route.page]) : Object.prototype.hasOwnProperty.call(VIEWS, route.page) && VIEWS[route.page] || todayView, yol = route.page + '/' + route.arg;
   app.innerHTML = v();
@@ -806,8 +815,12 @@ function render(){
   syncRadios(app);
   profileNudge();
   checkBadges();
-  surePaint(); if (typeof gzPaint === 'function') gzPaint();
+  segGor(app); surePaint(); if (typeof gzPaint === 'function') gzPaint(); if (typeof ortBoya === 'function') ortBoya();
   if (route.page === 'bugun' && DB.d.profile.city && (!WX.data || Date.now() - WX.data.at > 30 * 60 * 1000) && !WX.loading && !Retry.wait('hava')) wxRefresh();
+}
+/* dar ekranda sekme satırı kayar; açık sekme görünür yere gelsin */
+function segGor(k){
+  $$('.seg', k).forEach(s => { if (s.scrollWidth <= s.clientWidth + 1) return; const b = $('.on', s); if (!b) return; const r = b.getBoundingClientRect(), q = s.getBoundingClientRect(); if (r.left < q.left + 4 || r.right > q.right - 4) s.scrollLeft += r.left - q.left - (q.width - r.width) / 2; });
 }
 function bindWelcome(){
   const f = $('#w-form');
@@ -870,7 +883,7 @@ function taskSheet(wk, t){
   const isNew = !t;
   t = t || { day: route.page === 'program' ? ui.day : todayIdx(), text: '', subject: '', topic: '' };
   const mon = fromKey(wk);
-  const topicOpts = s => { const list = s ? topicsOfSubject(s) : []; return `<option value="">${s ? 'Konu yok ya da otomatik bul' : 'Önce ders seç'}</option>` + list.map(n => `<option${n === t.topic ? ' selected' : ''}>${esc(n)}</option>`).join(''); };
+  const topicOpts = s => `<option value="">${s ? 'Konu yok ya da otomatik bul' : 'Önce ders seç'}</option>` + (s ? knuSecenek(s, t.topic) : ''); let elle = false;
   const box = openSheet(isNew ? 'Görev ekle' : 'Görevi düzenle', `
     <label class="f-h" for="ts-t">Görev</label>
     <input id="ts-t" class="input" value="${esc(t.label || t.text)}" maxlength="140" placeholder="Örn. Mutlak değer 20 soru çöz" autocomplete="off" autofocus>
@@ -882,12 +895,14 @@ function taskSheet(wk, t){
     </div>
     <p class="err" id="ts-e" role="alert"></p>
     <div class="row"><button class="btn primary" id="ts-save">${isNew ? 'Ekle' : 'Kaydet'}</button>${isNew ? '' : '<button class="btn danger" id="ts-del">Sil</button>'}</div>`);
-  $('#ts-s', box).addEventListener('change', e => { t.topic = ''; $('#ts-k', box).innerHTML = topicOpts(e.target.value); });
+  $('#ts-s', box).addEventListener('change', e => { elle = true; const k = t.topic; t.topic = ''; $('#ts-k', box).innerHTML = topicOpts(e.target.value); t.topic = k; });
+  $('#ts-k', box).addEventListener('change', () => { elle = true; });
   $('#ts-save', box).addEventListener('click', () => {
     const text = $('#ts-t', box).value.trim();
     if (!text){ $('#ts-e', box).textContent = 'Görevi yaz.'; return; }
     const g = guessTask(text);
     let n = { text, label: text, day: Number($('#ts-d', box).value), subject: $('#ts-s', box).value || g.subject, topic: $('#ts-k', box).value, type: g.type };
+    if (elle && $('#ts-s', box).value && knuElle(text, n.subject, n.topic)) n.km = 1;
     if (!n.topic) n = libraryMatch([n], libIndex()).tasks[0];
     const w = DB.ensureWeek(wk);
     if (isNew) w.tasks.push(Object.assign({ id: 'm' + uid(), done: false, src: 'el' }, n));
@@ -1072,6 +1087,7 @@ function restore(file){
 
 /* ---------- olaylar ---------- */
 const ACT = {
+  'knu-sec': el => knuSheet(el.dataset.w),
   'sheet-close': () => closeSheet(),
   back: () => { if (history.length > 1) history.back(); else go('#/kitaplik'); },
   add: () => taskSheet(route.page === 'program' ? ui.week : thisWeek(), null),
@@ -1316,7 +1332,8 @@ async function boot(){
     parseRoute(); applyTheme(); render();
     if (!Cloud.uid) sosAyar();
   }
-  sureLoop(); if (SW().running && SW().gor){ const uz = Date.now() - SW().gor; SW().gor = 0; sureSor(uz); }
+  const kn = DB.d.onboarded ? KNU.yenile() : 0; if (kn && kn.n){ if (/^(bugun|program)$/.test(route.page) && !sheetEl) render(); setTimeout(() => toast(kn.yan ? `${kn.n} görevin dersi ya da konusu düzeltildi` : `${kn.n} görevin dersi ya da konusu bulundu`, { label: 'Geri al', fn: () => { KNU.geriAl(); render(); } }), 1200); }
+  sureLoop(); KYD.acilis();
   if (typeof SP !== 'undefined' && SP.on){ SP.refresh(); SP.sdk(); SP.startPoll(); }
   if (typeof SP !== 'undefined' && Cloud.enabled) SP.checkAllowed();
   if (ENV === 'web' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]nosw/.test(location.search)){

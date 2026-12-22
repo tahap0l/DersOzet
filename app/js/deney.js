@@ -129,9 +129,9 @@ function dnAlt(){
 }
 const dnMetin = r => (r.h ? `<p class="dn-m"><b>Tahminim</b> ${esc(r.h)}</p>` : '') + (r.r ? `<p class="dn-m"><b>Sonuç</b> ${esc(r.r)}</p>` : '');
 function dnDefterView(){
-  const l = (dnOku().k || []).slice().sort((a, b) => b.t - a.t), ad = id => (LAB.sims.find(s => s.id === id) || {}).title || 'Deney';
+  const l = (dnOku().k || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0)), ad = id => (LAB.sims.find(s => s.id === id) || {}).title || 'Deney';
   return `<header class="page-head slim"><a class="back" href="#/lab">${I.back}Laboratuvar</a></header><h1 class="page-title">Deney defterim</h1><p class="sub">Merak ettiğin soruyu yaz, tahmin et, dene, sonucu ekle. Deneyin ayarları da saklanır; açınca kaldığı yerden sürer.</p>
-    ${l.length ? `<ul class="dn-l">${l.map(r => `<li class="block"><a href="#/lab/${esc(r.s)}/k-${esc(r.i)}"><strong>${esc(r.a || ad(r.s))}</strong><span class="hint">${esc(ad(r.s))} · ${esc(fmtDay(new Date(r.t)))}</span>${dnMetin(r)}</a><button class="icon-btn" data-act="dn-kmenu" data-i="${esc(r.i)}" aria-label="${esc(r.a || ad(r.s))}: seçenekler">${I.dots}</button></li>`).join('')}</ul>`
+    ${l.length ? `<ul class="dn-l">${l.map(r => `<li class="block"><a href="#/lab/${esc(r.s)}/k-${esc(r.i)}"><strong>${esc(r.a || ad(r.s))}</strong><span class="hint">${esc(ad(r.s))}${r.t > 0 ? ` · ${esc(fmtDay(new Date(r.t)))}` : ''}</span>${dnMetin(r)}</a><button class="icon-btn" data-act="dn-kmenu" data-i="${esc(r.i)}" aria-label="${esc(r.a || ad(r.s))}: seçenekler">${I.dots}</button></li>`).join('')}</ul>`
       : emptyBlock('Defterin boş', 'Bir deneyi aç, ayarla ve altındaki “Defterime kaydet” düğmesine dokun. Tamamen kendi deneyini kurmak için serbest alanı kullanabilirsin.', '<a class="btn primary" href="#/lab/alan">Serbest deney alanı</a><a class="btn" href="#/lab">Bütün deneyler</a>')}`;
 }
 /* yeni kayıt ya da kaydı düzenleme; durum: kaydedilecek ayarlar (listeden düzenlerken yok) */

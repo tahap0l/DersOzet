@@ -44,7 +44,7 @@ const gzYavas = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const gzBoy = () => gzPref().k || document.body.classList.contains("in-cal") ? 52 : innerWidth < 700 ? 66 : 92;
 function gzGizli() {
   const b = document.body.classList;
-  return !gzAcik() || !DB.d || !DB.d.onboarded || Cloud.enabled && (Cloud.booting || !Cloud.uid && !DB.d.guest) || route.page === "oda" || route.page === "giris" || route.page === "asistan" && (!route.arg || route.arg === "sor") || b.contains("sure-full") || !!SES.el || !!GZ.pip || EX().running || GZ.kartta && !GZ.cikti || !!$('.cal-p[data-p="kebelek"]');
+  return !gzAcik() || !DB.d || !DB.d.onboarded || Cloud.enabled && (Cloud.booting || !Cloud.uid && !DB.d.guest) || route.page === "oda" || route.page === "odam" || route.page === "giris" || route.page === "asistan" && (!route.arg || route.arg === "sor") || b.contains("sure-full") || !!SES.el || !!GZ.pip || EX().running || GZ.kartta && !GZ.cikti || !!$('.cal-p[data-p="kebelek"]');
 }
 function gzKur() {
   const el = GZ.el = document.createElement("div");

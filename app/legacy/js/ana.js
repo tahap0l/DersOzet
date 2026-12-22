@@ -43,4 +43,4 @@ function gelTakvim() {
   }
   return '<section class="block ge ge-w"><div class="block-head"><h2>Son '.concat(n, ' hafta</h2><a class="link sm" href="#/ilerleme/analiz">Bütün yıl</a></div><div class="yt ge-t" style="--n:').concat(n, '" role="img" aria-label="Son ').concat(n, " haftada ").concat(gun, ' gün çalıştın">').concat(h, '</div>\n    <p class="hint">').concat(gun ? "".concat(gun, " gün çalıştın.").concat(st.cur > 1 ? " Serin ".concat(st.cur, " gün.") : "").concat(st.best > st.cur && st.best > 1 ? " En uzun serin ".concat(st.best, " gün.") : "") : "Çalıştığın her gün bir kare dolar.", "</p></section>");
 }
-const gelisim = () => gelHafta() + gelHedef() + gelDeneme();
+const gelisim = () => kmpKart() + ktpKart() + gelHafta() + gelHedef() + gelDeneme();

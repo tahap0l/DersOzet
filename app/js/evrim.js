@@ -16,7 +16,8 @@ const XP_KURAL = [
   ['test', 'Çözülen soru', 'Sorusu 1 XP', 500, 1, v => v + ' soru'],
   ['tasks', 'Biten görev', 'Görevi 15 XP', 15, 15, v => v + ' görev'],
   ['kart', 'Ezber kartı', 'İki kartı 1 XP', 100, .5, v => v + ' kart'],
-  ['lab', 'Tamamlanan deney', 'Deneyi 10 XP', 6, 10, v => v + ' deney']
+  ['lab', 'Tamamlanan deney', 'Deneyi 10 XP', 6, 10, v => v + ' deney'],
+  ['anlat', 'Anlatılan konu', 'Anlatımı 10 XP', 5, 10, v => v + ' konu anlatımı']
 ];
 const XP_DENEME = 100, XP_SERI = 5; // günde en çok iki deneme; seri günü 5 XP'den başlar, beşinci günde 25'te durur
 const sevXp = n => 6 * (n - 1) * (n - 1);
@@ -174,6 +175,7 @@ function kebelekView(){
       <ol class="kb-ev">${CN_EVRE.slice(1).map((e, i) => { const n = i + 1, vr = s.ogr ? n <= 4 : n <= s.ev, on = simdi === n; return `<li><button class="kb-o${on ? ' on' : ''}${vr ? '' : ' golge'}" data-act="kb-evre" data-n="${n}" aria-pressed="${on}"${vr ? '' : ` aria-label="${esc(e.ad)}, ${e.bas}. seviyede"`}><span class="kb-r">${cnSvg({ tur: 'kelebek', renk: (E.renk || {}).kelebek, goz: g.goz, evre: n, lv: 1, ad: e.ad }, 'ok', 74)}</span><strong>${esc(e.ad)}</strong><span class="kb-k">${e.bas}–${e.son}</span></button></li>`; }).join('')}</ol>
       <p class="hint">${s.ogr ? 'Göstermek istediğin evreye dokun.' : s.ev > 1 ? 'Geçtiğin bir evreye dokunursan o hâliyle görünür.' : 'Çalıştıkça sıradaki evreler açılır.'}</p></section>
   </div></div>
+  <a class="focus-cta sade fc-ara" href="#/odam"><span class="fc-ic">${I.oda}</span><span><strong>${esc(mAd('in'))} odası</strong><span>${s.ogr ? 'Birlikte çalıştığınız odayı döşe.' : 'Kazandığın XP ile eşya al, odayı döşe.'}</span></span><span class="fc-go">${I.next}</span></a>
   ${s.ogr ? '' : `<section class="block"><div class="block-head"><h2>Son 14 gün</h2><span class="hint">günlük XP</span></div>${grSutun(gx, { ad: 'Son 14 günün XP toplamları', boy: 120, bas: ['Gün', 'XP'], y: v => v % 1 ? '' : v.toLocaleString('tr') })}
     <details class="kb-kural"><summary>XP nasıl kazanılır?</summary><ul>${XP_KURAL.map(r => `<li><strong>${r[1]}</strong><span>${r[2]}, günde en çok ${Math.floor(r[3] * r[4])}</span></li>`).join('')}<li><strong>Deneme sonucu</strong><span>Denemesi ${XP_DENEME} XP, günde en çok ${2 * XP_DENEME}</span></li><li><strong>Seri</strong><span>Üst üste çalıştığın her gün 5, 10, 15, 20, sonra hep 25 XP</span></li></ul><p class="hint">XP ayrı bir sayaç değil, kayıtlı çalışmandan hesaplanır. Bir görevi geri açarsan XP'si de geri alınır.</p></details>
     <div class="row"><button class="btn" data-act="kb-paylas">${I.share}Maskotunu paylaş</button></div></section>`}`;

@@ -294,7 +294,7 @@ async function bgPdf(file, iptal){
 function belgeSheet(){
   BG.no++; const el = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const box = openSheet('Sonuç belgesinden doldur', `<p>Deneme sonuç belgeni göster; doğru, yanlış ve netlerini okuyup forma yazayım. Kaydetmeden önce sen bakarsın.</p>
-    <div class="row">${el ? `<label class="btn primary">${I.camera}Fotoğraf çek<input type="file" accept="image/*" capture="environment" data-bg class="sr"></label>` : ''}<label class="btn${el ? '' : ' primary'}">Fotoğraf ya da PDF seç<input type="file" accept="image/*,application/pdf" data-bg class="sr"></label></div>
+    <div class="row">${el ? `<label class="btn primary">${I.camera}Fotoğraf çek<input type="file" accept="image/*" capture="environment" data-bg class="sr"></label>` : ''}<label class="btn${el ? '' : ' primary'}">Fotoğraf ya da PDF seç<input type="file" accept="image/*,application/pdf" data-bg class="sr"></label>${aktBtn('[data-bg]')}</div>
     <ul class="bg-ip"><li>Belgeyi düz bir yere koy, tam üstünden ve aydınlıkta çek.</li><li>Derslerin ve netlerin olduğu tablo kadrajı doldursun.</li>${el ? '' : '<li>Ekran görüntüsünü Ctrl+V ile de yapıştırabilirsin.</li>'}</ul>
     <p class="hint">Okuma bu cihazda yapılır, belgen hiçbir yere gönderilmez. Fotoğraf okuyucu ilk seferde bir kez iner (yaklaşık 4 MB).</p>`);
   box.addEventListener('change', e => { if (e.target.matches('[data-bg]') && e.target.files[0]) bgBasla(e.target.files[0]); }); return box;

@@ -25,7 +25,7 @@ const FOTO_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A2
 const sfDers = (v) => '<option value="">Ders seç</option>'.concat(SUBJ_ORDER.map((d) => "<option".concat(d === v ? " selected" : "", ">").concat(esc(d), "</option>")).join(""));
 function snfSekme(inst, cid, tab, staff) {
   if (!sosVar()) return "";
-  const k = SOS.kutu || {}, s = [["", staff ? "Sınıf" : "Sınıfım", 0], ["forum", "Forum", 0], ["soru", staff ? "Sorular" : "Hocaya sor", staff ? k.soru || 0 : kutuCevap().length], ["sinav", "Sınavlar", staff ? 0 : (k.sinav || []).length]].filter((x) => !(x[0] === "forum" || x[0] === "soru") || sosVar("forum")).filter((x) => x[0] !== "sinav" || sosVar("sinav"));
+  const k = SOS.kutu || {}, s = [["", staff ? "Sınıf" : "Sınıfım", 0], ["forum", "Forum", 0], ["soru", staff ? "Sorular" : "Hocaya sor", staff ? k.soru || 0 : kutuCevap().length], ["sinav", "Sınavlar", (staff ? 0 : (k.sinav || []).length) + sdSayi(cid)]].filter((x) => !(x[0] === "forum" || x[0] === "soru") || sosVar("forum")).filter((x) => x[0] !== "sinav" || sosVar("sinav") || sdVar());
   return '<nav class="seg scroll snf" aria-label="Sınıf bölümleri">'.concat(s.map(([k2, ad, n]) => '<a class="seg-b'.concat(tab === k2 ? " on" : "", '" href="#/dershane/').concat(inst, "/").concat(cid).concat(k2 ? "/" + k2 : "", '"').concat(tab === k2 ? ' aria-current="page"' : "", ">").concat(ad).concat(n ? ' <b class="nav-n in">'.concat(n, "</b>") : "", "</a>")).join(""), "</nav>");
 }
 const snfIc = (m, D, cid, tab) => tab === "forum" || tab === "soru" ? sfListe(m, D, cid, tab) : tab === "sinav" ? snListe(m, cid) : "";
@@ -106,7 +106,7 @@ const sfFotoSil = (l) => {
   if (ad.length) Cloud.sb.storage.from("forum").remove(ad).catch(() => {
   });
 };
-const fotoAlan = (id) => '<div class="ft" id="'.concat(id, '"><label class="btn sm">').concat(FOTO_IC, '<span>Fotoğraf ekle</span><input type="file" accept="image/*" hidden></label><img alt="" hidden><button type="button" class="icon-btn ghost sm" hidden aria-label="Fotoğrafı kaldır">').concat(I.close, "</button></div>");
+const fotoAlan = (id) => '<div class="ft" id="'.concat(id, '"><label class="btn sm">').concat(FOTO_IC, '<span>Fotoğraf ekle</span><input type="file" accept="image/*" hidden></label><img alt="" hidden><button type="button" class="icon-btn ghost sm" hidden aria-label="Fotoğrafı kaldır">').concat(I.close, "</button>").concat(aktBtn("#" + id + " input", "sm"), "</div>");
 function fotoBagla(el) {
   const i = $("input", el), g = $("img", el), x = $("button", el);
   let f = null, u = "";

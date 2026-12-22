@@ -113,7 +113,7 @@ section h2{font-size:clamp(32px,4.6vw,50px);font-weight:750;max-width:20ch}
 /* özellikler */
 .features{background:var(--surface)}
 .features .wrap{display:grid;gap:48px}
-@media (min-width:980px){.features .wrap{grid-template-columns:1.25fr .75fr;align-items:center}.features h2{grid-column:1 / -1}}
+@media (min-width:980px){.features .wrap{grid-template-columns:1.25fr .75fr;align-items:start}.features h2{grid-column:1 / -1}.features .duo{position:sticky;top:116px;padding-bottom:36px}}
 .flist{margin:0;display:grid;gap:26px 40px}
 @media (min-width:640px){.flist{grid-template-columns:1fr 1fr}}
 .flist div{padding-top:16px;border-top:2px solid var(--line)}

@@ -81,7 +81,7 @@ function examSheet(ex, o) {
     const v = ex.set === set ? ex.nets[s] || {} : {}, bk = ex.set === set && o.bak && o.bak[s];
     return "<tr".concat(bk ? ' class="ex-'.concat(bk, '"') : "", '><th scope="row"><span class="dot" style="--c:').concat(subjColor(s.replace(/-2$/, "")), '"></span>').concat(esc(s), '<span class="hint"> ').concat(n, "</span>").concat(bk === "bak" ? '<span class="ex-bk">kontrol et</span>' : "", '</th>\n      <td><input class="input sm" type="number" inputmode="numeric" min="0" max="').concat(n, '" data-s="').concat(esc(s), '" data-k="d" value="').concat(v.d != null ? v.d : "", '" aria-label="').concat(esc(s), ' doğru"></td>\n      <td><input class="input sm" type="number" inputmode="numeric" min="0" max="').concat(n, '" data-s="').concat(esc(s), '" data-k="y" value="').concat(v.y != null ? v.y : "", '" aria-label="').concat(esc(s), ' yanlış"></td>\n      <td class="ex-net" data-n="').concat(esc(s), '">').concat(v.d != null ? fmtNet(netOf(v.d, v.y)) : "", "</td></tr>");
   }).join("");
-  const box = openSheet(o.yeni ? "Belgeden okunan sonuç" : isNew ? "Deneme ekle" : "Denemeyi düzenle", "\n    ".concat(o.not || (isNew && ENV !== "artifact" ? '<button class="focus-cta sade ex-bel" data-act="ex-belge"><span class="fc-ic">'.concat(I.camera, '</span><span><strong>Sonuç belgesinden doldur</strong><span>Fotoğraf ya da PDF; sayıları ben okurum</span></span><span class="fc-go">').concat(I.next, "</span></button>") : ""), '\n    <div class="seg small" role="tablist" aria-label="Sınav">').concat(["TYT", "AYT", "YDT"].map((k) => '<button class="seg-b'.concat(kindOf(set) === k ? " on" : "", '" data-k="').concat(k, '" role="tab">').concat(k, "</button>")).join(""), '</div>\n    <div id="ex-ayt"').concat(kindOf(set) === "AYT" ? "" : " hidden", '><label class="f-h" for="ex-set">Alan</label><select id="ex-set">').concat(["AYT-SAY", "AYT-EA", "AYT-SOZ"].map((k) => '<option value="'.concat(k, '"').concat(set === k ? " selected" : "", ">").concat(SET_NAME[k], "</option>")).join(""), '</select></div>\n    <div class="two"><div><label class="f-h" for="ex-on">Tarih</label><input id="ex-on" class="input" type="date" value="').concat(ex.on, '" max="').concat(dayKey(), '"></div>\n      <div><label class="f-h" for="ex-n">Adı <span class="f-opt">isteğe bağlı</span></label><input id="ex-n" class="input" maxlength="80" value="').concat(esc(ex.name || ""), '" placeholder="Örn. Dershane TYT-4"></div></div>\n    <div class="ex-tbl-w"><table class="ex-tbl"><thead><tr><th>Ders</th><th>Doğru</th><th>Yanlış</th><th>Net</th></tr></thead><tbody id="ex-rows">').concat(tablo(), '</tbody>\n      <tfoot><tr><th>Toplam</th><td></td><td></td><td id="ex-tot"></td></tr></tfoot></table></div>\n    <p class="hint">Net = doğru − yanlış ÷ 4. Boş bıraktığın dersler hesaba katılmaz.</p>\n    <p class="err" id="ex-e" role="alert"></p>\n    <div class="row"><button class="btn primary" id="ex-go">Kaydet</button>').concat(isNew ? "" : '<button class="btn danger" id="ex-del">Sil</button>', "</div>"));
+  const box = openSheet(o.yeni ? "Belgeden okunan sonuç" : isNew ? "Deneme ekle" : "Denemeyi düzenle", "\n    ".concat(o.not || (isNew && ENV !== "artifact" ? '<button class="focus-cta sade ex-bel" data-act="ex-belge"><span class="fc-ic">'.concat(I.camera, '</span><span><strong>Sonuç belgesinden doldur</strong><span>Fotoğraf ya da PDF; sayıları ben okurum</span></span><span class="fc-go">').concat(I.next, "</span></button>") : ""), '\n    <div class="seg small" role="tablist" aria-label="Sınav">').concat(["TYT", "AYT", "YDT"].map((k) => '<button class="seg-b'.concat(kindOf(set) === k ? " on" : "", '" data-k="').concat(k, '" role="tab">').concat(k, "</button>")).join(""), '</div>\n    <div id="ex-ayt"').concat(kindOf(set) === "AYT" ? "" : " hidden", '><label class="f-h" for="ex-set">Alan</label><select id="ex-set">').concat(["AYT-SAY", "AYT-EA", "AYT-SOZ"].map((k) => '<option value="'.concat(k, '"').concat(set === k ? " selected" : "", ">").concat(SET_NAME[k], "</option>")).join(""), '</select></div>\n    <div class="two"><div><label class="f-h" for="ex-on">Tarih</label><input id="ex-on" class="input" type="date" value="').concat(ex.on, '" max="').concat(dayKey(), '"></div>\n      <div><label class="f-h" for="ex-n">Adı <span class="f-opt">isteğe bağlı</span></label><input id="ex-n" class="input" maxlength="80" value="').concat(esc(ex.name || ""), '" placeholder="Örn. Dershane TYT-4"></div></div>\n    <div class="ex-tbl-w"><table class="ex-tbl"><thead><tr><th>Ders</th><th>Doğru</th><th>Yanlış</th><th>Net</th></tr></thead><tbody id="ex-rows">').concat(tablo(), '</tbody>\n      <tfoot><tr><th>Toplam</th><td></td><td></td><td id="ex-tot"></td></tr></tfoot></table></div>\n    <p class="hint">Net = doğru − yanlış ÷ 4. Boş bıraktığın dersler hesaba katılmaz.</p>\n    <p class="err" id="ex-e" role="alert"></p>\n    <div class="row"><button class="btn primary" id="ex-go">Kaydet</button>').concat(isNew ? "" : '<button class="btn danger" id="ex-del">Sil</button>', "</div>").concat(!isNew && ex.dnm && DNM.al(ex.dnm) ? '<a class="link" href="#/deneme/'.concat(ex.dnm, '">Soru soru sonucu gör</a>') : ""));
   const tot = () => {
     let t = 0;
     $$("#ex-rows tr", box).forEach((tr) => {
@@ -248,7 +248,7 @@ function examBlock(set) {
 }
 function examsTab() {
   const all = myExams(), sets = Object.keys(EXAM_DEF).filter((s) => examsOf(s).length);
-  return '<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button>'.concat(ENV === "artifact" ? "" : '<button class="btn" data-act="ex-belge">'.concat(I.camera, "Belgeden aktar</button>"), "</div>\n  ").concat(all.length ? sets.map(examBlock).join("") + '<section class="block"><div class="block-head"><h2>Bütün denemeler</h2></div>\n    <ul class="plist">'.concat(all.map((e) => '<li><button class="ex-row" data-act="ex-edit" data-id="'.concat(e.id, '"><span><strong>').concat(SET_NAME[e.set]).concat(e.name ? " · " + esc(e.name) : "", '</strong><span class="hint">').concat(trDate(e.on), '</span></span><span class="ex-tot">').concat(fmtNet(e.total), " net</span></button></li>")).join(""), "</ul></section>") : '<div class="empty"><h2>İlk denemeni ekle</h2><p>Her denemeden sonra doğru ve yanlışlarını ders ders yaz; netin kendiliğinden hesaplansın. Birkaç deneme sonra hangi dersin yükseldiğini, hangisinin düştüğünü gösteririm.</p></div>');
+  return '<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button>'.concat(ENV === "artifact" ? "" : '<button class="btn" data-act="ex-belge">'.concat(I.camera, "Belgeden aktar</button>"), '<a class="btn" href="#/deneme">Optikle çöz</a></div>\n  ').concat(all.length ? sets.map(examBlock).join("") + '<section class="block"><div class="block-head"><h2>Bütün denemeler</h2></div>\n    <ul class="plist">'.concat(all.map((e) => '<li><button class="ex-row" data-act="ex-edit" data-id="'.concat(e.id, '"><span><strong>').concat(SET_NAME[e.set]).concat(e.name ? " · " + esc(e.name) : "", '</strong><span class="hint">').concat(trDate(e.on), '</span></span><span class="ex-tot">').concat(fmtNet(e.total), " net</span></button></li>")).join(""), "</ul></section>") : '<div class="empty"><h2>İlk denemeni ekle</h2><p>Her denemeden sonra doğru ve yanlışlarını ders ders yaz; netin kendiliğinden hesaplansın. Birkaç deneme sonra hangi dersin yükseldiğini, hangisinin düştüğünü gösteririm.</p></div>');
 }
 const topicsDone = () => DB.d.topicsDone || (DB.d.topicsDone = {});
 function mufStats(groups) {
@@ -271,7 +271,7 @@ function mufSummary(subject, name) {
 function topicsTab() {
   const groups = mufList(DB.d.profile.track), td = topicsDone(), open = ui.mufOpen || (ui.mufOpen = {});
   const exams = Array.from(new Set(groups.map((g) => g.exam)));
-  return '<div class="muf-sum">'.concat(exams.map((ex) => {
+  return "".concat(agcSekme(false), '<div class="muf-sum">').concat(exams.map((ex) => {
     const s = mufStats(groups.filter((g) => g.exam === ex));
     return '<div class="ms-c"><p class="ms-k">'.concat(ex, '</p><p class="ms-p">%').concat(s.pct, '</p><span class="minibar"><span style="width:').concat(s.pct, '%"></span></span><p class="hint">').concat(s.d, "/").concat(s.n, " konu</p></div>");
   }).join(""), '</div>\n  <p class="hint">Çalıştığın konuyu işaretle. Programındaki bir görevi bitirince ilgili konu kendiliğinden işaretlenir. Alanını Profil\'den değiştirebilirsin.</p>\n  ').concat(exams.map((ex) => '<h2 class="menu-h">'.concat(ex, '</h2><div class="muf">').concat(groups.filter((g) => g.exam === ex).map((g) => {
@@ -282,30 +282,29 @@ function topicsTab() {
     }).join(""), "</ul>") : "", "\n    </section>");
   }).join(""), "</div>")).join(""));
 }
-function mufAutoMark(task) {
-  if (!task || isTeacher()) return;
+function mufEs(task) {
   const subj = canonSubject(task.subject || guessTask(task.text || "").subject);
-  const words = wordsOf(task.topic || task.text || ""), stems = words.map((w) => w.slice(0, 5));
+  const l = YTS.ham(KNU.duz((task.km ? task.topic + " " : "") + (task.text || task.topic || ""))), b = KNU.bul(task.text || ""), sx = b && b.x.length === 1 ? b.x[0] : "";
   let best = null, bw = 0;
   mufList(DB.d.profile.track).forEach((g) => {
     if (subj && g.subject !== subj) return;
     g.topics.forEach((t) => {
-      const key = topicKey(t.name);
-      if (!key.length) return;
-      if (key.every((k) => k.exact ? words.includes(k.w) : stems.includes(k.w))) {
-        const w = key.reduce((a, k) => a + k.w.length, 0);
-        if (w > bw) {
-          bw = w;
-          best = t;
-        }
+      const key = KNU.soz(t.name);
+      if (!key.length || !key.every((k) => l.some((z) => YTS.ayni(k, z)))) return;
+      const w = key.reduce((a, k) => a + k.length, 0) + (sx === g.exam ? 0.5 : 0);
+      if (w > bw) {
+        bw = w;
+        best = t;
       }
     });
   });
-  if (best && !topicsDone()[best.id]) {
-    topicsDone()[best.id] = dayKey();
-    return best;
-  }
-  return null;
+  return best;
+}
+function mufAutoMark(task) {
+  const best = task && !isTeacher() ? mufEs(task) : null;
+  if (!best || topicsDone()[best.id]) return null;
+  topicsDone()[best.id] = dayKey();
+  return best;
 }
 const LB = { rows: null, at: 0, busy: false, err: "", scope: "class" };
 function lbLoad(force) {
@@ -481,14 +480,28 @@ function analizTab() {
   return '<a class="focus-cta sade kc-ha" href="#/hafta/'.concat(todayIdx() < 1 ? wkKey(addDays(fromKey(bu), -7)) : bu, '"><span class="fc-ic">').concat(I.spark, "</span><span><strong>Haftalık değerlendirme</strong><span>").concat(haftaKisa(v) ? "Bu hafta " + haftaKisa(v) : "Haftanı sayılar ve önerilerle gör", '</span></span><span class="fc-go">').concat(I.next, "</span></a>\n  ").concat(yilTakvim()).concat(kcSaatHTML()).concat(isiBlok()).concat(ynBlok()).concat(qtBlok());
 }
 function progressView() {
-  const t0 = route.arg || ui.prog || "analiz", tab = t0 === "puan" ? "hedef" : t0;
+  const t0 = route.arg || ui.prog || "analiz", agac = /^agac(\/|$)/.test(t0), tab = agac ? "konular" : t0 === "puan" ? "hedef" : t0;
+  if (tab === "konular") try {
+    localStorage.setItem("dersozetim.konugor", agac ? "agac" : "konular");
+  } catch (e) {
+  }
   const seg = [["analiz", "Analiz"], ["hedef", "Hedef"], ["deneme", "Denemeler"], ["konular", "Konular"], ["siralama", "Sıralama"]];
-  return '<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">'.concat(I.share, 'Haftanı paylaş</button></header>\n  <div class="seg" role="tablist" aria-label="İlerleme">').concat(seg.map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/ilerleme/').concat(k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>\n  ").concat(tab === "analiz" ? analizTab() : tab === "konular" ? topicsTab() : tab === "siralama" ? rankTab() : tab === "hedef" ? hedefTab() : examsTab());
+  return '<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">'.concat(I.share, 'Haftanı paylaş</button></header>\n  <div class="seg" role="tablist" aria-label="İlerleme">').concat(seg.map(([k, n]) => '<a class="seg-b'.concat(tab === k ? " on" : "", '" href="#/ilerleme/').concat(k === "konular" ? agcGor() : k, '" role="tab" aria-selected="').concat(tab === k, '">').concat(n, "</a>")).join(""), "</div>\n  ").concat(tab === "analiz" ? analizTab() : agac ? agacTab() : tab === "konular" ? topicsTab() : tab === "siralama" ? rankTab() : tab === "hedef" ? hedefTab() : examsTab());
 }
 VIEWS.ilerleme = progressView;
 progressView.after = () => {
   const y = $(".yt-w");
   if (y) y.scrollLeft = y.scrollWidth;
+  if ($(".agc")) {
+    agcKur();
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => agcKur());
+    const s = $(".agc-ds"), b = s && $(".on", s);
+    if (b) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2;
+    if (AGC.yol && AGC.yol === route.arg && AGC.id && AGC.ilk !== AGC.yol) {
+      AGC.ilk = AGC.yol;
+      setTimeout(() => agcSec(AGC.id), 60);
+    }
+  }
 };
 function progressPill() {
   const e = myExams()[0];

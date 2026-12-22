@@ -102,14 +102,14 @@ defSim({
 });
 
 /* ---------------- kırılma ---------------- */
-const ORTAM = { hava: ['Hava', 1, 'rgba(120,170,255,.05)'], su: ['Su', 1.33, 'rgba(64,140,255,.20)'], cam: ['Cam', 1.5, 'rgba(70,190,170,.26)'], elmas: ['Elmas', 2.42, 'rgba(150,120,240,.34)'] };
+const KIRMA = { hava: ['Hava', 1, 'rgba(120,170,255,.05)'], su: ['Su', 1.33, 'rgba(64,140,255,.20)'], cam: ['Cam', 1.5, 'rgba(70,190,170,.26)'], elmas: ['Elmas', 2.42, 'rgba(150,120,240,.34)'] };
 defSim({
   id: 'kirilma', aspect: 0.72,
   lead: 'Işık kaynağını parmağınla çevir. Işık çok yoğun ortamdan az yoğun ortama geçerken açı büyürse hiç çıkamaz: tam yansıma.',
   tries: ['Havadan suya gönder: ışın normale yaklaşır mı, uzaklaşır mı?', 'Işığı sudan havaya çevir ve açıyı artır: hangi açıdan sonra tam yansıma oluyor?', 'Aynısını elmasta dene: sınır açısı neden daha küçük? (Elmasın parlaklığı buradan gelir.)'],
   note: '<b>n₁·sin θ₁ = n₂·sin θ₂</b>. Işık yavaşladığı ortamda normale yaklaşır. Tam yansıma için iki koşul: ışık <b>çok kırıcıdan az kırıcıya</b> gitmeli ve gelme açısı <b>sınır açısından büyük</b> olmalı.',
   init(S){
-    const o = Object.keys(ORTAM).map(k => [k, ORTAM[k][0] + ' (' + nf(ORTAM[k][1], 2) + ')']);
+    const o = Object.keys(KIRMA).map(k => [k, KIRMA[k][0] + ' (' + nf(KIRMA[k][1], 2) + ')']);
     S.choice('a', 'Işığın geldiği ortam', o, 'hava'); S.choice('b', 'Işığın gittiği ortam', o, 'su'); S.slider('q', 'Gelme açısı', 0, 89, 1, 50, x => x + '°');
     const CX = 500, CY = 350, R = 330, D = Math.PI / 180; let grab = false;
     const arc = (r, a0, a1, col, txt, ta) => { const g = S.g; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.arc(CX, CY, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); if (txt) S.text(txt, CX + Math.cos(ta) * (r + 46), CY + Math.sin(ta) * (r + 34), { size: 25, color: col, align: 'center', base: 'middle', weight: 900 }); };
@@ -117,7 +117,7 @@ defSim({
       down(x, y){ grab = y < CY + 20; if (grab) this.move(x, y); return grab; },
       move(x, y){ if (grab) S.set_q(clamp(Math.round(Math.atan2(Math.abs(x - CX), Math.max(1, CY - y)) / D), 0, 89)); },
       draw(){
-        const g = S.g, c = S.c, A = ORTAM[S.vals.a], B = ORTAM[S.vals.b], t1 = S.vals.q * D, s2 = A[1] / B[1] * Math.sin(t1), tir = s2 > 1, t2 = tir ? null : Math.asin(s2), crit = A[1] > B[1] ? Math.asin(B[1] / A[1]) / D : null;
+        const g = S.g, c = S.c, A = KIRMA[S.vals.a], B = KIRMA[S.vals.b], t1 = S.vals.q * D, s2 = A[1] / B[1] * Math.sin(t1), tir = s2 > 1, t2 = tir ? null : Math.asin(s2), crit = A[1] > B[1] ? Math.asin(B[1] / A[1]) / D : null;
         g.fillStyle = A[2]; g.fillRect(0, 0, 1000, CY); g.fillStyle = B[2]; g.fillRect(0, CY, 1000, S.H - CY); S.line(0, CY, 1000, CY, c.ink2, 4); S.line(CX, 30, CX, S.H - 30, c.ink2, 2.5, [12, 10]); S.text('normal', CX + 12, 46, { size: 22, color: c.ink2 });
         S.text(`${A[0]}, n = ${nf(A[1], 2)}`, 26, CY - 24, { size: 26, weight: 800 }); S.text(`${B[0]}, n = ${nf(B[1], 2)}`, 26, CY + 48, { size: 26, weight: 800 });
         // yansıma oranı (Fresnel): ışının parlaklığı

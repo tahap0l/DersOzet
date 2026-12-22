@@ -42,4 +42,4 @@ function gelTakvim(){
   return `<section class="block ge ge-w"><div class="block-head"><h2>Son ${n} hafta</h2><a class="link sm" href="#/ilerleme/analiz">Bütün yıl</a></div><div class="yt ge-t" style="--n:${n}" role="img" aria-label="Son ${n} haftada ${gun} gün çalıştın">${h}</div>
     <p class="hint">${gun ? `${gun} gün çalıştın.${st.cur > 1 ? ` Serin ${st.cur} gün.` : ''}${st.best > st.cur && st.best > 1 ? ` En uzun serin ${st.best} gün.` : ''}` : 'Çalıştığın her gün bir kare dolar.'}</p></section>`;
 }
-const gelisim = () => gelHafta() + gelHedef() + gelDeneme();
+const gelisim = () => kmpKart() + ktpKart() + gelHafta() + gelHedef() + gelDeneme();

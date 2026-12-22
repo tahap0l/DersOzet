@@ -65,7 +65,7 @@ const tmKat = (a, b, p) => { const x = tmRgb(a), y = tmRgb(b); return tmHex(x.ma
 function tmOkunur(L, C, H, zemin, k, yon){ let h = tmRenk(L, C, H); for (let i = 0; i < 90 && zemin.some(z => tmKars(h, z) < k); i++){ L += yon * .01; if (L < 0 || L > 1) break; h = tmRenk(L, C, H); } return h; }
 
 /* ---------- tema → bütün renkler ---------- */
-const tmTemiz = t => { const h = x => /^[0-9A-Fa-f]{6}$/.test(x || ''), s = (o, k, y) => Object.prototype.hasOwnProperty.call(o, k) ? k : y; t = t || {}; return { id: String(t.id || '').slice(0, 24), ad: String(t.ad || 'Temam').slice(0, 30), r: h(t.r) ? t.r.toUpperCase() : TM_RENK[0], v: h(t.v) ? t.v.toUpperCase() : TM_VURGU[0], z: s(TM_ZEMIN, t.z, 'tema'), d: s(TM_DESEN, t.d, 'yok'), y: Math.max(1, Math.min(10, Math.round(Number(t.y) || 4))), k: [0, 1, 2].includes(t.k) ? t.k : 1, g: s(TM_KART, t.g, 'golge'), f: s(TM_YAZI, t.f, 'nunito') }; };
+const tmTemiz = t => { const h = x => /^[0-9A-Fa-f]{6}$/.test(x || ''), s = (o, k, y) => Object.prototype.hasOwnProperty.call(o, k) ? k : y; t = t || {}; return { id: String(t.id || '').slice(0, 24), ad: String(typeof t.ad === 'string' && t.ad || 'Temam').slice(0, 30), r: h(t.r) ? t.r.toUpperCase() : TM_RENK[0], v: h(t.v) ? t.v.toUpperCase() : TM_VURGU[0], z: s(TM_ZEMIN, t.z, 'tema'), d: s(TM_DESEN, t.d, 'yok'), y: Math.max(1, Math.min(10, Math.round(Number(t.y) || 4))), k: [0, 1, 2].includes(t.k) ? t.k : 1, g: s(TM_KART, t.g, 'golge'), f: s(TM_YAZI, t.f, 'nunito') }; };
 const TM_ON = new Map();
 function tmUret(t, koyu){
   const an = [t.r, t.v, t.z, t.d, t.y, koyu].join(); if (TM_ON.has(an)) return TM_ON.get(an);

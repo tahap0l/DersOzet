@@ -507,7 +507,7 @@ function roomNewSheet(instPre){
   });
 }
 
-function reportSheet(uid, msgId){
+function odaSikayet(uid, msgId){
   const who = (Room.present[uid] || {}).name || ((Room.msgs.find(m => m.user_id === uid) || {}).p || {}).name || 'Bu kişi';
   const box = openSheet('Şikâyet et', `<p>${esc(who)} hakkında ne oldu?</p>
     <div class="opts">${['Hakaret ya da zorbalık', 'Uygunsuz görüntü ya da içerik', 'Kişisel bilgi istedi', 'Sürekli rahatsız ediyor', 'Başka bir şey'].map((t, i) => `<label class="opt"><input type="radio" name="rp" value="${t}"${i === 0 ? ' checked' : ''}><span><strong>${t}</strong></span></label>`).join('')}</div>
@@ -607,7 +607,7 @@ Object.assign(ACT, {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; closeSheet();
       if (k === 'mute'){ Room.muted.has(u) ? Room.muted.delete(u) : Room.muted.add(u); Room.paintTile(u); Room.syncAudio(); }
       if (k === 'ekle') arEkle(null, u); if (k === 'el' && Room.ch) Room.ch.send({ type: 'broadcast', event: 'elindir', payload: { uid: u } });
-      if (k === 'report') reportSheet(u);
+      if (k === 'report') odaSikayet(u);
       if (k === 'kick'){
         try { await Cloud.rpc('kick_from_room', { p_room: Room.id, p_user: u }); if (Room.ch) Room.ch.send({ type: 'broadcast', event: 'kick', payload: { uid: u } }); Room.dropPeer(u); toast((p.name || 'Kişi') + ' odadan çıkarıldı'); }
         catch(err){ toast(err.message); }
@@ -623,7 +623,7 @@ Object.assign(ACT, {
       ${!mine && Room.mod ? '<li><button data-k="kick" class="danger"><span>Yazanı odadan çıkar</span></button></li>' : ''}</ul>`);
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; closeSheet();
-      if (k === 'report') reportSheet(m.user_id, m.id);
+      if (k === 'report') odaSikayet(m.user_id, m.id);
       if (k === 'del'){ const { error } = await Cloud.sb.from('messages').delete().eq('id', id); if (!error){ Room.msgs = Room.msgs.filter(x => x.id !== id); Room.paintChat(); } }
       if (k === 'kick'){ try { await Cloud.rpc('kick_from_room', { p_room: Room.id, p_user: m.user_id }); if (Room.ch) Room.ch.send({ type: 'broadcast', event: 'kick', payload: { uid: m.user_id } }); toast('Kişi odadan çıkarıldı'); } catch(err){ toast(err.message); } }
     });

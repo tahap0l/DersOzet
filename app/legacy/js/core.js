@@ -67,7 +67,7 @@ window.addEventListener("online", () => Retry.now());
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) Retry.now();
 });
-const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.18.0" };
+const APP = { name: "Ders Özetim", author: "Esat Taha Polat", repo: "https://github.com/tahap0l/DersOzet", version: "3.19.0" };
 const ENV = window.DO_ENV || "web";
 const CAP = { sample: null, downloads: null };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -373,7 +373,13 @@ function parsePrograms(rows) {
 }
 function guessTask(text) {
   const u = String(text).toLocaleUpperCase("tr");
-  const type = /(^|[^A-ZÇĞİÖŞÜ])(DİNLE|İZLE|İZLENECEK|VİDEO(SU|LARI|SUNU)?)(?![A-ZÇĞİÖŞÜ])/.test(u) ? "video" : /SORU|PROBLEM|ÇÖZ|TEST|DENEME/.test(u) ? "soru" : /TEKRAR/.test(u) ? "tekrar" : /DERSHANE|OKUL DERS/.test(u) ? "ders" : "diger";
+  const soru = /SORU|TEST|DENEME|ÇÖZ(?!ELTİ|ÜN|ÜC|ÜMLEME)/.test(u) || /PROBLEM/.test(u) && !/KONU|ANLAT/.test(u);
+  const type = /(^|[^A-ZÇĞİÖŞÜ])(DİNLE|İZLE|İZLENECEK|VİDEO(SU|LARI|LAR|SUNU|YU)?)(?![A-ZÇĞİÖŞÜ])/.test(u) ? "video" : soru ? "soru" : /TEKRAR/.test(u) ? "tekrar" : /DERSHANE|OKUL DERS/.test(u) ? "ders" : "diger";
+  const b = typeof KNU !== "undefined" && typeof MUF !== "undefined" ? KNU.bul(text) : { kesin: 1, s: dersEski(text) };
+  return { type, subject: b && b.kesin ? b.s : "" };
+}
+function dersEski(text) {
+  const u = String(text).toLocaleUpperCase("tr");
   const rules = [
     [/PARAGRAF|TÜRKÇE|DİL ?BİLGİSİ|ANLAM BİLGİSİ|YAZIM KURAL|NOKTALAMA/, "Türkçe"],
     [/GEOMETRİ|ÜÇGEN|ÇEMBER|DÖRTGEN|ÇOKGEN|EŞ ?KENAR|EŞNEKAR|İKİZKENAR|AÇIORTAY|KENARORTAY|\bAÇI(LAR)?\b|PİSAGOR|ÖKLİD|ANALİTİK|KATI CİSİM|PRİZMA|DAİRE/, "Geometri"],
@@ -388,7 +394,7 @@ function guessTask(text) {
     [/FELSEFE|MANTIK|PSİKOLOJİ|SOSYOLOJİ/, "Felsefe"]
   ];
   const hit = rules.find((r) => r[0].test(u));
-  return { type, subject: hit ? hit[1] : "" };
+  return hit ? hit[1] : "";
 }
 const ASCII_TR = { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u" };
 function stemWords(text) {
@@ -409,6 +415,21 @@ function subjStem(sj) {
   return stemWords(sj).map((w) => w.slice(0, 5))[0] || "";
 }
 function libraryMatch(tasks, idx) {
+  if (typeof KNU !== "undefined" && typeof MUF !== "undefined") {
+    const b = tasks.map((t) => t.topic ? null : KNU.bul(t.text, t.subject ? { s: t.subject } : null)), say = {};
+    let n = 0;
+    tasks.forEach((t, i) => {
+      const s = t.topic ? t.subject : b[i] && !b[i].diger ? b[i].s : "";
+      if (s) say[s] = (say[s] || 0) + 1;
+    });
+    return { tasks: tasks.map((t, i) => {
+      let y = b[i];
+      if (!y || !y.k || !y.kesin) return t;
+      if (y.diger && !t.subject) y = [y].concat(y.diger).sort((p, q) => (say[q.s] || 0) - (say[p.s] || 0))[0];
+      n++;
+      return Object.assign({}, t, { topic: y.k, subject: y.s });
+    }), hits: n };
+  }
   const names = Object.values(idx || {}).filter((x) => x && x.name).map((x) => ({ subject: x.subject || "", name: x.name, key: topicKey(x.match || x.name) })).filter((x) => x.key.length && x.key.reduce((a, k) => a + k.w.length, 0) >= 4);
   const weight = (x) => x.key.length * 100 + x.key.reduce((n, k) => n + k.w.length, 0);
   const freq = {};
@@ -539,10 +560,10 @@ const DB = {
     d.exams = Array.isArray(d.exams) ? d.exams : [];
     d.topicsDone = d.topicsDone || {};
     d.stats.days = d.stats.days || {};
-    ["log", "cal", "exT", "hedef", "temalar"].forEach((k) => {
+    ["log", "cal", "exT", "hedef", "temalar", "kamp", "ktp", "dnm", "anl"].forEach((k) => {
       if (!Array.isArray(d[k])) d[k] = [];
     });
-    ["qt", "konf", "kc", "hr", "yn", "evr", "sos"].forEach((k) => {
+    ["qt", "konf", "kc", "hr", "yn", "evr", "sos", "kno", "oda"].forEach((k) => {
       if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) d[k] = {};
     });
     return d;
@@ -719,9 +740,25 @@ function logWork(min, o) {
   if (!(min >= 1)) return;
   const at = o && o.at || Date.now() - min * 6e4;
   if (!Array.isArray(DB.d.log)) DB.d.log = [];
-  DB.d.log.push([Math.round(at / 6e4), min, o && o.s || "", o && o.k || "", o && o.t || "k", o && o.n || 0]);
+  const x = [Math.round(at / 6e4), min, o && o.s || "", o && o.k || "", o && o.t || "k", o && o.n || 0];
+  if (dayKey(new Date(x[0] * 6e4)) !== dayKey(new Date((x[0] + min - 1) * 6e4))) x[6] = 1;
+  DB.d.log.push(x);
   if (DB.d.log.length > 1500) DB.d.log.splice(0, DB.d.log.length - 1500);
-  bump(dayKey(), "focus", min);
+  logGun(x).forEach(([g, m]) => bump(g > dayKey() ? dayKey() : g, "focus", m));
+}
+function logGun(x) {
+  const son = x[0] + x[1];
+  if (!x[6]) return [[dayKey(new Date((son - 1) * 6e4)), x[1]]];
+  const o = [];
+  let a = x[0];
+  while (a < son) {
+    const d = new Date(a * 6e4);
+    d.setHours(24, 0, 0, 0);
+    const b = Math.min(son, Math.round(d.getTime() / 6e4));
+    o.push([dayKey(new Date(a * 6e4)), b - a]);
+    a = b;
+  }
+  return o;
 }
 const Kasa = {
   p: null,

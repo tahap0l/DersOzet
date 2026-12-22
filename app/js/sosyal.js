@@ -8,12 +8,12 @@
 
 const SOS = { v: 0, kapali: {}, duyuru: [], gizli: new Set(), ayarAt: 0, kutu: null, kutuAt: 0, ch: null, uid: '', fr: null, frAt: 0, frErr: '', frBusy: false };
 const SOS_KEY = 'dersozetim.sos';
-const SOS_PARCA = { arkadas: 'Arkadaşlar', eslesme: 'Çalışma arkadaşı eşleştirme', forum: 'Sınıf forumu ve hocaya soru', sinav: 'Canlı mini sınav', oda: 'Çalışma odaları', yaris: 'Günün sorusu, düello ve sıralama', satranc: 'Satranç', ai: 'Yapay zekâ' };
+const SOS_PARCA = { arkadas: 'Arkadaşlar', eslesme: 'Çalışma arkadaşı eşleştirme', forum: 'Sınıf forumu ve hocaya soru', sinav: 'Canlı mini sınav', deneme: 'Sınıf denemesi', oda: 'Çalışma odaları', yaris: 'Günün sorusu, düello ve sıralama', satranc: 'Satranç', ai: 'Yapay zekâ' };
 const SOS_SAYFA = { yaris: 'yaris', satranc: 'satranc' }; // yönetici kapatırsa sayfanın yerine not çıkar
 const SI_ARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.400 3-5.200 6.200-5.200s5.600 1.800 6.200 5.200M16 5.400a3.200 3.200 0 0 1 0 6.200M18 14.800c1.800.7 2.900 2.300 3.200 4.700"/></svg>';
 function dS(){ const d = DB.d.sos = DB.d.sos && typeof DB.d.sos === 'object' ? DB.d.sos : {}; ['dy', 'sn', 'gr'].forEach(k => { d[k] = d[k] || {}; }); return d; } // dy: kapatılan duyurular, sn: işlenen sınavlar, gr: okunan cevap sayısı
 const sosVar = k => SOS.v >= 21 && !(k && k in SOS.kapali);
-const sosYok = k => emptyBlock(SOS.v < 21 ? 'Bu bölüm hazırlanıyor' : 'Bu bölüm şu an kapalı', SOS.v < 21 ? 'Sunucu güncellenince burada açılacak.' : esc(SOS.kapali[k] || 'Kısa bir süre sonra yeniden dene.'), '<a class="btn" href="#/bugun">Bugün\'e dön</a>');
+const sosYok = k => emptyBlock(SOS.v < (k === 'deneme' ? 22 : 21) ? 'Bu bölüm hazırlanıyor' : 'Bu bölüm şu an kapalı', SOS.v < (k === 'deneme' ? 22 : 21) ? 'Sunucu güncellenince burada açılacak.' : esc(SOS.kapali[k] || 'Kısa bir süre sonra yeniden dene.'), '<a class="btn" href="#/bugun">Bugün\'e dön</a>');
 const bekle = t => `<div class="progress"><span class="spinner" aria-hidden="true"></span><span>${t || 'Yükleniyor…'}</span></div>`;
 const hataYaz = e => { const m = String(e && e.message || ''); return /fetch|network|load failed/i.test(m) || !m ? 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.' : m; };
 /* gönderi, davet ve son görülme zamanı */
@@ -42,11 +42,11 @@ async function sosAyar(){
 }
 function sosCiz(re){ if (Cloud.booting) return; if (!sheetEl && (re || /^(bugun|arkadaslar|dershane)$/).test(route.page) && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render(); else renderNav(renderNav.on); }
 /* açılışta ve girişten sonra */
-function sosBasla(){ return sosAyar().then(() => { if (Cloud.uid && SOS.v >= 21){ sosDinle(); sosKutu(true); durumYolla(true); Cloud.pushProfile().catch(() => {}); } }); }
-function sosCikis(){ sosSus(); esKapat(); Object.assign(SOS, { kutu: null, kutuAt: 0, fr: null, frAt: 0, duyuru: SOS.duyuru.filter(d => !d.ozel) }); try { localStorage.removeItem(SOS_KEY); } catch(e){} }
+function sosBasla(){ return sosAyar().then(() => { if (Cloud.uid && SOS.v >= 21){ sosDinle(); sosKutu(true); durumYolla(true); sdBaslat(); Cloud.pushProfile().catch(() => {}); } }); }
+function sosCikis(){ sosSus(); esKapat(); sdDur(); Object.assign(SOS, { kutu: null, kutuAt: 0, fr: null, frAt: 0, duyuru: SOS.duyuru.filter(d => !d.ozel) }); try { localStorage.removeItem(SOS_KEY); } catch(e){} }
 
 /* ---------- kişisel haber kanalı ---------- */
-const SOS_OLAY = ['istek', 'arkadas', 'ping', 'esles', 'begeni', 'soru', 'cevap', 'duyuru', 'sinav', 'mesaj'];
+const SOS_OLAY = ['istek', 'arkadas', 'ping', 'esles', 'begeni', 'soru', 'cevap', 'duyuru', 'sinav', 'deneme', 'mesaj'];
 async function sosDinle(){
   if (SOS.ch && SOS.uid === Cloud.uid) return; sosSus(); SOS.uid = Cloud.uid;
   try { await Cloud.sb.realtime.setAuth(); } catch(e){}
@@ -67,6 +67,7 @@ function sosHaber(ev, p){
   if (ev === 'cevap'){ if (route.page === 'gonderi' && route.arg === p.id) gnYukle(p.id, true); else toast(`${ad} cevap yazdı: ${t}`, ac('#/gonderi/' + p.id)); }
   if (ev === 'duyuru') toast(`Duyuru: ${t}`, ac('#/gonderi/' + p.id));
   if (ev === 'sinav') toast(`${ad} mini sınav açtı: ${t}`, Object.assign(ac('#/sinav/' + p.id), { label: 'Gir' }));
+  if (ev === 'deneme') sdHaber(p);
   if (ev === 'mesaj'){ sosAyar(); return; }
   if (ev === 'istek' || ev === 'arkadas'){ SOS.frAt = 0; if (route.page === 'arkadaslar') frYukle(true); }
   sosKutu(true);
@@ -84,7 +85,7 @@ async function sosKutu(zorla){
 const kutuCevap = () => (SOS.kutu && SOS.kutu.cevap || []).map(x => Object.assign({}, x, { n: Math.min(x.n, x.top - (dS().gr[x.id] || 0)) })).filter(x => x.n > 0);
 function sosSayi(id){ // menüdeki sayılar
   const k = SOS.kutu; if (!k || !sosVar()) return 0;
-  return id === 'arkadaslar' ? (k.istek || 0) + (k.ping || []).length : id === 'dershane' ? (k.soru || 0) + kutuCevap().length + (k.sinav || []).length : 0;
+  return id === 'arkadaslar' ? (k.istek || 0) + (k.ping || []).length : id === 'dershane' ? (k.soru || 0) + kutuCevap().length + (k.sinav || []).length + sdSayi() : 0;
 }
 const PING_H = { dur: () => '#/odak', oda: r => r.length > 10 ? '#/oda/' + r : '#/katil/' + r, satranc: r => '#/satranc/katil/' + r, duello: r => '#/yaris/katil/' + r };
 function pingYazi(p){
@@ -96,6 +97,7 @@ function pingGit(id, h){ if (SOS.kutu) SOS.kutu.ping = (SOS.kutu.ping || []).fil
 function gelenKart(){
   const k = SOS.kutu, l = []; if (!k || !Cloud.uid || !sosVar()) return '';
   const satir = (ic, ad, alt, son) => `<li><span class="gk-i" aria-hidden="true">${ic}</span><span class="gk-b"><strong>${ad}</strong>${alt ? `<span>${alt}</span>` : ''}</span>${son}</li>`, dg = (h, t, a) => `<a class="btn sm${a ? ' primary' : ''}" href="${h}">${t}</a>`;
+  sdSatirlar().forEach(([ad, alt, h, d, on]) => l.push(satir(SD_IC, ad, alt, dg(h, d, on))));
   (k.sinav || []).forEach(s => l.push(satir(I.quiz, esc(s.title), `Mini sınav, ${s.n} soru. ${s.durum === 'acik' ? 'Başladı!' : 'Birazdan başlıyor.'}`, dg('#/sinav/' + s.id, 'Gir', 1))));
   (k.ping || []).forEach(p => { const x = pingYazi(p); if (x) l.push(satir(avKisi(p.kim, 'sm'), esc(x.t), zaman(p.at), `<button class="btn sm primary" data-act="ar-ping" data-id="${Number(p.id)}" data-h="${esc(x.h)}">${x.d}</button><button class="icon-btn ghost sm" data-act="ar-ping" data-id="${Number(p.id)}" aria-label="Kapat">${I.close}</button>`)); });
   if (k.istek) l.push(satir(SI_ARK, k.istek === 1 ? 'Bir arkadaşlık isteğin var' : `${k.istek} arkadaşlık isteğin var`, '', dg('#/arkadaslar', 'Bak')));
@@ -257,7 +259,7 @@ function esView(){
 }
 function esIc(){
   if (ES.d === 'var' && ES.info) return esOda();
-  if (ES.d === 'ara'){ const sn = Math.floor((Date.now() - ES.t0) / 1000); return `<section class="block es-a"><div class="es-ik"><span>${mascotSVG('ok', 92)}</span><i aria-hidden="true"></i><span class="es-s" aria-hidden="true">?</span></div><p class="es-t" role="status">Sana uygun biri aranıyor</p><p class="hint"><span id="es-sn">${pmFmt(sn)}</span>${ES.n ? `, şu an ${ES.n} kişi daha arıyor` : ''}</p>${sn > 45 ? `<p class="hint">Şu an uygun kimse yok gibi. Aramaya devam ederken ${esAyar().kim === 'okul' ? '“Herkes” seçeneğini deneyebilir ya da ' : ''}bir arkadaşını çağırabilirsin.</p>` : ''}<div class="row"><button class="btn" data-act="es-dur">Vazgeç</button><a class="btn" href="#/arkadaslar">Arkadaş çağır</a></div></section>`; }
+  if (ES.d === 'ara'){ const sn = Math.floor((Date.now() - ES.t0) / 1000); return `<section class="block es-a"><div class="es-ik"><span>${mascotSVG('ok', 92)}</span><i aria-hidden="true"></i><span class="es-kim" aria-hidden="true">?</span></div><p class="es-t" role="status">Sana uygun biri aranıyor</p><p class="hint"><span id="es-sn">${pmFmt(sn)}</span>${ES.n ? `, şu an ${ES.n} kişi daha arıyor` : ''}</p>${sn > 45 ? `<p class="hint">Şu an uygun kimse yok gibi. Aramaya devam ederken ${esAyar().kim === 'okul' ? '“Herkes” seçeneğini deneyebilir ya da ' : ''}bir arkadaşını çağırabilirsin.</p>` : ''}<div class="row"><button class="btn" data-act="es-dur">Vazgeç</button><a class="btn" href="#/arkadaslar">Arkadaş çağır</a></div></section>`; }
   const e = esAyar(), cip = (k, v, t, on) => `<button class="fchip${on ? ' on' : ''}" data-act="es-sec" data-k="${k}" data-v="${esc(v)}" aria-pressed="${on}">${t}</button>`;
   return `<section class="block"><p>Aynı anda çalışmak isteyen bir öğrenciyle eşleşirsin. Ortak bir sayaç açılır, biri başlatınca ikinizde de başlar.</p>
     <p class="f-h" id="es-l1">Ne çalışacaksın?</p><div class="chips" role="group" aria-labelledby="es-l1">${cip('ders', '', 'Fark etmez', !e.ders)}${esDers().map(d => cip('ders', d, esc(d), e.ders === d)).join('')}</div>

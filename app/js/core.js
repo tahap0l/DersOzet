@@ -35,7 +35,7 @@ const Retry = {
 window.addEventListener('online', () => Retry.now());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Retry.now(); });
 
-const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.18.0' };
+const APP = { name: 'Ders Özetim', author: 'Esat Taha Polat', repo: 'https://github.com/tahap0l/DersOzet', version: '3.19.0' };
 const ENV = window.DO_ENV || 'web'; // 'web': Cloudflare / GitHub sürümü, 'artifact': claude.ai yapıtı
 const CAP = { sample: null, downloads: null };
 
@@ -250,7 +250,15 @@ function parsePrograms(rows){
 }
 function guessTask(text){
   const u = String(text).toLocaleUpperCase('tr');
-  const type = /(^|[^A-ZÇĞİÖŞÜ])(DİNLE|İZLE|İZLENECEK|VİDEO(SU|LARI|SUNU)?)(?![A-ZÇĞİÖŞÜ])/.test(u) ? 'video' /* \b, İ harfini tanımadığı için sınır elle yazılır */ : /SORU|PROBLEM|ÇÖZ|TEST|DENEME/.test(u) ? 'soru' : /TEKRAR/.test(u) ? 'tekrar' : /DERSHANE|OKUL DERS/.test(u) ? 'ders' : 'diger';
+  // "çözelti", "çözünürlük" soru çözmek değildir; "problemler konu anlatımı" da öyle
+  const soru = /SORU|TEST|DENEME|ÇÖZ(?!ELTİ|ÜN|ÜC|ÜMLEME)/.test(u) || (/PROBLEM/.test(u) && !/KONU|ANLAT/.test(u));
+  const type = /(^|[^A-ZÇĞİÖŞÜ])(DİNLE|İZLE|İZLENECEK|VİDEO(SU|LARI|LAR|SUNU|YU)?)(?![A-ZÇĞİÖŞÜ])/.test(u) ? 'video' /* \b, İ harfini tanımadığı için sınır elle yazılır */ : soru ? 'soru' : /TEKRAR/.test(u) ? 'tekrar' : /DERSHANE|OKUL DERS/.test(u) ? 'ders' : 'diger';
+  const b = typeof KNU !== 'undefined' && typeof MUF !== 'undefined' ? KNU.bul(text) : { kesin: 1, s: dersEski(text) };
+  return { type, subject: b && b.kesin ? b.s : '' };
+}
+/* 3.18 ve öncesinin ders tahmini: konu.js yüklenemezse ve eski görevlerin dersi kendiliğinden mi konmuş diye bakarken kullanılır */
+function dersEski(text){
+  const u = String(text).toLocaleUpperCase('tr');
   // önce dersin adı, sonra o derse özgü konu adları (türev → Matematik, enzim → Biyoloji)
   const rules = [[/PARAGRAF|TÜRKÇE|DİL ?BİLGİSİ|ANLAM BİLGİSİ|YAZIM KURAL|NOKTALAMA/, 'Türkçe'], [/GEOMETRİ|ÜÇGEN|ÇEMBER|DÖRTGEN|ÇOKGEN|EŞ ?KENAR|EŞNEKAR|İKİZKENAR|AÇIORTAY|KENARORTAY|\bAÇI(LAR)?\b|PİSAGOR|ÖKLİD|ANALİTİK|KATI CİSİM|PRİZMA|DAİRE/, 'Geometri'],
     [/MATEMATİK|EBOB|EKOK|BÖLÜNEBİLME|PROBLEM|TÜREV|İNTEGRAL|LİMİT|LOGARİTMA|FONKSİYON|POLİNOM|MUTLAK DEĞER|EŞİTSİZLİK|DENKLEM|OLASILIK|PERMÜTASYON|KOMBİNASYON|DİZİLER|TRİGONOMETRİ|ÜSLÜ|KÖKLÜ|RASYONEL|ORAN ORANTI|KÜMELER/, 'Matematik'],
@@ -259,7 +267,7 @@ function guessTask(text){
     [/BİYOLOJİ|BİOSEM|HÜCRE|ENZİM|PROTEİN|VİTAMİN|HORMON|GENETİK|KALITIM|SİNDİRİM|FOTOSENTEZ|SOLUNUM|EKOLOJİ|MİTOZ|MAYOZ|DNA|SİNİR SİSTEMİ|DOLAŞIM|BOŞALTIM/, 'Biyoloji'],
     [/İNGİLİZCE|ENGLISH|YDS|KELİME|GRAMMAR/, 'İngilizce'], [/TARİH|OSMANLI|İNKILAP|KURTULUŞ SAVAŞI/, 'Tarih'], [/COĞRAFYA|İKLİM|NÜFUS|HARİTA BİLGİSİ/, 'Coğrafya'], [/EDEBİYAT|DİVAN|ŞİİR|ROMAN|TANZİMAT|SERVET-İ FÜNUN/, 'Edebiyat'], [/FELSEFE|MANTIK|PSİKOLOJİ|SOSYOLOJİ/, 'Felsefe']];
   const hit = rules.find(r => r[0].test(u));
-  return { type, subject: hit ? hit[1] : '' };
+  return hit ? hit[1] : '';
 }
 
 /* ---------- görev metnini konu kitaplığıyla eşleştirme ---------- */
@@ -280,6 +288,16 @@ function topicKey(name){
 }
 function subjStem(sj){ return stemWords(sj).map(w => w.slice(0, 5))[0] || ''; }
 function libraryMatch(tasks, idx){
+  if (typeof KNU !== 'undefined' && typeof MUF !== 'undefined'){
+    const b = tasks.map(t => t.topic ? null : KNU.bul(t.text, t.subject ? { s: t.subject } : null)), say = {}; let n = 0;
+    tasks.forEach((t, i) => { const s = t.topic ? t.subject : b[i] && !b[i].diger ? b[i].s : ''; if (s) say[s] = (say[s] || 0) + 1; });
+    return { tasks: tasks.map((t, i) => {
+      let y = b[i]; if (!y || !y.k || !y.kesin) return t;
+      // aynı adlı konu iki derste varsa (İnorganik Bileşikler) programdaki öbür görevlere bakılır
+      if (y.diger && !t.subject) y = [y].concat(y.diger).sort((p, q) => (say[q.s] || 0) - (say[p.s] || 0))[0];
+      n++; return Object.assign({}, t, { topic: y.k, subject: y.s });
+    }), hits: n };
+  }
   const names = Object.values(idx || {}).filter(x => x && x.name).map(x => ({ subject: x.subject || '', name: x.name, key: topicKey(x.match || x.name) }))
     .filter(x => x.key.length && x.key.reduce((a, k) => a + k.w.length, 0) >= 4);
   const weight = x => x.key.length * 100 + x.key.reduce((n, k) => n + k.w.length, 0);
@@ -380,7 +398,7 @@ const DB = {
     ['profile', 'focus', 'timer', 'sw', 'ai', 'stats'].forEach(k => { d[k] = Object.assign({}, base[k], d[k] || {}); });
     if (!aiV2){ if (d.ai.engine !== 'ollama' && ENV !== 'artifact') d.ai.engine = 'bulut'; d.ai.v2 = true; }
     d.v = 4; d.weeks = d.weeks || {}; d.userSums = d.userSums || {}; d.exams = Array.isArray(d.exams) ? d.exams : []; d.topicsDone = d.topicsDone || {}; d.stats.days = d.stats.days || {};
-    ['log', 'cal', 'exT', 'hedef', 'temalar'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); ['qt', 'konf', 'kc', 'hr', 'yn', 'evr', 'sos'].forEach(k => { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
+    ['log', 'cal', 'exT', 'hedef', 'temalar', 'kamp', 'ktp', 'dnm', 'anl'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); ['qt', 'konf', 'kc', 'hr', 'yn', 'evr', 'sos', 'kno', 'oda'].forEach(k => { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {}; });
     return d;
   },
   load(){
@@ -480,9 +498,15 @@ function logWork(min, o){
   min = Math.round(min); if (!(min >= 1)) return;
   const at = o && o.at || Date.now() - min * 60000;
   if (!Array.isArray(DB.d.log)) DB.d.log = [];
-  DB.d.log.push([Math.round(at / 60000), min, o && o.s || '', o && o.k || '', o && o.t || 'k', o && o.n || 0]);
+  const x = [Math.round(at / 60000), min, o && o.s || '', o && o.k || '', o && o.t || 'k', o && o.n || 0]; if (dayKey(new Date(x[0] * 60000)) !== dayKey(new Date((x[0] + min - 1) * 60000))) x[6] = 1;
+  DB.d.log.push(x);
   if (DB.d.log.length > 1500) DB.d.log.splice(0, DB.d.log.length - 1500);
-  bump(dayKey(), 'focus', min);
+  logGun(x).forEach(([g, m]) => bump(g > dayKey() ? dayKey() : g, 'focus', m));
+}
+/* kaydın günlere düşen dakikaları: gece yarısını aşan çalışma iki güne bölünür (x[6]); eski kayıtlar bittiği güne yazılmıştı */
+function logGun(x){
+  const son = x[0] + x[1]; if (!x[6]) return [[dayKey(new Date((son - 1) * 60000)), x[1]]];
+  const o = []; let a = x[0]; while (a < son){ const d = new Date(a * 60000); d.setHours(24, 0, 0, 0); const b = Math.min(son, Math.round(d.getTime() / 60000)); o.push([dayKey(new Date(a * 60000)), b - a]); a = b; } return o;
 }
 /* büyük dosyalar (PDF ve üstüne yazılanlar) hesaba değil, bu cihazdaki IndexedDB'ye yazılır */
 const Kasa = {

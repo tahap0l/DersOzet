@@ -108,7 +108,8 @@ const kcYuk = (wk, d) => {
   return w ? w.tasks.reduce((a, t) => a + (t.day === d && !t.done && !t.tk ? taskEst(t) : 0), 0) : 0;
 };
 function kcKap(wk, d) {
-  const P = DB.d.profile.planPrefs;
+  const P = DB.d.profile.planPrefs, K = DB.d.profile.kap;
+  if (K && K.length === 2) return P && P.days && P.days.length && !P.days.includes(d) ? 0 : K[d >= 5 ? 1 : 0] * (P && (P.busy || []).includes(d) ? 0.5 : 1);
   if (P && P.hWk) {
     if (P.days && P.days.length && !P.days.includes(d)) return 0;
     const h = (d >= 5 ? P.hWe : P.hWk) * 60;
@@ -383,6 +384,129 @@ function kcYorum(el) {
     }
   });
 }
+function kcKapNet(wk, d) {
+  let k = kcKap(wk, d);
+  if (wk !== thisWeek() || d !== todayIdx()) return k;
+  const h = (/* @__PURE__ */ new Date()).getHours() + (/* @__PURE__ */ new Date()).getMinutes() / 60;
+  k = Math.max(0, k - ((DB.d.stats.days[dayKey()] || {}).focus || 0));
+  return h >= 18 ? Math.min(k, Math.max(0, 24 - h) * 50) : k;
+}
+const kcSabit = (t) => t.done || t.tk || t.sb || /deneme/i.test(t.text || "") && !t.topic;
+function kcTasma(wk) {
+  const w = DB.week(wk), bu = thisWeek(), out = [];
+  if (!w || wk < bu) return out;
+  for (let d = wk === bu ? todayIdx() : 0; d < 7; d++) {
+    const l = w.tasks.filter((t) => t.day === d && !t.done && !t.tk);
+    if (!l.length || !l.some((t) => !kcSabit(t)) || l.length < 2 && !(wk === bu && d === todayIdx())) continue;
+    const yuk = kcYuk(wk, d), kap = Math.round(kcKapNet(wk, d));
+    if (yuk > kap * 1.15 && yuk - kap >= 20) out.push({ wk, d, yuk, kap });
+  }
+  return out;
+}
+function kcDagit(wk) {
+  const T2 = kcTasma(wk), w = DB.week(wk), gel = wkKey(addDays(fromKey(wk), 7)), gun = [], yer = [], kal = [];
+  if (!T2.length) return { yer, kal, gun, T: T2 };
+  for (let i = wk === thisWeek() ? todayIdx() : 0; i < 7; i++) gun.push({ wk, d: i });
+  for (let i = 0; i < 7; i++) gun.push({ wk: gel, d: i });
+  gun.forEach((g, i) => {
+    g.i = i;
+    g.yuk = g.ilk = kcYuk(g.wk, g.d);
+    g.kap = kcKapNet(g.wk, g.d);
+  });
+  const puan = (t) => (t.dk ? 3 : 0) + (t.src === "dershane" ? 2 : 0) + (kcZor(t) ? 1 : 0) + (t.kp ? 1 : 0), sira = (t, a, b) => !t.kp || !w.tasks.some((x) => x !== t && x.kp && x.kp.k === t.kp.k && !x.done && x.day > Math.min(a, b) && x.day <= Math.max(a, b));
+  T2.forEach((x) => {
+    const g = gun.find((y) => y.wk === wk && y.d === x.d), l = w.tasks.filter((t) => t.day === x.d && !kcSabit(t)).map((t) => ({ t, s: taskEst(t) })), tek = w.tasks.filter((t) => t.day === x.d && !t.done && !t.tk).length;
+    for (let n = 0; g.yuk > g.kap * 1.08 && l.length && n < 30; n++) {
+      if (tek - n < 2 && !(wk === thisWeek() && x.d === todayIdx())) break;
+      const faz = g.yuk - g.kap, bir = l.filter((y) => y.s >= faz * 0.9), s = (bir.length ? bir.sort((a, b) => puan(a.t) - puan(b.t) || a.s - b.s) : l.slice().sort((a, b) => puan(a.t) - puan(b.t) || b.s - a.s))[0];
+      l.splice(l.indexOf(s), 1);
+      const ad = gun.filter((y) => y !== g && y.kap > 0 && y.yuk + s.s <= y.kap * 1.05 && (y.wk !== wk || sira(s.t, x.d, y.d))).sort((a, b) => (a.wk > b.wk ? 1 : a.wk < b.wk ? -1 : 0) || (a.i < g.i ? 9 : 0) - (b.i < g.i ? 9 : 0) || Math.abs(a.i - g.i) - Math.abs(b.i - g.i))[0];
+      if (!ad) {
+        kal.push(s.t);
+        continue;
+      }
+      g.yuk -= s.s;
+      ad.yuk += s.s;
+      yer.push({ wk, id: s.t.id, t: s.t, s: s.s, nwk: ad.wk, ny: ad.d });
+    }
+  });
+  return { yer, kal, gun, T: T2 };
+}
+const kcGunAd = (wk, d) => wk === thisWeek() ? d === todayIdx() ? "Bugün" : d === todayIdx() + 1 ? "Yarın" : DAYS[d] : wk > thisWeek() && ui.week !== wk ? "Gelecek " + DAYS[d].toLocaleLowerCase("tr") : DAYS[d];
+function kcTasSerit(T2) {
+  if (!T2.length) return "";
+  const x = T2[0], bu = x.wk === thisWeek() && x.d === todayIdx();
+  return '<button class="knu-serit kc-tas" data-act="kc-dagit" data-k="'.concat(x.wk, '"><span>').concat(T2.length > 1 ? "".concat(T2.length, " güne sığandan fazla görev var. En dolusu ").concat(esc(DAYS[T2.slice().sort((a, b) => b.yuk / Math.max(30, b.kap) - a.yuk / Math.max(30, a.kap))[0].d].toLocaleLowerCase("tr"))) : "".concat(bu ? "Bugün" : DAYS[x.d], " ").concat(dkYaz(x.yuk), " görev var, ").concat(bu ? "kalan sürene" : "o güne", " ").concat(x.kap ? dkYaz(Math.round(x.kap / 5) * 5) + " sığıyor" : "yer kalmadı"), ".</span><strong>Dağıt</strong></button>");
+}
+function kcDagitSheet(wk) {
+  const box = openSheet("Günleri dengele", '<div id="kd"></div>'), sec = {};
+  let P;
+  const kur = () => {
+    P = kcDagit(wk);
+    Object.keys(sec).forEach((k) => delete sec[k]);
+    P.yer.forEach((o) => {
+      sec[o.id] = o.nwk + "|" + o.ny;
+    });
+    ciz();
+  };
+  const yuk = () => {
+    const y = {};
+    P.gun.forEach((g) => {
+      y[g.wk + "|" + g.d] = g.ilk;
+    });
+    P.yer.concat(P.kal.map((t) => ({ id: t.id, t, s: taskEst(t), wk }))).forEach((o) => {
+      if (sec[o.id]) {
+        y[wk + "|" + o.t.day] -= o.s;
+        y[sec[o.id]] = (y[sec[o.id]] || 0) + o.s;
+      }
+    });
+    return y;
+  };
+  const ciz = () => {
+    const y = yuk(), l = P.gun.filter((g) => g.wk === wk || y[g.wk + "|" + g.d] !== g.ilk), top = Math.max(60, ...l.map((g) => Math.max(g.ilk, g.kap, y[g.wk + "|" + g.d]))), kp = [0, 5].map((d) => Math.round(kcKap(wk, d) / 30) * 30), gorev = P.yer.concat(P.kal.map((t) => ({ id: t.id, t, s: taskEst(t), wk })));
+    $("#kd", box).innerHTML = "".concat(P.T.length ? '<p class="hint">Sığmayan görevleri en yakın boş güne aldım. Günü değiştirebilir ya da görevi yerinde bırakabilirsin.</p>' : '<p class="hint">Bu kapasiteyle her gün sığıyor; taşınacak görev yok.</p>', '\n      <ul class="kd-g">').concat(l.map((g) => {
+      const v = y[g.wk + "|" + g.d], t = v > g.kap * 1.15 && v - g.kap >= 20;
+      return "<li".concat(t ? ' class="tas"' : "", "><span>").concat(esc(kcGunAd(g.wk, g.d)), '</span><i><b style="width:').concat(v / top * 100, '%"></b><u style="left:').concat(Math.min(100, g.kap / top * 100), '%"></u></i><span>').concat(g.ilk && g.ilk !== v ? "<s>".concat(dkYaz(g.ilk), "</s> ") : "").concat(v ? dkYaz(v) : "boş", "</span></li>");
+    }).join(""), "</ul>\n      ").concat(gorev.length ? '<ul class="kc-yer">'.concat(gorev.map((o) => '<li style="--c:'.concat(subjColor(o.t.subject), '"><span class="kc-yb"><strong>').concat(esc(o.t.label || sentence(o.t.text)), "</strong><span>").concat(esc(kcGunAd(wk, o.t.day)), " · yaklaşık ").concat(dkYaz(o.s), '</span></span><select data-k="').concat(esc(o.id), '" aria-label="').concat(esc(o.t.label || o.t.text), ' hangi güne"><option value="">Kalsın</option>').concat(P.gun.filter((g) => !(g.wk === wk && g.d === o.t.day)).map((g) => '<option value="'.concat(g.wk, "|").concat(g.d, '"').concat(sec[o.id] === g.wk + "|" + g.d ? " selected" : "", ">").concat(esc(kcGunAd(g.wk, g.d)), "</option>")).join(""), "</select></li>")).join(""), "</ul>") : "", "\n      ").concat(P.kal.length ? '<p class="hint">'.concat(P.kal.length, " görev iki haftaya da sığmadı. Kapasiteni artır ya da bazılarını programdan çıkar.</p>") : "", '\n      <p class="f-h">Bir günde ne kadar çalışabilirsin?</p><div class="kd-k">').concat(["Hafta içi", "Hafta sonu"].map((ad, i) => '<div class="kmp-say"><span>'.concat(ad, '</span><span class="stepper"><button data-kp="').concat(i, '" data-x="-30" aria-label="').concat(ad, ' azalt"').concat(kp[i] <= 30 ? " disabled" : "", ">−</button><strong>").concat(dkYaz(kp[i]), '</strong><button data-kp="').concat(i, '" data-x="30" aria-label="').concat(ad, ' artır"').concat(kp[i] >= 840 ? " disabled" : "", ">+</button></span></div>")).join(""), '</div>\n      <div class="row">').concat(gorev.length ? '<button class="btn primary" id="kd-go">Dağıt</button>' : "", '<button class="btn" data-act="sheet-close">').concat(gorev.length ? "Vazgeç" : "Tamam", "</button></div>");
+  };
+  box.addEventListener("change", (e) => {
+    if (e.target.dataset.k) {
+      sec[e.target.dataset.k] = e.target.value;
+      ciz();
+    }
+  });
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kp]");
+    if (b) {
+      const k = [0, 5].map((d) => Math.round(kcKap(wk, d) / 30) * 30);
+      k[b.dataset.kp] = clamp(k[b.dataset.kp] + Number(b.dataset.x), 30, 840);
+      DB.d.profile.kap = k;
+      DB.save();
+      const i = b.dataset.kp + b.dataset.x;
+      kur();
+      const y = $$("[data-kp]", box).find((q) => q.dataset.kp + q.dataset.x === i);
+      if (y) y.focus();
+      return;
+    }
+    if (e.target.closest("#kd-go")) {
+      const yer = Object.keys(sec).filter((k) => sec[k]).map((id) => {
+        const [nwk, ny] = sec[id].split("|");
+        return { wk, id, nwk, ny: Number(ny) };
+      }), n = kcUygula(yer);
+      if (n) kc().tasi.tur = "dagit";
+      DB.save(true);
+      closeSheet();
+      render();
+      if (n) toast("".concat(n, " görev başka güne alındı"), { label: "Geri al", fn: () => {
+        const m = kcGeriAl();
+        render();
+        toast(m + " görev eski gününe döndü");
+      } });
+      else toast("Görevler olduğu yerde kaldı.");
+    }
+  });
+  kur();
+}
 function kcOneri() {
   if (isTeacher() || !DB.d.onboarded) return [];
   const out = [], K = kc(), now = /* @__PURE__ */ new Date(), h = now.getHours(), di = todayIdx(), bu = thisWeek(), w = DB.week(bu), gorev = w ? w.tasks.filter((t) => t.day === di && !t.done && !t.tk) : [], bg = DB.d.stats.days[dayKey()] || {}, dk = bg.focus || 0, hedef = DB.d.profile.dailyFocus || 120, st = streakInfo(), A = kcAliskanlik(), sn = sureNow(), ekle = (id, p, t, a, act, k) => {
@@ -390,7 +514,11 @@ function kcOneri() {
   };
   if (sn && SW().running && swMs() > 55 * 6e4 && swMs() < 4 * 36e5) ekle("mola" + Math.floor(swMs() / 33e5), 95, "".concat(Math.floor(swMs() / 6e4), " dakikadır aralıksız çalışıyorsun. 5 dakika ayağa kalk, su iç."), "Mola ver", "kc-mola");
   const T2 = K.tasi, tn = T2 && T2.d === dayKey() ? T2.l.length : 0;
-  if (tn) ekle("tasi" + T2.d, 80, "Yarım kalan ".concat(tn, " görevi boş günlerine yerleştirdim."), "Geri al", "kc-geri");
+  if (tn) ekle("tasi" + T2.d, T2.tur ? 57 : 80, T2.tur ? "".concat(tn, " görevi başka günlere aldık; günlerin artık dengeli.") : "Yarım kalan ".concat(tn, " görevi boş günlerine yerleştirdim."), "Geri al", "kc-geri");
+  const kb = KYD.bak();
+  if (kb.length) ekle("kayit" + kb[0].k, 73, kb.length > 1 ? "".concat(kb.length, " çalışma kaydında aynı dakikalar iki kez sayılmış ya da sayaç açık kalmış olabilir.") : kb[0].t === "uzun" ? "".concat(dkYaz(kb[0].a[1]), " süren bir çalışma kaydın var. Sayaç açık kalmış olabilir mi?") : "".concat(dkYaz(kb[0].or), " iki ayrı kayıtta sayılmış. Düzeltelim mi?"), "Kayıtlara bak", "kyd-git");
+  const tb = kcTasma(bu), t0 = tb.find((x) => x.d === di) || (tb[0] && tb[0].d === di + 1 ? tb[0] : null);
+  if (t0) ekle("tas" + dayKey(), 72, t0.d === di ? t0.kap >= 15 ? "Bugün ".concat(dkYaz(t0.yuk), " görev kaldı ama yaklaşık ").concat(dkYaz(Math.round(t0.kap / 5) * 5), " sığar. Fazlasını boş günlerine alayım mı?") : "Bugünlük yeterince çalıştın ya da gün bitiyor; ".concat(dkYaz(t0.yuk), " görev kaldı. Başka güne alayım mı?") : "Yarın ".concat(dkYaz(t0.yuk), " görev var, sana ").concat(dkYaz(Math.round(t0.kap / 5) * 5), " sığıyor. Şimdiden dağıtalım mı?"), "Dağıt", "kc-dagit", bu);
   const kal = K.son === dayKey() ? [] : kcKalan();
   if (kal.length) ekle("kal" + dayKey(), 78, kal.length === 1 ? "".concat(kal[0].t.label || sentence(kal[0].t.text), " yarım kaldı. Boş bir güne koyayım mı?") : "Önceki günlerden ".concat(kal.length, " görev kaldı. Boş günlerine yerleştireyim mi?"), "Yerleştir", "kc-yer");
   const hk = di === 6 && h >= 17 ? bu : di <= 1 ? wkKey(addDays(fromKey(bu), -7)) : "";
@@ -412,9 +540,12 @@ function kcOneri() {
   if (!hdG() && (myExams().length || Object.keys(DB.d.stats.days).length >= 3)) ekle("hedefsec", 30, "Hedef bölümünü seçersen her testten kaç net gerektiğini söyleyebilirim.", "Hedef seç", "kc-git", "#/hedef");
   const se = myExams()[0], sg = se ? Math.round((fromKey(dayKey()) - fromKey(se.on)) / 864e5) : 0;
   if (se && sg <= 6 && ynKalan(se)) ekle("neden" + se.id, 52, "Son denemende ".concat(ynKalan(se), " yanlışın nedeni boş. İşaretlersen neye çalışacağın netleşir."), "Nedenleri işaretle", "yn-ac", se.id);
-  else if (se && sg >= 21 && h >= 9) ekle("deneme" + se.id, 32, "Son denemenin üzerinden ".concat(Math.floor(sg / 7), " hafta geçti. Bu hafta sonu bir deneme çözmeye ne dersin?"), "Deneme sayacı", "kc-git", "#/odak");
+  else if (se && sg >= 21 && h >= 9) ekle("deneme" + se.id, 32, "Son denemenin üzerinden ".concat(Math.floor(sg / 7), " hafta geçti. Bu hafta sonu bir deneme çözmeye ne dersin?"), "Deneme çöz", "kc-git", "#/deneme");
   const wd = typeof NT !== "undefined" ? NT.due().length : 0;
   if (wd) ekle("yanlis" + dayKey(), 50, "Yanlış defterinde bugün ".concat(wd, " soru tekrar bekliyor."), "Tekrar et", "m-wrongs");
+  const an = w ? w.tasks.find((t) => t.done && t.topic && t.subject !== "İngilizce" && (t.day === di || t.day === di - 1) && (AI.ready() || anlYerel(t.subject, t.topic)) && !anlSon(t.subject, t.topic)) : null;
+  if (an) ekle("anlat" + topicSlug(an.subject, an.topic), 44, "".concat(an.topic, " konusunu ").concat(an.day === di ? "bugün" : "dün", " bitirdin. İki dakikada bana anlatabilir misin?"), "Anlat", "kc-git", "#/anlat/" + encodeURIComponent(anlKey(an.subject, an.topic)));
+  agcOner(ekle);
   const ih = kcIhmal()[0];
   if (ih) ekle("ihmal" + ih, 34, "".concat(ih, " dersine iki haftadır dokunmadın. Kısa bir testle hatırlayalım mı?"), ih + " testi", "kc-git", "#/test/" + encodeURIComponent(ih));
   if (h < 5 && !sn && dk) ekle("gec" + dayKey(), 40, "Geç oldu. Uyurken beynin bugün çalıştıklarını yerleştirir; yarın devam ederiz.", "", "");
@@ -429,6 +560,7 @@ function kcBaglam() {
 }
 Object.assign(ACT, {
   "kc-yer": () => kcYerSheet(),
+  "kc-dagit": (el) => kcDagitSheet(el.dataset.k || thisWeek()),
   "kc-geri": () => {
     const n = kcGeriAl();
     kc().son = dayKey();
@@ -471,6 +603,7 @@ Object.assign(ACT, {
     }, () => go("#/test"));
   },
   "kc-mola": () => {
+    if (sdKilit()) return;
     if (SW().running) swPause();
     if (!T().running) {
       pmSetMode("brk");

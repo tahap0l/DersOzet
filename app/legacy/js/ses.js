@@ -30,6 +30,7 @@ function sesDinle(o) {
   }
   sesSus();
   sesBirak();
+  ortKis("mik", 1);
   const r = SES.rec = new SES_SR();
   r.lang = "tr-TR";
   r.interimResults = true;
@@ -49,7 +50,10 @@ function sesDinle(o) {
     o.hata(e.error);
   };
   r.onend = () => {
-    if (SES.rec === r) SES.rec = null;
+    if (SES.rec === r || !SES.rec) {
+      SES.rec = null;
+      ortKis("mik", 0);
+    }
     if (bitti) return;
     bitti = true;
     if (tum) o.son(tum);
@@ -88,6 +92,7 @@ function sesMetin(t) {
 }
 function sesSira() {
   const p = SES.sira.shift(), tok = SES.tok;
+  ortKis("oku", !!p);
   if (!p) {
     SES.on = false;
     const b = SES.bit;
@@ -125,6 +130,7 @@ function sesSus() {
   SES.sira = [];
   SES.bit = null;
   SES.on = false;
+  ortKis("oku", 0);
   if (ttsOk()) try {
     speechSynthesis.cancel();
   } catch (e) {
@@ -197,6 +203,19 @@ const kmKonu = (t) => {
   return m.topic ? { s: m.subject, k: m.topic } : null;
 };
 const kmSayfa = [[/program/, "program", "Programını"], [/oda(lar|)/, "odalar", "Odaları"], [/laboratuvar/, "lab", "Laboratuvarı"], [/defter|notlar/, "defter", "Defterini"], [/ilerleme|analiz|istatistik/, "ilerleme", "İlerlemeni"], [/satranç/, "satranc", "Satrancı"], [/kitaplı[kğ]|özetler/, "kitaplik", "Kitaplığı"], [/profil|ayar/, "profil", "Profilini"], [/yarış|düello/, "yaris", "Yarışı"], [/dershane/, "dershane", "Dershaneyi"], [/çalışma ekran/, "calis", "Çalışma ekranını"], [/ana sayfa|bugün sayfa/, "bugun", "Ana sayfayı"]];
+function kmDaha(ad) {
+  const L = stemWords(ad);
+  let e = null, n = 0;
+  NAV_MORE.forEach((m) => {
+    if (m[5] && !m[5]()) return;
+    const w = stemWords(typeof m[0] === "function" ? m[0]() : m[0]);
+    if (w.length > n && L.length <= w.length + 1 && w.every((x) => L.some((y) => anlKok(x, y)))) {
+      e = m;
+      n = w.length;
+    }
+  });
+  return e;
+}
 function komut(ham) {
   const t = kmDuz(ham);
   if (!t || t.length > 140) return null;
@@ -212,6 +231,7 @@ function komut(ham) {
   };
   if (/^(sus|sessiz ol|konuşma|kapat|kapan|görüşürüz|hoşça kal|teşekkürler bu kadar)$/.test(t)) return { y: "Görüşürüz.", kapat: 1 };
   if (/^(ne(ler)? yapabil(ir|iyor)sin|yardım|komutlar)( bana)?$/.test(t)) return { y: 'Sayaç başlatabilir, görevlerini okuyabilir, programına görev ekleyebilir, konu özeti, deney ya da test açabilirim. Örneğin "yarına 40 soru matematik ekle" ya da "basınç özetini aç" diyebilirsin.' };
+  if (sdSuruyor() && /(kronometre|sayaç|sayacı|süreyi|odak turu|pomodoro|mola|durdur|duraklat)/.test(t)) return { y: "Sınıf denemen sürüyor, ".concat(Math.max(1, Math.round(exLeft() / 60)), " dakikan var. Süre herkeste aynı anda işler.") };
   if (/^saat kaç$/.test(t)) {
     const n = /* @__PURE__ */ new Date();
     return { y: "Saat ".concat(n.getHours(), ".").concat(String(n.getMinutes()).padStart(2, "0"), ".") };
@@ -229,6 +249,9 @@ function komut(ham) {
     sureRepaint();
     return { y: "".concat(d.focus.focus, " dakikalık odak turunu başlattım. Kolay gelsin."), kapat: 1, git: "#/odak" };
   }
+  if (x = ortKomut(t)) return x;
+  if (aktVar() && /^(telefon|tablet|bilgisayar)\S*( \S+)? (bağla|eşle|aktar)$|^(kare ?kodu?|qr kodu?)( aç| göster|)$|^telefonla (fotoğraf )?çek$/.test(t)) return { y: "Aktarım sayfasını açıyorum.", git: "#/aktar", kapat: 1 };
+  if (/^((çalışma )?odam(ı|)|odanı)( aç| göster|)$/.test(t)) return { y: "Odayı açıyorum.", git: "#/odam", kapat: 1 };
   if (/^(kronometre|kronometreyi|süreyi|süre|sayacı|sayaç) (başlat|aç|çalıştır|devam ettir|başlasın)$/.test(t)) {
     ui.fmode = "sw";
     if (!SW().running) sureToggle();
@@ -294,6 +317,12 @@ function komut(ham) {
   }
   if (/^(soru çözelim|test aç|test çözelim|beni sına|günün soruları(nı aç|))$/.test(t)) return { y: "Bugünün 5 sorusunu açıyorum.", git: "#/test/gun", kapat: 1 };
   if ((m = t.match(/^(.+?)(?:den|dan|ten|tan| konusundan| hakkında| dersinden) (?:soru çözelim|test aç|test çözelim|soru aç|test yap)$/)) && (x = kmKonu(m[1]) || (canonSubject(m[1]) && SUBJ_ORDER.includes(canonSubject(m[1])) ? { s: canonSubject(m[1]), k: "" } : null))) return { y: "".concat(x.k || x.s, " sorularını açıyorum."), kapat: 1, f: () => ACT["kc-konu"]({ dataset: { k: x.s + "|" + x.k } }) };
+  if (!hoca && /^(beni )?(sözlü yap|sözlüye kaldır|sözlü sınav( yap)?)$/.test(t)) {
+    const g = todayTopics()[0];
+    return { y: g ? "".concat(g.name, " konusundan sözlü yapıyorum.") : "Hangi konudan sorayım? Konuyu seç, başlayalım.", git: g ? "#/sozlu/" + encodeURIComponent(anlKey(g.subject, g.name)) : "#/asistan/ogretmen", kapat: 1 };
+  }
+  if (!hoca && (m = t.match(/^(?:beni )?(.+?)(?:den|dan|ten|tan| konusundan| konusunda| hakkında) (?:beni )?(?:sözlü yap|sözlüye kaldır|sözlü sınav yap)$/)) && (x = kmKonu(m[1]))) return { y: "".concat(x.k, " konusundan sözlü yapıyorum."), git: "#/sozlu/" + encodeURIComponent(anlKey(x.s, x.k)), kapat: 1 };
+  if (!hoca && (m = t.match(/^(?:sana )?(.+?)(?: konusunu|[ıiuü]|y[ıiuü]|n[ıiuü]|) (?:sana )?(?:anlatayım|anlatacağım|anlatmak istiyorum|anlatabilir miyim)$/)) && (x = kmKonu(m[1]))) return { y: "Dinliyorum. Bana ".concat(x.k, " konusunu anlat."), git: "#/anlat/" + encodeURIComponent(anlKey(x.s, x.k)), kapat: 1 };
   if (/^(maskotumu|maskotu|maskot|evrimi|evrimini|gardırobu|gardırop|kostümler|kostümleri|kostüm)( aç| göster| değiştir| izle|)$/.test(t)) return { y: "Gardırobumu açıyorum.", git: "#/kebelek", kapat: 1 };
   if (!hoca && /^(kaçıncı seviyedeyiz|kaçıncı seviyedeyim|seviyen kaç|seviyem kaç|seviyemiz kaç|kaç xp(m var|im var|imiz var|)|seviye)$/.test(t)) {
     const s = mkSev();
@@ -309,6 +338,7 @@ function komut(ham) {
   if ((m = t.match(/^(.+?)( sayfasını| sayfası|) (aç|göster|git)$/)) && m[1].split(" ").length <= 3) {
     x = kmSayfa.find((z) => z[0].test(m[1]));
     if (x && NAV.some((n) => n.id === x[1])) return { y: "".concat(x[2], " açıyorum."), git: "#/" + x[1], kapat: 1 };
+    if (x = kmDaha(m[1])) return { y: "Açıyorum.", git: x[1], kapat: 1 };
   }
   return null;
 }

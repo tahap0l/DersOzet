@@ -149,8 +149,8 @@ const Cloud = {
   },
 
   applyRemote(data){
-    const keep = { ai: DB.d.ai, owner: DB.d.owner };
-    DB.d = Object.assign(DB.normalize(data), keep); DB.persist();
+    const keep = { ai: DB.d.ai, owner: DB.d.owner }, eski = DB.d;
+    DB.d = Object.assign(DB.normalize(data), keep); sdKoru(eski); DB.persist();
   },
   /* Aynı hesap başka bir cihazda değişince (görev, sayaç, kronometre) burası anında haber alır. */
   listenState(){
@@ -208,7 +208,7 @@ const Cloud = {
       if (DB.d.onboarded) mergeGuest(DB.d, guest); else DB.d = guest;
       delete DB.d.guest; DB.d.mtime = Date.now(); push = true;
     }
-    Object.assign(DB.d, keep); DB.d.owner = me; DB.persist();
+    Object.assign(DB.d, keep); DB.d.owner = me; if (DB.d !== local && local.owner === me) sdKoru(local); DB.persist();
     if (guest && typeof ntAdopt === 'function') ntAdopt(me); if (guest && typeof pkAdopt === 'function') pkAdopt(me);
     if (push) await this.push();
   },
@@ -335,7 +335,7 @@ const Cloud = {
         return Object.assign({ id: 'd' + p.id.slice(0, 8) + '-' + i, pid: p.id, pi: i, src: 'dershane', school: inst.name || '',
           day: tas ? o.day : gun, text: String(t.text || ''), label: String(t.label || t.text || ''),
           type: t.type || guessTask(String(t.text || '')).type, subject: t.subject || '', topic: t.topic || '',
-          done: isDone, doneOn: o ? o.doneOn : (typeof done[i] === 'string' ? done[i] : undefined) }, yerel);
+          done: isDone, doneOn: o ? o.doneOn : (typeof done[i] === 'string' ? done[i] : undefined) }, yerel, (() => { const y = KNU.duzelt({ text: String(t.text || ''), subject: t.subject || '', topic: t.topic || '' }); return y ? { subject: y.s, topic: y.k } : null; })());
       });
       const before = JSON.stringify(w.tasks.filter(t => t.pid === p.id));
       w.tasks = w.tasks.filter(t => t.pid !== p.id).concat(fresh);
@@ -372,12 +372,16 @@ function mergeGuest(d, g){
   Object.keys(gd).forEach(k => { const a = d.stats.days[k] = d.stats.days[k] || {}; Object.keys(gd[k]).forEach(f => { if (typeof gd[k][f] === 'number') a[f] = (a[f] || 0) + gd[k][f]; }); });
   // çalışma günlüğü, denemelerin süreleri, oturumlar, soru süreleri ve konu hissi
   (g.log || []).forEach(l => { if (!(d.log = d.log || []).some(y => y[0] === l[0] && y[3] === l[3])) d.log.push(l); }); if (d.log) d.log.sort((a, b) => a[0] - b[0]);
-  (g.cal || []).forEach(c => { if (!(d.cal = d.cal || []).some(y => y.id === c.id)) d.cal.push(c); }); (g.exT || []).forEach(c => (d.exT = d.exT || []).push(c));
+  (g.cal || []).forEach(c => { if (!(d.cal = d.cal || []).some(y => y.id === c.id)) d.cal.push(c); }); (g.exT || []).forEach(c => (d.exT = d.exT || []).push(c)); (g.dnm || []).forEach(c => { if (!(d.dnm = d.dnm || []).some(y => y.id === c.id)) d.dnm.push(c); }); (g.anl || []).forEach(c => { if (!(d.anl = d.anl || []).some(y => y.id === c.id)) d.anl.push(c); });
   Object.keys(g.qt || {}).forEach(k => { const a = (d.qt = d.qt || {})[k] = d.qt[k] || [0, 0]; a[0] += g.qt[k][0]; a[1] += g.qt[k][1]; });
   Object.keys(g.konf || {}).forEach(k => { const a = (d.konf = d.konf || {})[k]; if (!a || a[1] < g.konf[k][1]) d.konf[k] = g.konf[k]; });
   Object.keys(g.hr || {}).forEach(k => { const a = (d.hr = d.hr || {})[k] = d.hr[k] || [0, 0]; a[0] += g.hr[k][0]; a[1] += g.hr[k][1]; }); d.kc = Object.assign({}, g.kc, d.kc);
   (g.hedef || []).forEach(h => { if (!(d.hedef = d.hedef || []).some(y => y.k === h.k)) d.hedef.push(h); }); // hesaptaki asıl hedef başta kalır
   (g.temalar || []).forEach(t => { if (!(d.temalar = d.temalar || []).some(y => y.id === t.id) && d.temalar.length < 20) d.temalar.push(t); });
+  // kamplar ve kitaplar: aynı kaynağın iki yerdeki işaretleri birleşir
+  (g.kamp || []).forEach(k => { const a = (d.kamp = d.kamp || []).find(y => y.id === k.id); if (a) a.iz = Object.assign({}, k.iz, a.iz); else if (d.kamp.length < 12) d.kamp.push(k); }); d.kno = Object.assign({}, g.kno, d.kno);
+  (g.ktp || []).forEach(k => { const a = (d.ktp = d.ktp || []).find(y => y.id === k.id || (k.bar && y.bar === k.bar)); if (!a){ if (d.ktp.length < 40) d.ktp.push(k); } else { a.p = Math.max(a.p || 0, k.p || 0); if (a.id === k.id) a.t = Object.assign({}, k.t, a.t); } });
+  if (g.oda){ const a = g.oda, b = d.oda || {}; d.oda = Object.assign({}, a, b, { a: Object.assign({}, a.a, b.a), s: Object.assign({}, a.s, b.s) }); } // odanın eşyaları
   if (g.evr){ const e = Object.assign({}, g.evr, d.evr); e.l = Math.max(+(g.evr.l || 0), +((d.evr || {}).l || 0)) || undefined; ['renk', 'ad'].forEach(k => { if (g.evr[k] || (d.evr || {})[k]) e[k] = Object.assign({}, g.evr[k], (d.evr || {})[k]); }); d.evr = e; } // maskot seçimleri
   if (g.dny && typeof g.dny === 'object'){ if (typeof dnAyikla === 'function') g.dny = dnAyikla(g.dny); const a = d.dny = typeof dnAyikla === 'function' ? dnAyikla(d.dny) : d.dny || {}, T = a.t = a.t || {}; Object.keys(g.dny.t || {}).forEach(k => { T[k] = Object.assign({}, g.dny.t[k], T[k]); }); a.s = Object.assign({}, g.dny.s, a.s); a.k = a.k || []; (g.dny.k || []).forEach(r => { if (!a.k.some(y => y.i === r.i) && a.k.length < 40) a.k.push(r); }); } // deney defteri
   Object.keys(g.yn || {}).forEach(k => { const a = (d.yn = d.yn || {})[k] = d.yn[k] || [0, 0, 0, 0, 0]; g.yn[k].forEach((n, i) => { a[i] += n; }); });

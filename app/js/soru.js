@@ -187,7 +187,7 @@ function tsNext(){
   s.i++; TS.t0 = Date.now(); tsKeep(); tsPaint(); window.scrollTo(0, 0);
   if (tsBitti(s)){ tsLogla(); if (typeof gzTepki === 'function') gzTepki('test'); const d = s.r.filter(Boolean).length; if (d >= s.r.length * .8 && s.r.length > 3 && typeof confettiBurst === 'function') confettiBurst(); }
 }
-function tsPaint(){ const el = $('#ts'); if (el && route.page === 'test') el.innerHTML = tsBody(); else if (route.page === 'test') render(); }
+function tsPaint(){ const el = $('#ts'); if (el && route.page === 'test') el.innerHTML = tsBody(); else if (route.page === 'test') render(); if (typeof aktTest === 'function') aktTest(); }
 
 /* ---------- görünüm ---------- */
 const tsBack = (h, t) => `<a class="back" href="${h}">${I.back}${t}</a>`;
@@ -244,7 +244,7 @@ function tsBody(){
       ${ok || isTeacher() ? '' : `<div class="ts-nd"><p id="ts-ndh">${p < 0 ? 'Neden yapamadın?' : 'Neden yanlış oldu?'}</p><div class="chips" role="group" aria-labelledby="ts-ndh">${REASONS.map((r, i) => { const on = s.nd && s.nd[s.i] === i; return `<button class="fchip${on ? ' on' : ''}" data-act="ts-neden" data-r="${i}" aria-pressed="${on}">${esc(r)}</button>`; }).join('')}</div></div>`}
       <div class="ts-acts">${slug ? `<a class="fchip" href="#/konu/${encodeURIComponent(slug)}">${I.book}Konu özeti</a>` : ''}${sim ? `<a class="fchip" href="#/lab/${sim.yol}">${I.flask}Deneyi aç</a>` : ''}
         ${ok ? '' : `<button class="fchip" data-act="ts-not">${I.pen}Yanlış defterine ekle</button>`}<button class="fchip" data-act="ts-ai">${I.spark}${mAd()} anlatsın</button><button class="fchip" data-act="ts-sor">${I.share || I.send}Arkadaşına sor</button>${tsSinif() ? `<button class="fchip" data-act="ts-hoca">${I.chat}Hocana sor</button>` : ''}${Cloud.uid && sosVar() ? '<button class="fchip" data-act="ts-hata">Hata bildir</button>' : ''}</div></div>` : ''}</section>
-  <div class="ts-foot">${cv ? `<button class="btn primary" data-act="ts-next">${s.i + 1 < n ? 'Sonraki soru' : 'Sonucu gör'}</button>` : `<button class="btn" data-act="ts-bos">Bilmiyorum, çözümü göster</button>${s.i && s.key !== 'gun' ? '<button class="btn" data-act="ts-bitir">Testi bitir</button>' : ''}`}</div>`;
+  <div class="ts-foot">${cv ? `<button class="btn primary" data-act="ts-next">${s.i + 1 < n ? 'Sonraki soru' : 'Sonucu gör'}</button>` : `<button class="btn" data-act="ts-bos">Bilmiyorum, çözümü göster</button>${aktTestBtn()}${s.i && s.key !== 'gun' ? '<button class="btn" data-act="ts-bitir">Testi bitir</button>' : ''}`}</div>`;
 }
 function tsEnd(cik){
   const s = TS.s, m = s.r.length, d = s.r.filter(Boolean).length, konu = {}, yan = [];

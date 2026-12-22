@@ -19,6 +19,7 @@ const NAV = [
   { id: "calis", label: "Çalışma ekranı", kisa: "Çalış", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M12 4.5v15M12 12h8.5"/></svg>', g: "calis", t: "ders", k: "video pdf defter yan yana bölünmüş ekran masa çalışmaya başla" },
   { id: "test", label: "Soru çöz", kisa: "Soru", icon: I.quiz, g: "calis", t: "ders", k: "test soru bankası günün beş sorusu" },
   { id: "defter", label: "Defter", icon: I.notebook, g: "calis", t: "ben", k: "not notlar çizim" },
+  { id: "kaynak", label: "Kaynaklarım", kisa: "Kaynak", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h4v14H4zM8 5.500h4v14H8z"/><path d="m13 7.200 3.800-1.100 3.600 12.700-3.800 1.100z"/></svg>', g: "calis", t: "ben", k: "kamp oynatma listesi playlist youtube kitap soru bankası barkod sayfa test" },
   { id: "kitaplik", label: "Kitaplık", icon: I.book, g: "calis", t: "ders", k: "konu özetleri özet konu anlatımı" },
   { id: "lab", label: "Laboratuvar", kisa: "Lab", icon: I.flask, g: "calis", t: "ders", k: "deney deneyler animasyon 3b model simülasyon" },
   { id: "asistan", label: "Asistan", icon: I.spark, g: "calis", t: "ders", k: "yapay zeka kebelek soru sor fotoğraf" },
@@ -41,22 +42,34 @@ const NAV_G = {
   teacher: [["sinif", "Sınıfın"], ["ders", "Derste kullan"], ["ben", "Kendin için"], ["diger", "Diğer"]]
 };
 const NAV_BAR = { student: ["bugun", "program", "test", "odalar"], teacher: ["bugun", "dershane", "odalar", "lab"] };
+const SES_MIK_M = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
 const NAV_MORE = [
   ["Yanlış defteri", "#/yanlis", I.pen, "Defter", "yanlışlarım tekrar hata"],
   ["Bilgi kartları", "#/kartlar", I.cards, "Defter", "kart ezber flashcard tekrar"],
+  ["Kampların", "#/kaynak/kamp", I.play, "Kaynaklarım", "youtube oynatma listesi kamp video takip", () => !isTeacher()],
+  ["Kitapların", "#/kaynak/kitap", I.book, "Kaynaklarım", "kitap barkod isbn soru bankası test sayfa takip", () => !isTeacher()],
+  ["Deneme çöz", "#/deneme", I.check, "İlerleme", "dijital optik form pdf deneme cevap anahtarı işaretle net hesapla", () => !isTeacher()],
+  ["Çalışma kayıtları", "#/kayit", I.timer, "Odak", "süre düzelt kayıt ekle unuttum sayaç"],
+  ["Cihazlar arası aktar", "#/aktar", I.aktar, "Defter", "qr kare kod telefon tablet bilgisayar fotoğraf gönder yazı canlı çizim eşle bağla", () => Cloud.enabled],
+  ["Odam", "#/odam", I.oda, "Odak", "sanal çalışma odası oda döşe eşya mobilya xp harca dekor"],
+  ["Ortam sesleri", "#/odam/ses", I.music, "Odak", "yağmur dalga ateş kafe kuş rüzgar tren beyaz gürültü odak sesi lofi"],
   ["Günün sorusu", "#/yaris/gunun", I.bolt, "Yarış", "günlük soru"],
   [() => "".concat(mAd("e"), " sor"), "#/asistan/sor", I.spark, "Asistan", "yapay zeka sohbet fotoğraf çözüm chat"],
+  [() => "Konuyu ".concat(mAd("e"), " anlat"), "#/asistan/ogretmen", I.chat, "Asistan", "öğretmen modu anlatım değerlendir feynman", () => !isTeacher()],
+  ["Sözlü sınav", "#/asistan/ogretmen", SES_MIK_M, "Asistan", "sözlü sesli soru cevap öğretmen", () => !isTeacher()],
   ["Program oluştur", "#/asistan/plan", I.cal, "Asistan", "plan yap çalışma planı"],
   ["Özet çıkar", "#/asistan/ozet", I.book, "Asistan", "konu özeti yeni özet"],
   ["Yapay zekâ ayarları", "#/asistan/ayar", I.gear, "Asistan", "model ollama internetsiz"],
   ["Deneme netlerin", "#/ilerleme/deneme", I.chart, "İlerleme", "net deneme sınav gir"],
   ["Konu takibi", "#/ilerleme/konular", I.target, "İlerleme", "konular tyt ayt müfredat biten"],
+  ["Konu ağacı", "#/ilerleme/agac", I.target, "İlerleme", "ön koşul önkoşul sıradaki konu nereden başlamalıyım temel eksik harita", () => !isTeacher()],
   ["Hedef bölümün", "#/ilerleme/hedef", I.target, "İlerleme", "üniversite bölüm hedef kaç net gerekli"],
   ["Taban puanları", "#/hedef", I.target, "Hedef", "üniversite bölüm sıralama tercih atlas kontenjan"],
   ["Puan hesaplama", "#/ilerleme/hedef", I.target, "İlerleme", "yks puanı tahmin hesapla obp"],
   ["Yıllık çalışma takvimi", "#/ilerleme/analiz", I.chart, "İlerleme", "analiz ısı haritası konu başarı yanlış nedenleri soru süresi"],
   ["Haftalık sıralama", "#/ilerleme/siralama", I.medal, "İlerleme", "arkadaş liderlik"],
   ["Çalışma arkadaşı bul", "#/esles", I.rooms, "Arkadaşlar", "eşleş eşleştirme birlikte çalış partner", () => sosVar("eslesme") && !isTeacher()],
+  ["Sınıf denemesi", "#/sdeneme", I.quiz, "Dershane", "deneme sınavı canlı eş zamanlı simülasyon dijital optik rapor karne kurum", () => sdVar() && Cloud.school.some((m) => m.class_id || m.role !== "student")],
   ["Bekleyen öğrenci soruları", "#/sorular", I.chat, "Dershane", "hocaya soru cevapla öğrenci", () => sosVar("forum") && isTeacher()],
   ["Mini oyunlar", "#/oyun", I.play, "Yarış", "oyun mola"],
   ["Harita oyunu", "#/oyun/harita", I.play, "Mini oyunlar", "il iller türkiye şehir"],
@@ -90,7 +103,7 @@ function navBar() {
 }
 function navActive() {
   const p = route.page;
-  return p === "konu" ? "kitaplik" : /^(oda|katil)$/.test(p) ? "odalar" : /^(esles|ekle)$/.test(p) ? "arkadaslar" : /^(gonderi|sinav|sorular)$/.test(p) ? "dershane" : /^(yanlis|not|tekrar|kartlar)$/.test(p) ? "defter" : p === "oyun" ? "yaris" : /^(kur|tema)$/.test(p) ? "profil" : /^(hafta|hedef)$/.test(p) ? "ilerleme" : p;
+  return p === "konu" ? "kitaplik" : /^(kamp|kitap)$/.test(p) ? "kaynak" : /^(kayit|odam)$/.test(p) ? "odak" : p === "deneme" ? "ilerleme" : /^(anlat|sozlu)$/.test(p) ? "asistan" : /^(oda|katil)$/.test(p) ? "odalar" : /^(esles|ekle)$/.test(p) ? "arkadaslar" : /^(gonderi|sinav|sdeneme|sorular)$/.test(p) ? "dershane" : /^(yanlis|not|tekrar|kartlar)$/.test(p) ? "defter" : p === "aktar" ? "defter" : p === "oyun" ? "yaris" : /^(kur|tema)$/.test(p) ? "profil" : /^(hafta|hedef)$/.test(p) ? "ilerleme" : p;
 }
 function navCount(id) {
   if (id === "arkadaslar" || id === "dershane") return sosSayi(id);

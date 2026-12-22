@@ -69,7 +69,7 @@ function examSheet(ex, o){
       <tfoot><tr><th>Toplam</th><td></td><td></td><td id="ex-tot"></td></tr></tfoot></table></div>
     <p class="hint">Net = doğru − yanlış ÷ 4. Boş bıraktığın dersler hesaba katılmaz.</p>
     <p class="err" id="ex-e" role="alert"></p>
-    <div class="row"><button class="btn primary" id="ex-go">Kaydet</button>${isNew ? '' : '<button class="btn danger" id="ex-del">Sil</button>'}</div>`);
+    <div class="row"><button class="btn primary" id="ex-go">Kaydet</button>${isNew ? '' : '<button class="btn danger" id="ex-del">Sil</button>'}</div>${!isNew && ex.dnm && DNM.al(ex.dnm) ? `<a class="link" href="#/deneme/${ex.dnm}">Soru soru sonucu gör</a>` : ''}`);
   const tot = () => { let t = 0; $$('#ex-rows tr', box).forEach(tr => { if (!$('[data-k=d]', tr)) return; const d = $('[data-k=d]', tr).value, y = $('[data-k=y]', tr).value, cell = $('.ex-net', tr);
     if (d === '' && y === ''){ cell.textContent = ''; return; } const n = netOf(d, y); t += n; cell.textContent = fmtNet(n); }); $('#ex-tot', box).textContent = fmtNet(t); };
   const swap = s => { if (s !== set) Object.keys(toplu).forEach(k => delete toplu[k]); set = s; $('#ex-rows', box).innerHTML = tablo(); $('#ex-ayt', box).hidden = kindOf(set) !== 'AYT'; tot(); };
@@ -155,7 +155,7 @@ function examBlock(set){
 }
 function examsTab(){
   const all = myExams(), sets = Object.keys(EXAM_DEF).filter(s => examsOf(s).length);
-  return `<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button>${ENV === 'artifact' ? '' : `<button class="btn" data-act="ex-belge">${I.camera}Belgeden aktar</button>`}</div>
+  return `<div class="row"><button class="btn primary" data-act="ex-new">Deneme ekle</button>${ENV === 'artifact' ? '' : `<button class="btn" data-act="ex-belge">${I.camera}Belgeden aktar</button>`}<a class="btn" href="#/deneme">Optikle çöz</a></div>
   ${all.length ? sets.map(examBlock).join('') + `<section class="block"><div class="block-head"><h2>Bütün denemeler</h2></div>
     <ul class="plist">${all.map(e => `<li><button class="ex-row" data-act="ex-edit" data-id="${e.id}"><span><strong>${SET_NAME[e.set]}${e.name ? ' · ' + esc(e.name) : ''}</strong><span class="hint">${trDate(e.on)}</span></span><span class="ex-tot">${fmtNet(e.total)} net</span></button></li>`).join('')}</ul></section>`
     : `<div class="empty"><h2>İlk denemeni ekle</h2><p>Her denemeden sonra doğru ve yanlışlarını ders ders yaz; netin kendiliğinden hesaplansın. Birkaç deneme sonra hangi dersin yükseldiğini, hangisinin düştüğünü gösteririm.</p></div>`}`;
@@ -173,7 +173,7 @@ function mufSummary(subject, name){
 function topicsTab(){
   const groups = mufList(DB.d.profile.track), td = topicsDone(), open = ui.mufOpen || (ui.mufOpen = {});
   const exams = Array.from(new Set(groups.map(g => g.exam)));
-  return `<div class="muf-sum">${exams.map(ex => { const s = mufStats(groups.filter(g => g.exam === ex));
+  return `${agcSekme(false)}<div class="muf-sum">${exams.map(ex => { const s = mufStats(groups.filter(g => g.exam === ex));
     return `<div class="ms-c"><p class="ms-k">${ex}</p><p class="ms-p">%${s.pct}</p><span class="minibar"><span style="width:${s.pct}%"></span></span><p class="hint">${s.d}/${s.n} konu</p></div>`; }).join('')}</div>
   <p class="hint">Çalıştığın konuyu işaretle. Programındaki bir görevi bitirince ilgili konu kendiliğinden işaretlenir. Alanını Profil'den değiştirebilirsin.</p>
   ${exams.map(ex => `<h2 class="menu-h">${ex}</h2><div class="muf">${groups.filter(g => g.exam === ex).map(g => { const k = ex + '|' + g.subject, s = mufStats([g]), on = !!open[k];
@@ -184,18 +184,22 @@ function topicsTab(){
     </section>`; }).join('')}</div>`).join('')}`;
 }
 /* programdaki görev bitince müfredattaki konuyu işaretle */
-function mufAutoMark(task){
-  if (!task || isTeacher()) return;
+/* görevin müfredattaki konusu ({ id, name }) */
+function mufEs(task){
   const subj = canonSubject(task.subject || guessTask(task.text || '').subject);
-  const words = wordsOf(task.topic || task.text || ''), stems = words.map(w => w.slice(0, 5));
+  // konunun kendi adı görevde geçmeli: "elektron dizilimi" bitince bütün "Modern Atom Teorisi" bitmiş sayılmaz
+  const l = YTS.ham(KNU.duz((task.km ? task.topic + ' ' : '') + (task.text || task.topic || ''))), b = KNU.bul(task.text || ''), sx = b && b.x.length === 1 ? b.x[0] : '';
   let best = null, bw = 0;
   mufList(DB.d.profile.track).forEach(g => {
     if (subj && g.subject !== subj) return;
-    g.topics.forEach(t => { const key = topicKey(t.name); if (!key.length) return;
-      if (key.every(k => k.exact ? words.includes(k.w) : stems.includes(k.w))){ const w = key.reduce((a, k) => a + k.w.length, 0); if (w > bw){ bw = w; best = t; } } });
+    g.topics.forEach(t => { const key = KNU.soz(t.name); if (!key.length || !key.every(k => l.some(z => YTS.ayni(k, z)))) return;
+      const w = key.reduce((a, k) => a + k.length, 0) + (sx === g.exam ? .5 : 0); if (w > bw){ bw = w; best = t; } });
   });
-  if (best && !topicsDone()[best.id]){ topicsDone()[best.id] = dayKey(); return best; }
-  return null;
+  return best;
+}
+function mufAutoMark(task){
+  const best = task && !isTeacher() ? mufEs(task) : null; if (!best || topicsDone()[best.id]) return null;
+  topicsDone()[best.id] = dayKey(); return best;
 }
 
 /* ---------- sıralama ---------- */
@@ -300,14 +304,15 @@ function analizTab(){
   ${yilTakvim()}${kcSaatHTML()}${isiBlok()}${ynBlok()}${qtBlok()}`;
 }
 function progressView(){
-  const t0 = route.arg || ui.prog || 'analiz', tab = t0 === 'puan' ? 'hedef' : t0; // eski adres: #/ilerleme/puan
+  const t0 = route.arg || ui.prog || 'analiz', agac = /^agac(\/|$)/.test(t0), tab = agac ? 'konular' : t0 === 'puan' ? 'hedef' : t0; // eski adres: #/ilerleme/puan
+  if (tab === 'konular') try { localStorage.setItem('dersozetim.konugor', agac ? 'agac' : 'konular'); } catch(e){}
   const seg = [['analiz', 'Analiz'], ['hedef', 'Hedef'], ['deneme', 'Denemeler'], ['konular', 'Konular'], ['siralama', 'Sıralama']];
   return `<header class="page-head"><h1>İlerleme</h1><button class="btn sm" data-act="share-week">${I.share}Haftanı paylaş</button></header>
-  <div class="seg" role="tablist" aria-label="İlerleme">${seg.map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/ilerleme/${k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>
-  ${tab === 'analiz' ? analizTab() : tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : tab === 'hedef' ? hedefTab() : examsTab()}`;
+  <div class="seg" role="tablist" aria-label="İlerleme">${seg.map(([k, n]) => `<a class="seg-b${tab === k ? ' on' : ''}" href="#/ilerleme/${k === 'konular' ? agcGor() : k}" role="tab" aria-selected="${tab === k}">${n}</a>`).join('')}</div>
+  ${tab === 'analiz' ? analizTab() : agac ? agacTab() : tab === 'konular' ? topicsTab() : tab === 'siralama' ? rankTab() : tab === 'hedef' ? hedefTab() : examsTab()}`;
 }
 VIEWS.ilerleme = progressView;
-progressView.after = () => { const y = $('.yt-w'); if (y) y.scrollLeft = y.scrollWidth; };
+progressView.after = () => { const y = $('.yt-w'); if (y) y.scrollLeft = y.scrollWidth; if ($('.agc')){ agcKur(); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => agcKur()); const s = $('.agc-ds'), b = s && $('.on', s); if (b) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; if (AGC.yol && AGC.yol === route.arg && AGC.id && AGC.ilk !== AGC.yol){ AGC.ilk = AGC.yol; setTimeout(() => agcSec(AGC.id), 60); } } };
 
 /* Bugün sayfasındaki küçük özet */
 function progressPill(){

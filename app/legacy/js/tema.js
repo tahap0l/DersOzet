@@ -129,7 +129,7 @@ function tmOkunur(L, C, H, zemin, k, yon) {
 const tmTemiz = (t) => {
   const h = (x) => /^[0-9A-Fa-f]{6}$/.test(x || ""), s = (o, k, y) => Object.prototype.hasOwnProperty.call(o, k) ? k : y;
   t = t || {};
-  return { id: String(t.id || "").slice(0, 24), ad: String(t.ad || "Temam").slice(0, 30), r: h(t.r) ? t.r.toUpperCase() : TM_RENK[0], v: h(t.v) ? t.v.toUpperCase() : TM_VURGU[0], z: s(TM_ZEMIN, t.z, "tema"), d: s(TM_DESEN, t.d, "yok"), y: Math.max(1, Math.min(10, Math.round(Number(t.y) || 4))), k: [0, 1, 2].includes(t.k) ? t.k : 1, g: s(TM_KART, t.g, "golge"), f: s(TM_YAZI, t.f, "nunito") };
+  return { id: String(t.id || "").slice(0, 24), ad: String(typeof t.ad === "string" && t.ad || "Temam").slice(0, 30), r: h(t.r) ? t.r.toUpperCase() : TM_RENK[0], v: h(t.v) ? t.v.toUpperCase() : TM_VURGU[0], z: s(TM_ZEMIN, t.z, "tema"), d: s(TM_DESEN, t.d, "yok"), y: Math.max(1, Math.min(10, Math.round(Number(t.y) || 4))), k: [0, 1, 2].includes(t.k) ? t.k : 1, g: s(TM_KART, t.g, "golge"), f: s(TM_YAZI, t.f, "nunito") };
 };
 const TM_ON = /* @__PURE__ */ new Map();
 function tmUret(t, koyu) {

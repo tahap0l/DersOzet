@@ -12,7 +12,7 @@ const sfDers = v => `<option value="">Ders seç</option>${SUBJ_ORDER.map(d => `<
 
 /* ---------- sekmeler ---------- */
 function snfSekme(inst, cid, tab, staff){
-  if (!sosVar()) return ''; const k = SOS.kutu || {}, s = [['', staff ? 'Sınıf' : 'Sınıfım', 0], ['forum', 'Forum', 0], ['soru', staff ? 'Sorular' : 'Hocaya sor', staff ? k.soru || 0 : kutuCevap().length], ['sinav', 'Sınavlar', staff ? 0 : (k.sinav || []).length]].filter(x => !(x[0] === 'forum' || x[0] === 'soru') || sosVar('forum')).filter(x => x[0] !== 'sinav' || sosVar('sinav'));
+  if (!sosVar()) return ''; const k = SOS.kutu || {}, s = [['', staff ? 'Sınıf' : 'Sınıfım', 0], ['forum', 'Forum', 0], ['soru', staff ? 'Sorular' : 'Hocaya sor', staff ? k.soru || 0 : kutuCevap().length], ['sinav', 'Sınavlar', (staff ? 0 : (k.sinav || []).length) + sdSayi(cid)]].filter(x => !(x[0] === 'forum' || x[0] === 'soru') || sosVar('forum')).filter(x => x[0] !== 'sinav' || sosVar('sinav') || sdVar());
   return `<nav class="seg scroll snf" aria-label="Sınıf bölümleri">${s.map(([k2, ad, n]) => `<a class="seg-b${tab === k2 ? ' on' : ''}" href="#/dershane/${inst}/${cid}${k2 ? '/' + k2 : ''}"${tab === k2 ? ' aria-current="page"' : ''}>${ad}${n ? ` <b class="nav-n in">${n}</b>` : ''}</a>`).join('')}</nav>`;
 }
 const snfIc = (m, D, cid, tab) => tab === 'forum' || tab === 'soru' ? sfListe(m, D, cid, tab) : tab === 'sinav' ? snListe(m, cid) : '';
@@ -67,7 +67,7 @@ async function fotoGonder(file){
 /* silinen gönderinin fotoğrafı depoda kalmasın (herkes yalnız kendi yüklediğini silebilir, kalanını yönetici temizler) */
 const sfFotoSil = l => { const ad = l.filter(x => x && x.startsWith(Cloud.uid + '/')); if (ad.length) Cloud.sb.storage.from('forum').remove(ad).catch(() => {}); };
 /* pencere ya da formdaki fotoğraf alanı */
-const fotoAlan = id => `<div class="ft" id="${id}"><label class="btn sm">${FOTO_IC}<span>Fotoğraf ekle</span><input type="file" accept="image/*" hidden></label><img alt="" hidden><button type="button" class="icon-btn ghost sm" hidden aria-label="Fotoğrafı kaldır">${I.close}</button></div>`;
+const fotoAlan = id => `<div class="ft" id="${id}"><label class="btn sm">${FOTO_IC}<span>Fotoğraf ekle</span><input type="file" accept="image/*" hidden></label><img alt="" hidden><button type="button" class="icon-btn ghost sm" hidden aria-label="Fotoğrafı kaldır">${I.close}</button>${aktBtn('#' + id + ' input', 'sm')}</div>`;
 function fotoBagla(el){
   const i = $('input', el), g = $('img', el), x = $('button', el); let f = null, u = '';
   const ciz = () => { if (u) URL.revokeObjectURL(u); u = f ? URL.createObjectURL(f) : ''; g.hidden = x.hidden = !f; if (f) g.src = u; $('label span', el).textContent = f ? 'Değiştir' : 'Fotoğraf ekle'; };

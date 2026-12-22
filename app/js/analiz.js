@@ -56,11 +56,14 @@ function isiBlok(){
     ${zayif.length ? `<h3 class="gr-ad">Önce bunlara bak</h3><ul class="ih-z">${zayif.map(t => `<li><button class="link" data-act="ih-ac" data-k="${esc(t.s + '|' + t.ad)}"><strong>${esc(t.ad)}</strong><span>${esc(t.s)}, ${t.n} soruda %${t.p} doğru</span></button><a class="btn sm" href="#/test/${encodeURIComponent(t.s + '|' + t.ad)}">Çöz</a></li>`).join('')}</ul>` : ''}
     ${grTablo(['Konu', 'Soru', 'Doğru'], [].concat(...dolu.map(x => x.k.filter(t => t.n).map(t => [`${x.subject}: ${t.ad}`, String(t.n), '%' + t.p]))))}`}</section>`;
 }
-function ihSheet(k){
+function ihSheet(k, ex){ const n = agcBul(k, ex); openSheet(k.split('|')[1], ihGovde(k, n)); }
+/* konu kartının içi; n: konu ağacındaki yeri (agac.js) */
+function ihGovde(k, n){
   const [s, ad] = k.split('|'), t = ihKonu(k), q = (DB.d.qt || {})[k], kf = (DB.d.konf || {})[k], yn = ynTopla().k[k], slug = topicSlug(s, ad), oz = sumFor(slug), en = yn && yn.some(Boolean) ? yn.indexOf(Math.max(...yn)) : -1;
-  openSheet(ad, `<p>${chip(s)}</p><div class="gr-ks hd-ks">${grKutu('Doğru oranı', t ? '%' + t.p : '–', null, t ? `${t.d}/${t.n} soru` : 'henüz çözmedin')}${grKutu('Soru başına', q && q[0] >= 3 ? ynSn(q[1] / q[0]) : '–', null, q && q[0] >= 3 ? `${q[0]} soru ölçüldü` : 'yeterli ölçüm yok')}${kf ? grKutu('Sence nasıl?', ['Zor', 'Orta', 'İyi'][kf[0] - 1] || '–', null, trDate(kf[1])) : ''}</div>
+  const ag = n ? agcBlok(n) : '';
+  return `<p>${chip(s)}${n && n.ex !== 'TYT' ? ` <span class="hint">${n.ex}</span>` : ''}${n ? ` <span class="agc-so">${esc(agcSoz(n, AGC.D[n.id]))}</span>` : ''}</p>${ag}<div class="gr-ks hd-ks">${grKutu('Doğru oranı', t ? '%' + t.p : '–', null, t ? `${t.d}/${t.n} soru` : 'henüz çözmedin')}${grKutu('Soru başına', q && q[0] >= 3 ? ynSn(q[1] / q[0]) : '–', null, q && q[0] >= 3 ? `${q[0]} soru ölçüldü` : 'yeterli ölçüm yok')}${kf ? grKutu('Sence nasıl?', ['Zor', 'Orta', 'İyi'][kf[0] - 1] || '–', null, trDate(kf[1])) : ''}</div>
     ${en >= 0 ? `<p class="hint">Bu konudaki yanlışlarında en çok <strong>${esc(REASONS[en].toLocaleLowerCase('tr'))}</strong> işaretlemişsin (${yn[en]}).</p>` : ''}
-    <div class="row"><a class="btn primary" href="#/test/${encodeURIComponent(k)}">Soru çöz</a>${oz ? `<a class="btn" href="#/konu/${encodeURIComponent(slug)}">Konu özeti</a>` : ''}<button class="btn" data-act="ih-calis" data-k="${esc(k)}">Çalışma ekranında aç</button><button class="btn" data-act="kc-ekle" data-k="${esc(JSON.stringify({ text: `${ad} tekrarı ve 15 soru`, subject: s, topic: ad, type: 'tekrar', dk: 45 }))}">Programa ekle</button></div>`);
+    <div class="row"><a class="btn primary" href="#/test/${encodeURIComponent(k)}">Soru çöz</a>${oz ? `<a class="btn" href="#/konu/${encodeURIComponent(slug)}">Konu özeti</a>` : ''}<button class="btn" data-act="ih-calis" data-k="${esc(k)}">Çalışma ekranında aç</button><button class="btn" data-act="kc-ekle" data-k="${esc(JSON.stringify({ text: `${ad} tekrarı ve 15 soru`, subject: s, topic: ad, type: 'tekrar', dk: 45 }))}">Programa ekle</button>${anlLinks(s, ad)}</div>${n ? agcIsaret(n) : ''}`;
 }
 
 /* ---------- yanlış nedenleri ---------- */

@@ -352,7 +352,7 @@ function notesView() {
   if (!Cloud.uid && !isGuest()) return needLogin("Notların hesabına kaydedilir.");
   ntLoad();
   const list = (NT.list || []).filter((n) => n.kind === "note");
-  return "".concat(defterHead(), "\n  ").concat(defterSeg("defter"), '\n  <div class="row"><button class="btn primary" data-act="nt-new">Yeni not</button></div>\n  ').concat(NT.err ? '<p class="err">'.concat(esc(NT.err), "</p>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Notlar yükleniyor…</span></div>' : list.length ? '<ul class="note-list">'.concat(list.map((n) => '<li><a class="note-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="nc-paper ').concat(esc(n.paper || "lines"), '" aria-hidden="true">').concat(I.pen, '</span>\n        <span class="cl-b"><strong>').concat(esc(n.title || "Adsız not"), "</strong><span>").concat(n.body ? esc(n.body.slice(0, 90)) : n.subject ? esc(n.subject) + (n.topic ? ", " + esc(n.topic) : "") : "Çizim", '</span><span class="hint">').concat(ntWhen(n.updated_at), "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>Defterin boş</h2><p>Ders anlatırken not al, formülleri yaz ya da tabletinde kalemle çiz. Telefonda yazdığın bilgisayarda da açılır.</p></div>');
+  return "".concat(defterHead(), "\n  ").concat(defterSeg("defter"), '\n  <div class="row"><button class="btn primary" data-act="nt-new">Yeni not</button>').concat(aktLink(), "</div>\n  ").concat(NT.err ? '<p class="err">'.concat(esc(NT.err), "</p>") : "", "\n  ").concat(!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Notlar yükleniyor…</span></div>' : list.length ? '<ul class="note-list">'.concat(list.map((n) => '<li><a class="note-card" href="#/not/'.concat(n.id, '" style="--c:').concat(subjColor(n.subject), '">\n        <span class="nc-paper ').concat(esc(n.paper || "lines"), '" aria-hidden="true">').concat(I.pen, '</span>\n        <span class="cl-b"><strong>').concat(esc(n.title || "Adsız not"), "</strong><span>").concat(n.body ? esc(n.body.slice(0, 90)) : n.subject ? esc(n.subject) + (n.topic ? ", " + esc(n.topic) : "") : "Çizim", '</span><span class="hint">').concat(ntWhen(n.updated_at), "</span></span></a></li>")).join(""), "</ul>") : '<div class="empty"><h2>Defterin boş</h2><p>Ders anlatırken not al, formülleri yaz ya da tabletinde kalemle çiz. Telefonda yazdığın bilgisayarda da açılır.</p></div>');
 }
 function wrongsView() {
   if (!Cloud.uid && !isGuest()) return needLogin("Yanlış defterin hesabına kaydedilir.");
@@ -373,6 +373,10 @@ wrongsView.after = () => {
   }));
 };
 function noteView() {
+  if (!route.arg) {
+    location.replace("#/defter");
+    return "";
+  }
   const id = route.arg.split("/")[0], n = NT.cur && NT.cur.id === id ? NT.cur : null;
   if (!n) {
     ntOpen(id);
@@ -654,7 +658,7 @@ function rvAnswer(ok) {
   });
 }
 function photoPicker(then) {
-  const box = openSheet("Yanlış ekle", '<p class="hint">Sorunun fotoğrafını çek; sonra ders, konu ve nedenini seçip çözümü üstüne yazarsın.</p>\n    <div class="opts">\n      <label class="opt"><input type="file" accept="image/*" capture="environment" hidden id="wp-cam"><span><strong>Fotoğraf çek</strong><span>Kamerayla soruyu çek</span></span></label>\n      <label class="opt"><input type="file" accept="image/*" hidden id="wp-gal"><span><strong>Galeriden seç</strong><span>Daha önce çektiğin bir fotoğraf</span></span></label>\n      <button class="opt" id="wp-none"><span><strong>Fotoğrafsız</strong><span>Soruyu kendin yazıp çiz</span></span></button>\n    </div>');
+  const box = openSheet("Yanlış ekle", '<p class="hint">Sorunun fotoğrafını çek; sonra ders, konu ve nedenini seçip çözümü üstüne yazarsın.</p>\n    <div class="opts">\n      <label class="opt"><input type="file" accept="image/*" capture="environment" hidden id="wp-cam"><span><strong>Fotoğraf çek</strong><span>Kamerayla soruyu çek</span></span></label>\n      <label class="opt"><input type="file" accept="image/*" hidden id="wp-gal"><span><strong>Galeriden seç</strong><span>Daha önce çektiğin bir fotoğraf</span></span></label>\n      '.concat(aktBtn("#wp-gal", "opt"), '\n      <button class="opt" id="wp-none"><span><strong>Fotoğrafsız</strong><span>Soruyu kendin yazıp çiz</span></span></button>\n    </div>'));
   const pick = (e) => {
     const f = e.target.files && e.target.files[0];
     if (f) {

@@ -16,7 +16,7 @@ const pmLeft = () => T().running ? (T().endAt - Date.now()) / 1000 : T().left;
 let audioCtx = null;
 function audioWake(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){} }
 function pmSetMode(m){ const t = T(); t.mode = m; t.left = modeMins(m) * 60; t.running = false; t.endAt = 0; DB.save(true); }
-function pmStart(){ const t = T(); t.running = true; t.endAt = Date.now() + t.left * 1000; DB.save(true); audioWake(); pmLoop(); }
+function pmStart(){ if (sdKilit()) return; const t = T(); t.running = true; t.endAt = Date.now() + t.left * 1000; DB.save(true); audioWake(); pmLoop(); }
 function pmPause(){ const t = T(); t.left = Math.max(0, Math.round((t.endAt - Date.now()) / 1000)); t.running = false; DB.save(true); pmLoop(); }
 function pmLoop(){ sureLoop(); }
 function beep(){
@@ -53,17 +53,26 @@ const SW = () => { const w = DB.d.sw; if (!Array.isArray(w.laps)) w.laps = []; r
 const swMs = () => SW().acc + (SW().running ? Date.now() - SW().startAt : 0);
 const swFmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600); return (h ? h + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
 function swLoop(){ sureLoop(); }
-function swStart(){ const w = SW(); if (w.running) return; if (!w.acc) w.first = Date.now(); w.running = true; w.startAt = Date.now(); DB.save(true); audioWake(); swLoop(); }
-function swPause(){ const w = SW(); if (!w.running) return; w.acc += Date.now() - w.startAt; w.running = false; DB.save(true); swLoop(); }
-function swClear(){ const w = SW(); Object.assign(w, { running: false, acc: 0, startAt: 0, first: 0, laps: [] }); }
+function swStart(){ const w = SW(); if (w.running || sdKilit()) return; if (!w.acc){ w.first = Date.now(); w.seg = []; } w.running = true; w.startAt = Date.now(); w.gor = 0; DB.save(true); audioWake(); swLoop(); }
+function swPause(){ const w = SW(); if (!w.running) return; const n = Date.now(); w.seg = (w.seg || []).concat([[w.startAt, n]]).slice(-80); w.acc += n - w.startAt; w.running = false; DB.save(true); swLoop(); }
+function swClear(){ const w = SW(); Object.assign(w, { running: false, acc: 0, startAt: 0, first: 0, laps: [], seg: [], gor: 0 }); }
+/* kronometrenin gerçekten çalıştığı aralıklar; eski kayıtta yoksa tek parça sayılır */
+function swSeg(){ const w = SW(), ms = swMs(), s = (w.seg || []).concat(w.running ? [[w.startAt, Date.now()]] : []); return Math.abs(s.reduce((a, x) => a + x[1] - x[0], 0) - ms) < 1500 ? s : [[w.first || Date.now() - ms, (w.first || Date.now() - ms) + ms]]; }
+/* ölçülen süreyi ms'ye indirir (sondan keser) ve durdurur; swAra: son ms'yi mola sayar, kronometre işlemeye devam eder */
+function swKis(ms){ const w = SW(), s = swSeg(); let t = 0; ms = Math.max(0, Math.min(swMs(), Math.round(ms))); w.seg = []; s.forEach(([a, b]) => { const k = Math.min(b - a, ms - t); if (k > 0){ w.seg.push([a, a + k]); t += k; } }); w.acc = ms; w.running = false; w.startAt = 0; w.laps = w.laps.filter(x => x <= ms); }
+function swAra(ms){ const w = SW(), n = Date.now(), b = Math.max(w.startAt, n - ms); if (!w.running) return; if (b > w.startAt) w.seg = (w.seg || []).concat([[w.startAt, b]]); w.acc += b - w.startAt; w.startAt = n; if (!w.acc) w.first = n; }
 const lapLen = i => SW().laps[i] - (i ? SW().laps[i - 1] : 0);
 /* ölçülen süreyi günlüğe yazar; kaydedilen dakikayı döndürür */
 function swCommit(){
-  const w = SW(), ms = swMs(), min = Math.floor(ms / 60000), n = w.q ? w.laps.length : 0, first = w.first || Date.now() - ms;
+  const w = SW(), ms = swMs(), min = Math.floor(ms / 60000), n = w.q ? w.laps.length : 0, G = [];
   if (n){ // soru başına süre: derse ve konuya göre toplanır (analiz ekranı kullanır)
     const k = (w.s || '') + '|' + (w.k || ''), m = DB.d.qt = DB.d.qt || {}, x = m[k] = m[k] || [0, 0]; x[0] += n; x[1] += Math.round(w.laps[n - 1] / 1000);
   }
-  if (min >= 1) sureLog(min, w.q ? 's' : 'k', { at: first, n });
+  if (min >= 1){ // beş dakikadan uzun mola verildiyse öncesi ve sonrası ayrı kayıttır; toplam dakika değişmez
+    swSeg().forEach(([a, b]) => { const s = G[G.length - 1]; if (s && a - s.b < 3e5){ s.ms += b - a; s.b = b; } else G.push({ a, b, ms: b - a }); });
+    const B = G.filter(g => g.ms >= 60000), l = B.length ? B : [{ a: w.first || Date.now() - ms, ms }], en = l.reduce((x, y) => y.ms > x.ms ? y : x); let kal = min;
+    l.forEach((g, i) => { const m = i === l.length - 1 ? kal : Math.min(kal, Math.floor(g.ms / 60000)); kal -= m; if (m >= 1) sureLog(m, w.q ? 's' : 'k', { at: g.a, n: g === en ? n : 0 }); });
+  }
   swClear(); DB.save(true); swLoop();
   return min;
 }
@@ -76,27 +85,32 @@ const EX_PLAN = {
   AYT: { dk: 180, b: () => ({ EA: [['Matematik', 40, 90], ['Edebiyat ve Sosyal-1', 40, 80]], SOZ: [['Edebiyat ve Sosyal-1', 40, 80], ['Sosyal-2', 40, 90]] })[DB.d.profile.track] || [['Matematik', 40, 85], ['Fen', 40, 85]] },
   YDT: { dk: 120, b: () => [['Kelime, dil bilgisi, cloze', 30, 35], ['Cümle ve çeviri', 20, 30], ['Paragraf', 30, 50]] }
 };
-const exNew = ad => ({ ad, dk: EX_PLAN[ad].dk, left: EX_PLAN[ad].dk * 60, endAt: 0, running: false, i: 0, uy: 0, first: 0, b: EX_PLAN[ad].b().map(([n, q, o]) => ({ n, q, o, ms: 0 })) });
+/* o: { dk, b: bölümler, dnm: optikle çözülen deneme (bölümler o zaman işaretlenen soruya göre değişir, deneme.js) } */
+const exNew = (ad, o) => { const dk = o && o.dk || EX_PLAN[ad].dk; return Object.assign({ ad, dk, left: dk * 60, endAt: 0, running: false, i: 0, uy: 0, first: 0, b: (o && o.b || EX_PLAN[ad].b()).map(([n, q, o]) => ({ n, q, o, ms: 0 })) }, o && o.dnm ? { dnm: o.dnm, sb: 1 } : {}); };
 const EX = () => DB.d.ex && DB.d.ex.b ? DB.d.ex : (DB.d.ex = exNew(DB.d.profile.track === 'DIL' ? 'YDT' : 'TYT'));
 const exLeft = () => { const x = EX(); return Math.max(0, x.running ? (x.endAt - Date.now()) / 1000 : x.left); };
-const exUsed = () => EX().dk * 60 - exLeft();
+const exUsed = () => Math.max(0, EX().dk * 60 - exLeft() - (EX().kac || 0)); // kac: sınıf denemesine sonradan girenin kaçırdığı saniyeler
+const exAd = () => EX().ad === 'Karma' ? 'Karma deneme' : EX().ad + ' denemesi';
 const exOn = () => { const x = EX(); return x.running || x.left < x.dk * 60; };
 const exPart = () => exUsed() * 1000 - EX().b.reduce((a, p) => a + p.ms, 0); // şu anki bölümde geçen süre
-function exGo(){ const x = EX(); if (x.running){ x.left = exLeft(); x.running = false; } else { if (!exOn()) x.first = Date.now(); x.running = true; x.endAt = Date.now() + x.left * 1000; audioWake(); } DB.save(true); sureLoop(); }
-function exNext(){ const x = EX(); if (x.i >= x.b.length) return; x.b[x.i].ms = Math.max(0, exPart()); x.i++; DB.save(true); sureRepaint(); if (x.i >= x.b.length) toast('Bütün bölümler bitti. Kalan sürede boşlarına dön ya da denemeyi bitir.'); }
-function exEnd(){
-  const x = EX(), used = exUsed(), min = Math.round(used / 60); if (x.i < x.b.length && exPart() > 30e3) x.b[x.i].ms = exPart();
+function exGo(){ const x = EX(); if (x.running){ if (sdKilit()) return; x.left = exLeft(); x.running = false; } else { if (!exOn()) x.first = Date.now(); x.running = true; x.endAt = Date.now() + x.left * 1000; audioWake(); } DB.save(true); sureLoop(); }
+/* serbest bölüm: başka teste geçince süre ona yazılır, geri dönünce kaldığı yerden sürer */
+function exGec(j){ const x = EX(); if (!x.sb || j === x.i || !x.b[j]) return; const p = exPart(); if (x.b[x.i] && p > 0) x.b[x.i].ms += p; x.i = j; if (sureMode() === 'ex') sureRepaint(); }
+function exNext(){ const x = EX(); if (x.i >= x.b.length) return; if (x.sb){ dnmBolumGec((x.i + 1) % x.b.length); return; } x.b[x.i].ms = Math.max(0, exPart()); x.i++; DB.save(true); sureRepaint(); if (x.i >= x.b.length) toast('Bütün bölümler bitti. Kalan sürede boşlarına dön ya da denemeyi bitir.'); }
+function exEnd(el){
+  const uzak = EX().endAt && !EX().running && Date.now() - EX().endAt > 6e5, x = EX(), dn = x.dnm && DNM.al(x.dnm), used = exUsed(), min = Math.round(used / 60); if (x.i < x.b.length && exPart() > (x.sb ? 0 : 30e3)) x.b[x.i].ms += exPart();
   const b = x.b.filter(p => p.ms > 0).map(p => [p.n, Math.round(p.ms / 60000), p.q]), ad = x.ad;
-  if (min >= 5){ sureLog(min, 'd', { at: x.first || Date.now() - used * 1000, k: ad + ' denemesi', s: '' }); DB.d.exT = (DB.d.exT || []).concat([{ d: dayKey(), ad, dk: min, b }]).slice(-60); }
-  DB.d.ex = exNew(ad); DB.save(true); sureLoop(); sureRepaint(); beep();
+  if (min >= 5){ sureLog(min, 'd', { at: x.first || Date.now() - used * 1000, k: dn ? DNM.ad(dn) : ad + ' denemesi', s: '' }); DB.d.exT = (DB.d.exT || []).concat([{ d: dayKey(), ad, dk: min, b }]).slice(-60); }
+  DB.d.ex = EX_PLAN[ad] ? exNew(ad) : null; DB.save(true); sureLoop(); sureRepaint(); beep(); if (dn){ dnmBitti(dn, { sn: used, b, uzak, el }); return; }
   if (min < 5){ toast('5 dakikadan kısa sürdüğü için kaydedilmedi.'); return; }
   openSheet(ad + ' denemesi bitti', `<div class="m-head">${mascotSVG('happy', 56)}<p><strong>${swFmt(used * 1000)}</strong> sürdü${min < EX_PLAN[ad].dk ? ', ' + (EX_PLAN[ad].dk - min) + ' dakikan arttı' : ''}.</p></div>
     ${b.length ? `<ul class="kv-l">${b.map(([n, m, q]) => `<li><span>${esc(n)}</span><strong>${m} dk</strong><span class="hint">${q} soru, soru başına ${Math.round(m * 60 / q)} sn</span></li>`).join('')}</ul>` : ''}
-    <div class="row"><button class="btn primary" data-act="ex-new">Netlerini gir</button><button class="btn" data-act="sheet-close">Sonra</button></div>`);
+    <div class="row"><button class="btn primary" data-act="ex-new">Netlerini gir</button><button class="btn" data-act="sheet-close">Sonra</button></div>
+    ${uzak ? '<p class="hint">Süre, uygulama kapalıyken doldu. <button class="link sm" data-act="kyd-dn">Denemeyi bitirmemiştim, kaydı sil</button></p>' : ''}`);
 }
 function exTick(){
   const x = EX(); if (!x.running) return; const left = exLeft();
-  if (left <= 0){ x.left = 0; x.running = false; sureNotify('Süre doldu, deneme bitti.'); exEnd(); return; }
+  if (left <= 0){ if (x.sd && sdPasif()) return; x.left = 0; x.running = false; sureNotify('Süre doldu, deneme bitti.'); exEnd(); return; }
   [[900, 1, 'Son 15 dakika.'], [300, 2, 'Son 5 dakika. Boş bıraktıklarına son kez bak.']].forEach(([s, b, m]) => { if (left <= s && !(x.uy & b) && x.dk * 60 > s * 2){ x.uy |= b; toast(m); sureNotify(m); beep(); } });
 }
 
@@ -112,16 +126,16 @@ function sureLog(min, t, o){
 const sureMode = () => ui.fmode || (EX().running ? 'ex' : SW().running || SW().acc ? 'sw' : 'pm');
 /* çalışan sayaç: köşedeki küçük göstergeler için */
 function sureNow(){
-  if (EX().running) return { m: 'ex', txt: pmFmt(exLeft()), ad: EX().ad + ' denemesi' };
+  if (EX().running) return { m: 'ex', txt: pmFmt(exLeft()), ad: exAd() };
   if (SW().running) return { m: 'sw', txt: swFmt(swMs()), ad: SW().k || SW().s || 'Kronometre' };
   if (T().running) return { m: 'pm', txt: pmFmt(pmLeft()), ad: MODE_NAME[T().mode] };
   return null;
 }
 const SURE = { t: null, lock: null, pip: null };
 function sureLoop(){
-  clearInterval(SURE.t); SURE.t = sureNow() ? setInterval(sureTick, 250) : null; sureWake(); surePaint();
+  clearInterval(SURE.t); SURE.t = sureNow() ? setInterval(sureTick, 250) : null; sureWake(); surePaint(); if (typeof ortSayac === 'function') ortSayac();
 }
-function sureTick(){ if (T().running && T().endAt <= Date.now()) pmTick(); if (EX().running) exTick(); surePaint(); }
+function sureTick(){ if (T().running && T().endAt <= Date.now()) pmTick(); if (EX().running) exTick(); KYD.nabiz(); surePaint(); }
 /* sayaç görünürken ekran kararmasın */
 async function sureWake(){
   const want = !!sureNow() && !document.hidden && /^(odak|calis|oda)$/.test(route.page);
@@ -132,9 +146,11 @@ async function sureWake(){
 }
 /* ekrandan uzun süre ayrılınca kronometre çalışıyorsa sorulur: belki kâğıttan çalışıyordu, belki unuttu */
 function sureSor(ms){
-  if (!SW().running || ms < 10 * 60e3 || sheetEl) return; const dk = Math.round(ms / 60000);
-  const box = openSheet('Süre işlemeye devam etti', `<div class="m-head">${mascotSVG('think', 56)}<p>Ekrandan <strong>${dkYaz(dk)}</strong> uzak kaldın. Kâğıttan mı çalışıyordun, yoksa ara mı verdin?</p></div><div class="row"><button class="btn primary" data-act="sheet-close">Çalışıyordum, say</button><button class="btn" id="ss-x">Ara verdim, çıkar</button></div>`);
-  $('#ss-x', box).addEventListener('click', () => { const w = SW(); if (w.running) w.startAt = Math.min(Date.now(), w.startAt + ms); DB.save(true); closeSheet(); sureRepaint(); });
+  if (!SW().running || ms < 10 * 60e3 || sheetEl) return; const dk = Math.round(ms / 60000), n = Date.now(), son = n - ms;
+  if (dk > 150 || (dk > 60 && KYD.gece(son / 60000, n / 60000) >= 60)) return kydSor(son); // iki buçuk saat ya da gece: büyük olasılıkla açık unutuldu
+  const box = openSheet('Süre işlemeye devam etti', `<div class="m-head">${mascotSVG('think', 56)}<p>Ekrandan <strong>${dkYaz(dk)}</strong> uzak kaldın. Kâğıttan mı çalışıyordun, yoksa ara mı verdin?</p></div><div class="row"><button class="btn primary" data-act="sheet-close">Çalışıyordum, say</button><button class="btn" id="ss-x">Ara verdim, çıkar</button></div><button class="link sm" id="ss-n">Bir kısmında çalıştım</button>`);
+  $('#ss-x', box).addEventListener('click', () => { swAra(Date.now() - son); DB.save(true); closeSheet(); sureRepaint(); });
+  $('#ss-n', box).addEventListener('click', () => { closeSheet(); kydSor(son); });
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ if (SW().running){ SW().gor = Date.now(); DB.persist(); } return; }
@@ -180,9 +196,9 @@ function sureHTML(pane){
   } else {
     const x = EX(), left = exLeft(), on = exOn(), cur = x.b[x.i];
     body = `${on ? '' : `<div class="seg small" role="tablist" aria-label="Sınav">${Object.keys(EX_PLAN).map(k => `<button class="seg-b${x.ad === k ? ' on' : ''}" data-act="ex-pick" data-x="${k}" role="tab" aria-selected="${x.ad === k}">${k}</button>`).join('')}</div>`}
-      ${dialHTML(Math.max(0, Math.min(1, left / (x.dk * 60))), x.running ? {} : null, pmFmt(left), on ? (cur ? `<span class="sure-lap">${esc(cur.n)} · ${swFmt(exPart())}</span>` : 'Kontrol zamanı') : x.ad + ', ' + x.dk + ' dakika', left < 300 ? 'az' : '')}
-      <div class="sure-ctl"><button class="sure-b" data-act="ex-part"${x.running && cur ? '' : ' disabled'}>${SI.flag}<span>Bölüm bitti</span></button><button class="sure-go" data-act="ex-go" aria-label="${x.running ? 'Duraklat' : 'Başlat'}">${x.running ? SI.pause : SI.play}</button><button class="sure-b" data-act="ex-end"${on ? '' : ' disabled'}>${SI.stop}<span>Bitir</span></button></div>
-      <ol class="ex-b">${x.b.map((p, i) => `<li class="${i < x.i ? 'ok' : i === x.i && on ? 'on' : ''}"><span>${esc(p.n)}<small>${p.q} soru</small></span><b class="${p.ms > p.o * 60000 ? 'uz' : ''}">${i < x.i ? swFmt(p.ms) : 'öneri ' + p.o + ' dk'}</b></li>`).join('')}</ol>`;
+      ${dialHTML(Math.max(0, Math.min(1, left / (x.dk * 60))), x.running ? {} : null, pmFmt(left), on ? (cur ? `<span class="sure-lap">${esc(cur.n)} · ${swFmt(cur.ms + exPart())}</span>` : 'Kontrol zamanı') : x.ad + ', ' + x.dk + ' dakika', left < 300 ? 'az' : '')}
+      <div class="sure-ctl"><button class="sure-b" data-act="ex-part"${x.running && cur ? '' : ' disabled'}>${SI.flag}<span>Bölüm bitti</span></button>${x.sd && x.running ? '' : `<button class="sure-go" data-act="ex-go" aria-label="${x.running ? 'Duraklat' : 'Başlat'}">${x.running ? SI.pause : SI.play}</button>`}<button class="sure-b" data-act="ex-end"${on ? '' : ' disabled'}>${SI.stop}<span>${x.sd ? 'Teslim et' : 'Bitir'}</span></button></div>
+      ${x.sd && x.running ? '<p class="hint center">Süre bütün sınıfta aynı anda işler, durdurulamaz.</p>' : ''}<ol class="ex-b">${x.b.map((p, i) => `<li class="${i === x.i && on ? 'on' : (x.sb ? p.ms > 0 : i < x.i) ? 'ok' : ''}"><span>${esc(p.n)}<small>${p.q} soru</small></span><b class="${p.o && p.ms > p.o * 60000 ? 'uz' : ''}">${(x.sb ? p.ms > 0 : i < x.i) ? swFmt(p.ms) : p.o ? 'öneri ' + p.o + ' dk' : ''}</b></li>`).join('')}</ol>${pane || isTeacher() ? '' : `<p class="center">${x.dnm && DNM.al(x.dnm) ? `<button class="link" data-act="dnm-ac" data-id="${x.dnm}">${esc(DNM.ad(DNM.al(x.dnm)))}: optik formu aç</button>` : '<a class="link" href="#/deneme">Cevaplarını dijital optiğe işaretle, netin ve analizin çıksın</a>'}</p>`}`;
   }
   return `<section class="sure${pane ? ' pane' : ''}" data-m="${m}">${seg}${body}</section>`;
 }
@@ -193,13 +209,13 @@ function surePaint(){
   if (el && el.dataset.m === m){
     const t = $('.sure-t', el), lap = $('.sure-lap', el), set = s => { if (t && t.textContent !== s) t.textContent = s; };
     if (m === 'sw'){ const w = SW(), L = w.laps.length, ms = swMs(); set(swFmt(ms)); if (lap && (L || w.q)) lap.textContent = (w.q ? 'Soru ' : 'Tur ') + (L + 1) + ' · ' + swFmt(ms - (L ? w.laps[L - 1] : 0)); }
-    else { const left = m === 'pm' ? pmLeft() : exLeft(), top = m === 'pm' ? modeMins(T().mode) * 60 : EX().dk * 60, f = Math.max(0, Math.min(1, left / top)); set(pmFmt(left)); if (m === 'ex' && lap && EX().b[EX().i]) lap.textContent = EX().b[EX().i].n + ' · ' + swFmt(exPart());
+    else { const left = m === 'pm' ? pmLeft() : exLeft(), top = m === 'pm' ? modeMins(T().mode) * 60 : EX().dk * 60, f = Math.max(0, Math.min(1, left / top)); set(pmFmt(left)); if (m === 'ex' && lap && EX().b[EX().i]) lap.textContent = EX().b[EX().i].n + ' · ' + swFmt(EX().b[EX().i].ms + exPart());
       const fg = $('.dial-fg', el), dot = $('.dial-dot', el); if (fg){ fg.style.strokeDashoffset = 100 * (1 - f); dot.style.transform = `rotate(${360 * f}deg)`; } }
   }
   const badge = $('#tab-odak-b'); if (badge){ badge.textContent = now ? now.txt : ''; badge.hidden = !now; }
   const cl = $('#cal-t'); if (cl){ const s = now ? now.txt : swMs() ? swFmt(swMs()) : 'Başlat'; if (cl.textContent !== s) cl.textContent = s; }
   if (SURE.pip && !SURE.pip.closed){ const d = SURE.pip.document, b = d.getElementById('t'); if (b){ b.textContent = now ? now.txt : pmFmt(0); d.getElementById('a').textContent = now ? now.ad : 'Durdu'; } }
-  document.title = now ? now.txt + ' · ' + now.ad : APP.name;
+  document.title = now ? now.txt + ' · ' + now.ad : APP.name; if (typeof odmTik === 'function') odmTik();
 }
 const pmPaint = surePaint, swPaint = surePaint;
 
@@ -210,10 +226,11 @@ function focusView(){
   const ders = {}; (DB.d.log || []).forEach(l => { if (l[0] >= bas && l[2]) ders[l[2]] = (ders[l[2]] || 0) + l[1]; }); const dl = Object.entries(ders).sort((a, b) => b[1] - a[1]).slice(0, 6), dm = dl.length ? dl[0][1] : 1;
   return `
   <header class="page-head"><h1>Odak</h1><div class="row nowrap ph-r">${'documentPictureInPicture' in window ? `<button class="icon-btn" data-act="sure-pip" aria-label="Küçük pencerede göster" title="Küçük pencerede göster">${SI.pip}</button>` : ''}<button class="icon-btn" data-act="sure-full" aria-label="Tam ekran" title="Tam ekran">${I.expand}</button></div></header>
-  ${sureHTML()}
+  ${kydSerit()}${sureHTML()}${ortSerit()}
   <a class="focus-cta" href="#/calis"><span class="fc-ic">${I.notebook}</span><span><strong>Çalışma ekranı</strong><span>Video, PDF, defter ve ${mAd()} yan yana; süre de orada işler.</span></span><span class="fc-go">${I.next}</span></a>
   ${typeof SP !== 'undefined' && SP.on ? `<section class="block sp-card mini"><div class="sp-head">${SP_ICON}<div><h2>Spotify</h2></div><a class="link sm" href="#/medya">Listeler</a></div><div id="sp-mini">${spNowHTML(true)}</div></section>` : ''}
-  <div class="fc-l"><a class="focus-cta sade" href="#/medya"><span class="fc-ic">${I.music}</span><span><strong>${Player.cur ? 'Çalıyor: ' + esc(Player.cur.title || '') : 'Müzik ve video'}</strong><span>YouTube'da ders videosu, Spotify'da çalışma listesi.</span></span><span class="fc-go">${I.next}</span></a>
+  <div class="fc-l"><a class="focus-cta sade" href="#/odam"><span class="fc-ic">${I.oda}</span><span><strong>Odam</strong><span>${isTeacher() ? 'Odanı' : 'XP\'nle'} döşe, ${mAd('le')} birlikte çalış.</span></span><span class="fc-go">${I.next}</span></a>
+  <a class="focus-cta sade" href="#/medya"><span class="fc-ic">${I.music}</span><span><strong>${Player.cur ? 'Çalıyor: ' + esc(Player.cur.title || '') : 'Müzik ve video'}</strong><span>YouTube'da ders videosu, Spotify'da çalışma listesi.</span></span><span class="fc-go">${I.next}</span></a>
   ${Cloud.enabled ? `<a class="focus-cta sade" href="#/odalar"><span class="fc-ic">${I.rooms}</span><span><strong>Arkadaşlarınla çalış</strong><span>Ortak sayaçlı bir odaya gir; kamera isteğe bağlı.</span></span><span class="fc-go">${I.next}</span></a>` : ''}</div>
   ${DB.d.profile.why ? `<aside class="why small"><p class="why-t">${esc(DB.d.profile.why)}</p></aside>` : ''}
   <section class="block">
@@ -221,6 +238,7 @@ function focusView(){
     <div class="bars">${days.map(x => `<div class="bar-c"><div class="bar" style="height:${Math.round(x.m / mx * 100)}%" title="${x.m} dk"></div><span>${DAYS_S[(x.d.getDay() + 6) % 7]}</span></div>`).join('')}</div>
     ${dl.length ? `<ul class="d-bars">${dl.map(([s, m]) => `<li style="--c:${subjColor(s)}"><span>${esc(s)}</span><i style="width:${Math.max(4, Math.round(m / dm * 100))}%"></i><b>${m} dk</b></li>`).join('')}</ul>` : ''}
     <p class="hint">Bugün ${(DB.d.stats.days[dayKey()] || {}).focus || 0}/${DB.d.profile.dailyFocus || 120} dakika. En az 10 dakikalık odak günlük serine sayılır.</p>
+    <a class="link" href="#/kayit">Kayıtları gör ve düzelt</a>
   </section>`;
 }
 
@@ -250,6 +268,7 @@ async function surePip(){
 const tamMi = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function tamEkran(){ const d = document, el = d.documentElement; try { const r = tamMi() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); if (r && r.catch) r.catch(() => {}); } catch(e){} }
 function sureToggle(){
+  if (sdKilit()) return;
   const m = sureMode(), on = { pm: () => T().running, sw: () => SW().running, ex: () => EX().running }, go = { pm: () => T().running ? pmPause() : pmStart(), sw: () => SW().running ? swPause() : swStart(), ex: exGo };
   if (!on[m]()) Object.keys(on).forEach(k => { if (k !== m && on[k]()){ go[k](); toast({ pm: 'Odak sayacı', sw: 'Kronometre', ex: 'Deneme süresi' }[k] + ' duraklatıldı.'); } });
   go[m](); sureRepaint();
@@ -266,7 +285,7 @@ Object.assign(ACT, {
   'sw-reset': el => { if (el.dataset.armed !== '1'){ el.dataset.armed = '1'; el.textContent = 'Süre silinsin mi? Tekrar bas'; return; } swClear(); DB.save(true); swLoop(); sureRepaint(); },
   'ex-pick': el => { DB.d.ex = exNew(el.dataset.x); DB.save(); sureRepaint(); },
   'ex-part': () => exNext(),
-  'ex-end': el => { if (el.dataset.armed !== '1'){ el.dataset.armed = '1'; const s = el.querySelector('span'); if (s) s.textContent = 'Bitsin mi?'; return; } exEnd(); },
+  'ex-end': el => { const d = EX().sd && DNM.al(EX().dnm || ''); if (d){ dnmBitirSor(d); return; } if (el.dataset.armed !== '1'){ el.dataset.armed = '1'; const s = el.querySelector('span'); if (s) s.textContent = 'Bitsin mi?'; return; } exEnd(); },
   'sure-s': () => sureSubjSheet(),
   'sure-pip': () => surePip(),
   'sure-full': () => { const on = document.body.classList.toggle('sure-full'); if (on !== tamMi()) tamEkran(); }

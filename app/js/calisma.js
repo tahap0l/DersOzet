@@ -46,7 +46,7 @@ function calNew(o){ const c = Object.assign({ id: Date.now().toString(36), at: D
 /* görevin türüne göre araçlar: konu → video ve defter, soru → defter ve soru sayan kronometre, deneme → sınav süresi */
 function calAraclar(t){
   const ty = t.type && t.type !== 'diger' ? t.type : guessTask(t.text || t.label || '').type, u = String(t.text || '').toLocaleUpperCase('tr'), oz = t.topic && sumFor(topicSlug(t.subject, t.topic));
-  if (/DENEME/.test(u) && !t.topic) return { tur: 'deneme', t: ['sure', 'defter'], ex: /AYT/.test(u) ? 'AYT' : /YDT|YDS/.test(u) ? 'YDT' : 'TYT' };
+  if (/DENEME/.test(u) && !t.topic) return { tur: 'deneme', t: ['optik', 'sure', 'defter'], ex: /AYT/.test(u) ? 'AYT' : /YDT|YDS/.test(u) ? 'YDT' : 'TYT' };
   if (ty === 'soru') return { tur: 'soru', t: ['defter', 'sure', 'kebelek'] };
   if (ty === 'tekrar') return { tur: 'tekrar', t: oz ? ['ozet', 'defter', 'kebelek'] : ['defter', 'kebelek'] };
   if (YT.wants(t) || t.topic) return { tur: 'konu', t: ['video', 'defter', 'kebelek'] };
@@ -55,6 +55,7 @@ function calAraclar(t){
 function calGorev(wk, id){
   const t = DB.task(wk, id); if (!t) return; const tid = wk + '|' + id; let c = DB.d.cal.find(x => x.tid === tid && !x.bit);
   if (!c){ const a = calAraclar(t), v = a.t.includes('video') ? YT.of(t) : null; c = calNew({ ad: t.label || sentence(t.text), s: t.subject || '', k: t.topic || '', tid, tur: a.tur, ex: a.ex || '', t: a.t, v: v ? { id: v.id, title: v.title, ch: v.ch, t: 0 } : null }); }
+  else if (c.v){ const s = YT.seri(t), x = s && s.vs.find(y => y.id === c.v.id), y = x && x.ok && s.vs.find(z => !z.ok); if (y) c.v = { id: y.id, title: y.title, ch: y.ch, t: 0 }; } // izlenen videodan sonrakine geç
   CAL.oto = true; go('#/calis/' + c.id);
 }
 /* sayaç bu çalışmaya yazsın; başka derse ait ölçülmüş süre varsa önce o kaydedilir */
@@ -83,8 +84,9 @@ function taskEst(t){
   const ty = t.type && t.type !== 'diger' ? t.type : guessTask(u).type, l = [];
   Object.values(DB.d.weeks).forEach(w => w.tasks.forEach(x => { if (x.done && x.dk >= 5 && x.subject === t.subject && (x.type || 'diger') === (t.type || 'diger')) l.push(x.dk); }));
   if (l.length >= 3){ l.sort((a, b) => a - b); return bes(l[Math.floor(l.length / 2)]); }
-  const v = ty !== 'soru' && ty !== 'tekrar' && typeof YT !== 'undefined' && YT.wants(t) ? YT.of(t) : null, sn = v && v.len ? v.len.split(':').reduce((a, b) => a * 60 + Number(b), 0) : 0;
-  return sn ? bes(sn / 60 * 1.3) : { video: 40, soru: 40, tekrar: 25, ders: 40 }[ty] || (t.topic ? 45 : 30);
+  const izl = ty !== 'soru' && ty !== 'tekrar' && typeof YT !== 'undefined' && YT.wants(t), sr = izl ? YT.seri(t) : null, v = izl ? YT.of(t) : null, say = x => x && x.len ? x.len.split(':').reduce((a, b) => a * 60 + Number(b), 0) : 0;
+  const sn = sr && sr.vs.length ? sr.vs.reduce((a, x) => a + (x.ok && !t.done ? 0 : say(x)), 0) / (sr.k && sr.k.hz || 1) || say(sr.vs[0]) : say(v); // birkaç videoluk görevde kalanların toplamı
+  return sn ? bes(sn / 60 * (sr && sr.k ? 1.15 : 1.3)) : { video: 40, soru: 40, tekrar: 25, ders: 40 }[ty] || (t.topic ? 45 : 30);
 }
 /* videonun uzunluğu sonradan öğrenilince satırdaki tahmin yenilenir */
 function taskEstPaint(){
@@ -95,7 +97,7 @@ const kalanYaz = n => dkYaz(n) + '<span class="kd"> kaldı</span>';
 const dkYaz = m => m >= 60 ? Math.floor(m / 60) + ' sa' + (m % 60 ? ' ' + m % 60 + ' dk' : '') : m + ' dk';
 
 /* ---------- görünüm ---------- */
-const calNere = c => [c.v && c.v.t > 20 ? 'video ' + vidSaat(c.v.t) : '', c.pdf && c.pg ? 'PDF sayfa ' + (c.pg + 1) : '', c.dk ? c.dk + ' dk çalıştın' : ''].filter(Boolean).join(' · ');
+const calNere = c => [c.v && c.v.t > 20 ? 'video ' + vidSaat(c.v.t) : '', c.pdf && c.pg ? 'PDF sayfa ' + (c.pg + 1) : '', c.dnm && DNM.al(c.dnm) ? DNM.al(c.dnm).c.replace(/\./g, '').length + ' soru işaretli' : '', c.dk ? c.dk + ' dk çalıştın' : ''].filter(Boolean).join(' · ');
 const calKart = c => `<li><button class="cal-k" data-act="cal-ac" data-id="${c.id}" style="--c:${subjColor(c.s)}"><span class="cal-ki">${(CAL_T[c.t[0]] || CAL_T.defter).ic()}</span><span class="cal-kb"><strong>${esc(c.ad || c.k || 'Serbest çalışma')}</strong><span>${esc([c.s, calNere(c)].filter(Boolean).join(' · ') || ntWhen(c.at))}</span></span><span class="cal-kg">${SI.play}</span></button></li>`;
 const calAcik = () => DB.d.cal.filter(c => !c.bit && Date.now() - c.at < 14 * 864e5).sort((a, b) => b.at - a.at);
 /* Bugün sayfasındaki "kaldığın yerden" kartı */
@@ -126,20 +128,23 @@ function calView(){
 }
 calView.after = () => {
   const c = calCur(); if (!c || !$('#cal')) return; c.at = Date.now(); calSayac(c);
-  if (c.tur === 'deneme' && !exOn()){ if (EX().ad !== c.ex && c.ex) DB.d.ex = exNew(c.ex); ui.fmode = 'ex'; }
+  if (c.dnm && dnmHazir(c)){ if (CAL.oto && !DNM.al(c.dnm).sureli && !sureNow()) swStart(); }
+  else if (c.tur === 'deneme' && !exOn()){ if (EX().ad !== c.ex && c.ex) DB.d.ex = exNew(c.ex); ui.fmode = 'ex'; }
   else ui.fmode = sureNow() ? sureNow().m : 'sw';
   if (c.tur === 'soru') SW().q = true;
   if (CAL.oto && c.tur !== 'deneme' && !sureNow()) swStart(); CAL.oto = false; // "Çalış"a basınca süre başlar; denemede öğrenci hazır olunca başlatır
   calLayout(); calVv(); DB.save();
 };
+/* sınıf denemesinde yalnız deneme için gereken araçlar açılır */
+const calIzin = (c, k) => { const x = c.dnm && DNM.al(c.dnm); return !(x && x.sd && !x.bit) || /^(optik|pdf|defter|sure)$/.test(k); };
 function calHead(){
-  const c = calCur(), h = $('.cal-top'); if (!c || !h) return; const run = !!sureNow(), b = $('#cal-pp'), a = `<strong>${esc(c.k || c.ad || 'Serbest çalışma')}</strong><span>${esc(c.s || 'Ders seç')}</span>`;
-  if (b.dataset.r !== String(run)){ b.dataset.r = run; b.innerHTML = run ? SI.pause : SI.play; b.setAttribute('aria-label', run ? 'Süreyi duraklat' : 'Süreyi başlat'); h.classList.toggle('run', run); }
-  const ad = $('#cal-ad'); if (ad.dataset.a !== a){ ad.dataset.a = a; ad.innerHTML = a; }
+  const c = calCur(), h = $('.cal-top'); if (!c || !h) return; const run = !!sureNow(), sd = sdSuruyor(), b = $('#cal-pp'), dn = c.dnm && DNM.al(c.dnm), a = `<strong>${esc(c.k || c.ad || 'Serbest çalışma')}</strong><span>${esc(dn ? `${DNM.tur(dn)} · ${dn.c.replace(/\./g, '').length}/${dn.c.length}` : c.s || 'Ders seç')}</span>`;
+  const r = sd ? 'sd' : String(run); if (b.dataset.r !== r){ b.dataset.r = r; b.innerHTML = sd ? I.timer : run ? SI.pause : SI.play; b.setAttribute('aria-label', sd ? 'Kalan süre' : run ? 'Süreyi duraklat' : 'Süreyi başlat'); h.classList.toggle('run', run); }
+  const ad = $('#cal-ad'); if (ad.dataset.a !== a){ ad.dataset.a = a; ad.innerHTML = a; } if (c.dnm) dnmBas();
 }
 /* açık bölmeleri ızgaraya yerleştirir; var olan bölme yeniden kurulmaz */
 function calLayout(){
-  const c = calCur(), st = $('#cal-stage'); if (!c || !st) return; const vis = c.t.filter(k => CAL_T[k]).slice(0, calSay()), p = calPref(); if (!vis.includes(CAL.max)) CAL.max = '';
+  const c = calCur(), st = $('#cal-stage'); if (!c || !st) return; const vis = c.t.filter(k => CAL_T[k] && calIzin(c, k)).slice(0, calSay()), p = calPref(); if (!vis.includes(CAL.max)) CAL.max = '';
   $$('.cal-p', st).forEach(el => { if (!vis.includes(el.dataset.p)){ const k = CAL_T[el.dataset.p]; if (k.kapat) k.kapat(); el.remove(); } });
   const yeni = [];
   vis.forEach((k, i) => {
@@ -155,7 +160,7 @@ function calLayout(){
   });
   st.dataset.n = CAL.max ? 1 : vis.length; st.dataset.y = p.y; calOran('a', p.a); calOran('b', p.b);
   $$('.cal-d', st).forEach(d => { const a = d.dataset.d === 'a'; d.hidden = !!CAL.max || vis.length < (a ? 2 : 3); d.setAttribute('aria-orientation', a === (p.y === 'y') ? 'vertical' : 'horizontal'); });
-  $('#cal-rail').innerHTML = Object.keys(CAL_T).map(k => `<button class="cal-rt${vis.includes(k) ? ' on' : ''}" data-act="cal-tool" data-t="${k}" aria-pressed="${vis.includes(k)}">${CAL_T[k].ic()}<span>${CAL_T[k].ad}</span></button>`).join('');
+  $('#cal-rail').innerHTML = Object.keys(CAL_T).filter(k => calIzin(c, k)).map(k => `<button class="cal-rt${vis.includes(k) ? ' on' : ''}" data-act="cal-tool" data-t="${k}" aria-pressed="${vis.includes(k)}">${CAL_T[k].ic()}<span>${CAL_T[k].ad}</span></button>`).join('');
   yeni.forEach(([k, el]) => { try { CAL_T[k].kur($('.cal-b', el), c); } catch(e){ console.error(e); $('.cal-b', el).innerHTML = '<p class="err">Bu bölme açılamadı.</p>'; } });
   $('#cal').dataset.k = (calDar() ? 't' : 'g') + (innerWidth > innerHeight ? 'y' : 'd'); calHead(); surePaint();
 }
@@ -248,7 +253,7 @@ function vidKur(el, c){
   const v = c.v; Object.assign(VID, { id: v.id, t: v.t || 0, d: v.d || 0, st: -1, hiz: 1, yaz: Date.now() });
   el.innerHTML = `<div class="vid"><div class="vid-f"><iframe id="vid-f" title="${esc(v.title || 'Ders videosu')}" src="${VID_O}/embed/${encodeURIComponent(v.id)}?enablejsapi=1&rel=0&playsinline=1&hl=tr${VID.t > 20 ? '&start=' + Math.floor(VID.t - 3) : ''}&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     <div class="vid-c"><button data-act="vid-atla" data-s="-10" aria-label="10 saniye geri">−10 sn</button><button data-act="vid-atla" data-s="10" aria-label="10 saniye ileri">+10 sn</button><button data-act="vid-hiz" id="vid-hiz" aria-label="Oynatma hızı">1×</button><button class="vid-n" data-act="vid-not">${CAL_IC.zaman}<span>Dakikayı nota yaz</span></button></div>
-    <div class="vid-son" id="vid-son" hidden></div>
+    ${vidDiziHTML(c)}<div class="vid-son" id="vid-son" hidden></div>
     <p class="vid-t"><strong>${esc(v.title || '')}</strong><span>${esc(v.ch || '')}</span><a class="link sm" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">YouTube'da aç</a></p><div class="vid-y" id="vid-y"></div></div>`; vidYerler();
   const f = VID.f = $('#vid-f', el); clearInterval(VID.h);
   f.addEventListener('load', () => { let n = 0; clearInterval(VID.h); VID.ok = false; const sor = () => { if (VID.ok || ++n > 40 || VID.f !== f) return clearInterval(VID.h); vidMsg({ event: 'listening', id: 1, channel: 'widget' }); vidCmd('addEventListener', 'onError'); }; VID.h = setInterval(sor, 250); sor(); });
@@ -258,8 +263,22 @@ function vidYerler(){
   const el = $('#vid-y'); if (!el) return; const l = NT.cur ? ntYerler(NT.cur.body).filter(o => !o.v || o.v === VID.id) : [];
   el.innerHTML = l.length ? `<p class="f-h">Notlarındaki yerler</p><ul>${l.slice(0, 60).map(o => `<li><button data-act="cal-git" data-s="${o.s}"><b>${o.t}</b><span>${esc(o.y || 'Not')}</span></button></li>`).join('')}</ul>` : '<p class="hint">"Dakikayı nota yaz" videonun o anını defterine ekler; sonra dokununca oraya dönersin.</p>';
 }
+/* açık videonun dizisi: görevin videoları ya da kampın bütünü → { vs: [{ n, id, title, ok }], i: şimdiki, yaz(id, on) } */
+function vidDizi(c){
+  if (!c || !c.v) return null; const t = calTask(c), s = t && YT.seri(t); let vs = null, yaz = null;
+  if (s && s.vs.some(v => v.id === c.v.id)){ vs = s.vs; yaz = (id, on) => YT.izle(t, id, on); }
+  else if (c.v.kp){ const k = KMP.bul(c.v.kp), l = k && KMP.vs(k.id); if (l){ const ks = KMP.kisa(k.id); vs = l.map((v, i) => ({ n: i + 1, id: v[0], title: ks[i].ad, ch: k.ch, ok: KMP.izli(k, v[0]) })); yaz = (id, on) => { KMP.izle(k, id, on); DB.save(); }; } }
+  if (!vs || vs.length < 2) return null; return { vs, i: vs.findIndex(v => v.id === c.v.id), yaz };
+}
+function vidDiziHTML(c){
+  const d = vidDizi(c); if (!d) return ''; const x = d.vs[d.i], a = d.vs[d.i - 1], b = d.vs[d.i + 1], az = d.vs.length <= 8;
+  return `<div class="vid-dz" id="vid-dz">${az ? `<div class="vid-dl" role="group" aria-label="Videolar">${d.vs.map((v, i) => `<button class="${i === d.i ? 'on' : ''}${v.ok ? ' ok' : ''}" data-act="vid-dizi" data-i="${i}" aria-label="${v.n}. video${v.ok ? ', izlendi' : ''}: ${esc(v.title)}"${i === d.i ? ' aria-current="true"' : ''}>${v.ok ? I.check : v.n}</button>`).join('')}</div>` : `<button class="btn sm" data-act="vid-dizi" data-i="${d.i - 1}"${a ? '' : ' disabled'}>Önceki</button><span class="hint">${d.i + 1} / ${d.vs.length}</span><button class="btn sm" data-act="vid-dizi" data-i="${d.i + 1}"${b ? '' : ' disabled'}>Sonraki</button>`}<button class="link sm" data-act="vid-izlendi" aria-pressed="${x.ok}">${x.ok ? 'İzlenmedi yap' : 'İzlendi say'}</button></div>`;
+}
+function vidDiziGit(i){ const c = calCur(), d = vidDizi(c), v = d && d.vs[i], el = calEl('video'); if (!v || !el) return; const kp = c.v.kp; vidKapat(); c.v = Object.assign({ id: v.id, title: v.title, ch: v.ch || '', t: 0 }, kp ? { kp } : {}); if (kp){ const k = KMP.bul(kp), x = k && KMP.konu(k, i); if (x){ c.s = x.s; c.k = x.k; } c.ad = v.title; calHead(); } DB.save(); vidKur(el, c); }
+/* video bitince ya da sonuna gelince izlendi sayılır */
+function vidIzle(c, on){ const d = vidDizi(c); if (!d || d.i < 0 || d.vs[d.i].ok === on) return; d.yaz(d.vs[d.i].id, on); const e = $('#vid-dz'); if (e) e.outerHTML = vidDiziHTML(c); }
 function vidKapat(){ vidYaz(calCur()); clearInterval(VID.h); VID.f = null; VID.id = ''; VID.st = -1; }
-function vidYaz(c){ if (c && c.v && VID.id && c.v.id === VID.id && VID.t){ c.v.t = Math.floor(VID.t); if (VID.d) c.v.d = Math.floor(VID.d); } }
+function vidYaz(c){ if (c && c.v && VID.id && c.v.id === VID.id && VID.t){ c.v.t = Math.floor(VID.t); if (VID.d) c.v.d = Math.floor(VID.d); if (VID.d > 60 && VID.t > VID.d * .95) vidIzle(c, true); } }
 window.addEventListener('message', e => {
   if (!VID.f || e.origin !== VID_O || e.source !== VID.f.contentWindow) return; let j; try { j = JSON.parse(e.data); } catch(x){ return; } if (!j) return; VID.ok = true;
   if (j.event === 'onError'){ const s = $('#vid-son'); if (s){ s.hidden = false; s.innerHTML = `<p>Bu video uygulama içinde oynatılamıyor.</p><div class="row"><button class="btn sm primary" data-act="vid-sec">Başka video seç</button><a class="btn sm" href="https://youtu.be/${encodeURIComponent(VID.id)}" target="_blank" rel="noopener">YouTube'da aç</a></div>`; } return; }
@@ -268,7 +287,7 @@ window.addEventListener('message', e => {
   if (typeof i.playerState === 'number' && i.playerState !== VID.st){
     VID.st = i.playerState; const c = calCur(), s = $('#vid-son');
     if (VID.st === 2 || VID.st === 0){ vidYaz(c); DB.save(); }
-    if (s){ s.hidden = VID.st !== 0; if (VID.st === 0){ if (c && c.v) c.v.t = 0; s.innerHTML = `<p><strong>Video bitti.</strong> Öğrendiğini hemen soruyla pekiştir.</p>${c && c.s && typeof tsKonuLink === 'function' ? tsKonuLink(c.s, c.k) : ''}<div class="row"><button class="btn sm primary" data-act="cal-bitir">Çalışmayı bitir</button></div>`; } }
+    if (s){ s.hidden = VID.st !== 0; if (VID.st === 0){ if (c && c.v) c.v.t = 0; vidIzle(c, true); const dz = vidDizi(c), sr = dz ? dz.vs.findIndex((v, i) => i > dz.i && !v.ok) : -1; s.innerHTML = `<p><strong>Video bitti.</strong> Öğrendiğini hemen soruyla pekiştir.</p>${sr >= 0 ? `<div class="row"><button class="btn sm primary" data-act="vid-dizi" data-i="${sr}">Sıradaki: ${dz.vs[sr].n}. video</button></div>` : ''}${c && c.s && typeof tsKonuLink === 'function' ? tsKonuLink(c.s, c.k) : ''}<div class="row"><button class="btn sm primary" data-act="cal-bitir">Çalışmayı bitir</button></div>`; } }
   }
   if (VID.st === 1 && Date.now() - VID.yaz > 20000){ VID.yaz = Date.now(); vidYaz(calCur()); DB.save(); }
 });
@@ -306,7 +325,7 @@ async function vidSec(el, c, q){
 
 /* ---------- işlemler ---------- */
 function calTool(k, ac){
-  const c = calCur(), n = calSay(); if (!c) return; const vis = c.t.slice(0, n);
+  const c = calCur(), n = calSay(); if (!c) return; if (!calIzin(c, k)){ toast('Bu araç, sınıf denemesi bitince açılır.'); return; } const vis = c.t.slice(0, n);
   if (vis.includes(k)){ if (ac) return; if (CAL.max && CAL.max !== k){ CAL.max = k; calLayout(); return; } if (vis.length < 2){ toast('En az bir araç açık kalır.'); return; } CAL.max = ''; c.t = c.t.slice(0, n).filter(x => x !== k); }
   else { CAL.max = ''; const l = vis.slice(); if (l.length >= n){ let i = n - 1; if (l[i] === 'video' && VID.st === 1) i--; l[i] = k; } else l.push(k); c.t = l; } // yer yoksa son bölmenin yerine açılır, oynayan video korunur
   DB.save(); calLayout();
@@ -323,7 +342,7 @@ function calKonuSheet(){
   });
 }
 function calBitir(){
-  const c = calCur(), t = c && calTask(c); if (!c) return; const dk = Math.floor(swMs() / 60000); let his = 0;
+  const c = calCur(), t = c && calTask(c); if (!c) return; if (c.dnm && DNM.al(c.dnm) && !DNM.al(c.dnm).bit){ dnmBitirSor(DNM.al(c.dnm)); return; } const dk = Math.floor(swMs() / 60000); let his = 0;
   const box = openSheet('Çalışmayı bitir', `<p>${esc(c.k || c.ad || 'Bu çalışma')}${dk ? ` için <strong>${dk} dakika</strong> çalıştın.` : swMs() ? ' bir dakikadan kısa sürdü, süre kaydedilmez.' : '.'}</p>
     ${c.k ? `<p class="f-h" id="cb-h">Konu ne kadar oturdu?</p><div class="cal-his" role="group" aria-labelledby="cb-h">${[[1, 'Zorlandım'], [2, 'Fena değil'], [3, 'Oturdu']].map(([v, l]) => `<button data-h="${v}" aria-pressed="false">${l}</button>`).join('')}</div>` : ''}
     ${t && !t.done ? `<label class="cal-tm"><input type="checkbox" id="cb-t"${c.tur === 'deneme' || dk >= 10 ? ' checked' : ''}><span>Görev tamamlandı: ${esc(t.label || sentence(t.text))}</span></label>` : ''}
@@ -358,7 +377,7 @@ Object.assign(ACT, {
   },
   'cal-menu': () => {
     const p = calPref(), c = calCur(), box = openSheet('Ekran düzeni', `<div class="cal-dz">${[['y', 'Yan yana', CAL_IC.yatay], ['d', 'Üst üste', CAL_IC.dikey]].map(([k, l, ic]) => `<button data-y="${k}" class="${p.y === k ? 'on' : ''}" aria-pressed="${p.y === k}">${ic}<span>${l}</span></button>`).join('')}</div>
-      <ul class="menu"><li><button data-m="takas"><span>Bölmelerin yerini değiştir</span></button></li><li><button data-m="sifir"><span>Bölmeleri eşitle</span></button></li>${document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<li><button data-m="tam"><span>Tam ekran</span></button></li>' : ''}<li><button data-m="konu"><span>Dersi ya da konuyu değiştir</span></button></li><li><button data-m="sil" class="danger"><span>Bu çalışmayı listeden sil</span></button></li></ul>
+      <ul class="menu"><li><button data-m="takas"><span>Bölmelerin yerini değiştir</span></button></li><li><button data-m="sifir"><span>Bölmeleri eşitle</span></button></li>${document.fullscreenEnabled || document.webkitFullscreenEnabled ? '<li><button data-m="tam"><span>Tam ekran</span></button></li>' : ''}<li><button data-m="ses"><span>Ortam sesi${ORTAM.cal ? ': ' + esc(ortAd()) : ''}</span></button></li><li><button data-m="konu"><span>Dersi ya da konuyu değiştir</span></button></li><li><button data-m="sil" class="danger"><span>Bu çalışmayı listeden sil</span></button></li></ul>
       <p class="hint">Aradaki çizgiyi sürükleyerek bölmeleri büyütüp küçültebilir, bölme adını sürükleyerek yerini değiştirebilirsin.</p>`);
     box.addEventListener('click', e => {
       const y = e.target.closest('[data-y]'), m = e.target.closest('[data-m]'); if (!y && !m) return;
@@ -366,10 +385,11 @@ Object.assign(ACT, {
       closeSheet(); const k = m && m.dataset.m;
       if (y){ calPref({ y: y.dataset.y }); calLayout(); }
       if (k === 'takas'){ const n = Math.min(c.t.length, calSay()), l = c.t.slice(0, n); c.t = l.slice(1).concat(l[0]); DB.save(); calLayout(); }
-      if (k === 'sifir'){ calPref({ a: 50, b: 50 }); calLayout(); } if (k === 'konu') calKonuSheet(); if (k === 'tam') tamEkran();
+      if (k === 'sifir'){ calPref({ a: 50, b: 50 }); calLayout(); } if (k === 'konu') calKonuSheet(); if (k === 'tam') tamEkran(); if (k === 'ses') ACT['ort-panel']();
       if (k === 'sil'){ const m2 = swCommit(); if (m2) toast(m2 + ' dakika kaydedildi.'); DB.d.cal = DB.d.cal.filter(x => x.id !== c.id); DB.save(); go('#/calis'); }
     });
   },
+  'vid-dizi': el => vidDiziGit(Number(el.dataset.i)), 'vid-izlendi': el => vidIzle(calCur(), el.getAttribute('aria-pressed') !== 'true'),
   'vid-sec': () => { const c = calCur(), el = calEl('video'); if (!c || !el) return; vidKapat(); vidSec(el, c); },
   'vid-atla': el => { const t = Math.max(0, VID.t + Number(el.dataset.s)); vidCmd('seekTo', t, true); VID.t = t; },
   'vid-hiz': () => { const l = [1, 1.25, 1.5, 1.75, 2, 0.75], h = l[(l.indexOf(VID.hiz) + 1) % l.length]; VID.hiz = h; vidCmd('setPlaybackRate', h); const b = $('#vid-hiz'); if (b) b.textContent = String(h).replace('.', ',') + '×'; },

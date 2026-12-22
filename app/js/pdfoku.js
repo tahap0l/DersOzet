@@ -44,12 +44,14 @@ async function pkListe(uyari){
     <p class="hint">${yok ? 'Tarayıcın dosya saklamaya izin vermiyor (gizli sekme olabilir). PDF açılır ama sekme kapanınca listede kalmaz.' : 'PDF\'ler ve üstüne yazdıkların yalnız bu cihazda durur, başka yere gönderilmez.'}</p></div>`;
   $('#pk-f', el).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) pkEkle(f); });
 }
-async function pkEkle(f){
-  if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)){ toast('Bu bir PDF dosyası değil.'); return; }
-  if (f.size > 200e6){ toast('Bu PDF çok büyük (en fazla 200 MB).'); return; }
+async function pkEkle(f){ const r = await pkKoy(f); if (r) pkAc(r.id, 0); }
+/* dosyayı cihaza koyar → kayıt; uygun değilse söyler ve null döner */
+async function pkKoy(f){
+  if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)){ toast('Bu bir PDF dosyası değil.'); return null; }
+  if (f.size > 200e6){ toast('Bu PDF çok büyük (en fazla 200 MB).'); return null; }
   const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), u: pkKim(), ad: f.name.replace(/\.pdf$/i, '').slice(0, 90) || 'PDF', boy: f.size, n: 0, at: Date.now(), pg: 0, blob: new Blob([f], { type: 'application/pdf' }) };
   try { await Kasa.yaz('pdf', r.id, r); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e){ PK.gecici = r; if (e && /quota/i.test(e.name + e.message)) toast('Cihazda yer az; PDF bu oturumda açık kalır ama saklanamadı.'); }
-  pkAc(r.id, 0);
+  return r;
 }
 
 /* ---------- okuyucu ---------- */

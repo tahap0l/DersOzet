@@ -113,11 +113,12 @@ var YTS = function() {
   }
   function ayni(a, b) {
     if (a === b) return true;
-    var n = Math.min(a.length, b.length);
+    var n = Math.min(a.length, b.length), f = Math.abs(a.length - b.length);
     if (n < 4) return false;
-    if (a.slice(0, n) === b.slice(0, n)) return Math.abs(a.length - b.length) <= (n < 5 ? 1 : 2);
-    return n >= 6 && a.slice(0, n - 1) === b.slice(0, n - 1);
+    if (a.slice(0, n) === b.slice(0, n)) return f <= (n < 5 ? 1 : n < 6 ? 2 : 3);
+    return n >= 5 && f <= 2 && a.slice(0, n - 1) === b.slice(0, n - 1) && YUM.indexOf(a.charAt(n - 1) + b.charAt(n - 1)) >= 0;
   }
+  var YUM = ["kg", "gk", "pb", "bp", "td", "dt"];
   function yakin(a, b) {
     return ayni(a, b) || !!ES[a] && ES[a].some(function(e) {
       return ayni(e, b);
@@ -224,17 +225,51 @@ var YTS = function() {
     return { p, uy, iyi: d >= 0 && !baska && !BOSV.test(t) && (tek ? GENEL.test(t) || /tekrar/.test(t) : uy >= 0.6 && !(GENEL.test(t) && uy < 1)) };
   }
   function bolum(t, k) {
-    var m = t.match(/\b(\d{1,2})\. ?(video|bolum|kisim|part|parca)\b/) || t.match(/\b(?:video|bolum|kisim|part|parca|ders) ?[-–:]? ?(\d{1,2})\b/);
-    if (m) return +m[1];
-    m = t.match(/[a-z)]{3,}\s*[-–(#]?\s*#?(\d{1,2})\b(?!\.? ?(gun|sinif|hafta|unite|tema|ders|saat|dakika|dk|soru|net|\/|\.|yy|yuzyil|da\b|de\b))/);
-    if (m) {
-      var once = kok(t.slice(0, m.index + m[0].length).replace(/[^a-z ]+/g, " ").trim().split(" ").pop());
+    var m, re = /([a-z)]{3,})\s*[-–(#]?\s*#?(\d{1,2})\b(?!\.? ?(gun|sinif|hafta|unite|tema|ders|saat|dakika|dk|soru|net|\/|\.|yy|yuzyil|da\b|de\b))/g;
+    while (m = re.exec(t)) {
+      var once = kok(m[1].replace(/[^a-z]+/g, ""));
       if (k.some(function(a) {
         return ayni(a, once);
-      }) && +m[1] < 15) return +m[1];
+      }) && +m[2] < 25) return +m[2];
     }
+    m = t.match(/\b(\d{1,2})\. ?(video|bolum|kisim|part|parca)\b/) || t.match(/\b(?:video|bolum|kisim|part|parca|ders) ?[-–:]? ?(\d{1,2})\b/);
+    if (m) return +m[1];
     m = k.indexOf("ii") < 0 && t.match(/[a-z]{3,}\s*[-–]?\s*\b(ii|iii|iv)\b(?!\.)/);
     return m ? { ii: 2, iii: 3, iv: 4 }[m[1]] : 0;
+  }
+  function nolar(t, k) {
+    var m, o = { video: bolum(t, k) || 0, ders: 0, gun: 0 };
+    if (m = t.match(/\b(\d{1,3}) ?\. ?(?:ders|konu)\b/) || t.match(/\bders ?[-–:#]? ?(\d{1,3})\b/)) o.ders = +m[1];
+    if (m = t.match(/\b(\d{1,3}) ?\. ?gun\b/) || t.match(/\bgun ?[-–:#]? ?(\d{1,3})\b/)) o.gun = +m[1];
+    if (!o.video && !o.ders && !o.gun && (m = t.match(/(?:^|[ |(])#? ?(\d{1,3})(?: ?[-–.):|]| *$)/))) o.video = +m[1];
+    return o;
+  }
+  function seri(list, o, L, tur) {
+    var k = anahtar(o.q), g = {}, en = null;
+    tur = tur === "ders" || tur === "gun" ? tur : "video";
+    list.forEach(function(v) {
+      if (!v.iyi) return;
+      var t = duz(v.title), n = nolar(t, k), no = n[tur] || n.video || n.ders || n.gun, c = duz(v.ch), a = g[c] = g[c] || { ch: v.ch, v: {}, p: 0, n: 0, bos: null };
+      if (!no) {
+        if (!a.bos) a.bos = v;
+        return;
+      }
+      if (L.indexOf(no) < 0 || a.v[no]) return;
+      a.v[no] = v;
+      a.n++;
+      a.p += (v.score || 0) + (v.mine ? 12 : 0);
+    });
+    Object.keys(g).forEach(function(c) {
+      var a = g[c];
+      if (L.indexOf(1) >= 0 && !a.v[1] && a.bos && a.n) {
+        a.v[1] = a.bos;
+        a.n++;
+      }
+      if (a.n && (!en || a.n * 6 + a.p / a.n > en.n * 6 + en.p / en.n)) en = a;
+    });
+    return en ? { ch: en.ch, v: en.v, eksik: L.filter(function(n) {
+      return !en.v[n];
+    }) } : null;
   }
   function sirala(list, o) {
     return list.map(function(v) {
@@ -273,6 +308,9 @@ var YTS = function() {
       return s.replace(/\s+/g, " ").trim();
     })[0];
   }
-  return { sirala, puan, temiz, uyar, sorgu, kokler, anahtar, ham, duz, ayni };
+  function baskasi(t) {
+    return BASKA.test(duz(t));
+  }
+  return { nolar, seri, baskasi, sirala, puan, temiz, uyar, sorgu, kokler, anahtar, ham, duz, ayni };
 }();
 if (typeof globalThis !== "undefined") globalThis.YTS = YTS;

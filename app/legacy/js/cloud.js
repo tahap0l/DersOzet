@@ -302,8 +302,9 @@ const Cloud = {
     });
   },
   applyRemote(data) {
-    const keep = { ai: DB.d.ai, owner: DB.d.owner };
+    const keep = { ai: DB.d.ai, owner: DB.d.owner }, eski = DB.d;
     DB.d = Object.assign(DB.normalize(data), keep);
+    sdKoru(eski);
     DB.persist();
   },
   /* Aynı hesap başka bir cihazda değişince (görev, sayaç, kronometre) burası anında haber alır. */
@@ -407,6 +408,7 @@ const Cloud = {
       }
       Object.assign(DB.d, keep);
       DB.d.owner = me;
+      if (DB.d !== local && local.owner === me) sdKoru(local);
       DB.persist();
       if (guest && typeof ntAdopt === "function") ntAdopt(me);
       if (guest && typeof pkAdopt === "function") pkAdopt(me);
@@ -641,7 +643,10 @@ const Cloud = {
             topic: t.topic || "",
             done: isDone,
             doneOn: o ? o.doneOn : typeof done[i] === "string" ? done[i] : void 0
-          }, yerel);
+          }, yerel, (() => {
+            const y = KNU.duzelt({ text: String(t.text || ""), subject: t.subject || "", topic: t.topic || "" });
+            return y ? { subject: y.s, topic: y.k } : null;
+          })());
         });
         const before = JSON.stringify(w.tasks.filter((t) => t.pid === p.id));
         w.tasks = w.tasks.filter((t) => t.pid !== p.id).concat(fresh);
@@ -707,6 +712,12 @@ function mergeGuest(d, g) {
     if (!(d.cal = d.cal || []).some((y) => y.id === c.id)) d.cal.push(c);
   });
   (g.exT || []).forEach((c) => (d.exT = d.exT || []).push(c));
+  (g.dnm || []).forEach((c) => {
+    if (!(d.dnm = d.dnm || []).some((y) => y.id === c.id)) d.dnm.push(c);
+  });
+  (g.anl || []).forEach((c) => {
+    if (!(d.anl = d.anl || []).some((y) => y.id === c.id)) d.anl.push(c);
+  });
   Object.keys(g.qt || {}).forEach((k) => {
     const a = (d.qt = d.qt || {})[k] = d.qt[k] || [0, 0];
     a[0] += g.qt[k][0];
@@ -728,6 +739,25 @@ function mergeGuest(d, g) {
   (g.temalar || []).forEach((t) => {
     if (!(d.temalar = d.temalar || []).some((y) => y.id === t.id) && d.temalar.length < 20) d.temalar.push(t);
   });
+  (g.kamp || []).forEach((k) => {
+    const a = (d.kamp = d.kamp || []).find((y) => y.id === k.id);
+    if (a) a.iz = Object.assign({}, k.iz, a.iz);
+    else if (d.kamp.length < 12) d.kamp.push(k);
+  });
+  d.kno = Object.assign({}, g.kno, d.kno);
+  (g.ktp || []).forEach((k) => {
+    const a = (d.ktp = d.ktp || []).find((y) => y.id === k.id || k.bar && y.bar === k.bar);
+    if (!a) {
+      if (d.ktp.length < 40) d.ktp.push(k);
+    } else {
+      a.p = Math.max(a.p || 0, k.p || 0);
+      if (a.id === k.id) a.t = Object.assign({}, k.t, a.t);
+    }
+  });
+  if (g.oda) {
+    const a = g.oda, b = d.oda || {};
+    d.oda = Object.assign({}, a, b, { a: Object.assign({}, a.a, b.a), s: Object.assign({}, a.s, b.s) });
+  }
   if (g.evr) {
     const e = Object.assign({}, g.evr, d.evr);
     e.l = Math.max(+(g.evr.l || 0), +((d.evr || {}).l || 0)) || void 0;

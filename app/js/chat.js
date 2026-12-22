@@ -116,7 +116,7 @@ function askHTML(){
       <div class="ch-pic" id="ch-pic"${CH.img ? '' : ' hidden'}>${CH.img ? `<img src="${CH.img.thumb}" alt="Eklenen fotoğraf">` : ''}<button type="button" class="icon-btn sm" data-act="ch-pic-x" aria-label="Fotoğrafı kaldır">${I.close}</button></div>
       <div class="ch-row">
         <label class="icon-btn ch-cam" for="ch-file" title="Sorunun fotoğrafını ekle" aria-label="Sorunun fotoğrafını ekle">${CH_PHOTO}</label>
-        <input type="file" id="ch-file" accept="image/*" hidden>
+        <input type="file" id="ch-file" accept="image/*" hidden>${aktBtn('#ch-file', 'ikon')}
         <textarea id="ch-t" rows="1" maxlength="4000" placeholder="Sorunu buraya yaz" aria-label="Sorun"></textarea>
         ${typeof SES_SR !== 'undefined' && SES_SR ? `<button type="button" class="icon-btn ch-mik" data-act="ch-mik" aria-label="Sesle yaz" title="Sesle yaz">${SES_MIK}</button>` : ''}
         <button class="btn primary ch-send" id="ch-send" aria-label="Gönder"${CH.busy ? ' disabled' : ''}>${I.send}</button>

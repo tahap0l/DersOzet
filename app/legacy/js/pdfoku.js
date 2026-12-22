@@ -103,13 +103,19 @@ function pkListe(uyari) {
 }
 function pkEkle(f) {
   return __async(this, null, function* () {
+    const r = yield pkKoy(f);
+    if (r) pkAc(r.id, 0);
+  });
+}
+function pkKoy(f) {
+  return __async(this, null, function* () {
     if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)) {
       toast("Bu bir PDF dosyası değil.");
-      return;
+      return null;
     }
     if (f.size > 2e8) {
       toast("Bu PDF çok büyük (en fazla 200 MB).");
-      return;
+      return null;
     }
     const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), u: pkKim(), ad: f.name.replace(/\.pdf$/i, "").slice(0, 90) || "PDF", boy: f.size, n: 0, at: Date.now(), pg: 0, blob: new Blob([f], { type: "application/pdf" }) };
     try {
@@ -120,7 +126,7 @@ function pkEkle(f) {
       PK.gecici = r;
       if (e && /quota/i.test(e.name + e.message)) toast("Cihazda yer az; PDF bu oturumda açık kalır ama saklanamadı.");
     }
-    pkAc(r.id, 0);
+    return r;
   });
 }
 function pkAc(id, pg) {

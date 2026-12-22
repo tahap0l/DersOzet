@@ -154,7 +154,7 @@ function notesView(){
   const list = (NT.list || []).filter(n => n.kind === 'note');
   return `${defterHead()}
   ${defterSeg('defter')}
-  <div class="row"><button class="btn primary" data-act="nt-new">Yeni not</button></div>
+  <div class="row"><button class="btn primary" data-act="nt-new">Yeni not</button>${aktLink()}</div>
   ${NT.err ? `<p class="err">${esc(NT.err)}</p>` : ''}
   ${!NT.list ? '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Notlar yükleniyor…</span></div>'
     : list.length ? `<ul class="note-list">${list.map(n => `<li><a class="note-card" href="#/not/${n.id}" style="--c:${subjColor(n.subject)}">
@@ -190,7 +190,7 @@ wrongsView.after = () => {
 
 /* ---------- düzenleyici ---------- */
 /* kendi sayfasında ve çalışma ekranındaki bölmede aynı düzenleyici */
-function noteView(){
+function noteView(){ if (!route.arg){ location.replace('#/defter'); return ''; }
   const id = route.arg.split('/')[0], n = NT.cur && NT.cur.id === id ? NT.cur : null;
   if (!n){ ntOpen(id); return '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>Not açılıyor…</span></div>'; }
   return noteEd(n);
@@ -373,6 +373,7 @@ function photoPicker(then){
     <div class="opts">
       <label class="opt"><input type="file" accept="image/*" capture="environment" hidden id="wp-cam"><span><strong>Fotoğraf çek</strong><span>Kamerayla soruyu çek</span></span></label>
       <label class="opt"><input type="file" accept="image/*" hidden id="wp-gal"><span><strong>Galeriden seç</strong><span>Daha önce çektiğin bir fotoğraf</span></span></label>
+      ${aktBtn('#wp-gal', 'opt')}
       <button class="opt" id="wp-none"><span><strong>Fotoğrafsız</strong><span>Soruyu kendin yazıp çiz</span></span></button>
     </div>`);
   const pick = e => { const f = e.target.files && e.target.files[0]; if (f){ closeSheet(); then(f); } };

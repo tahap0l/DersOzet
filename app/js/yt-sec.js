@@ -30,10 +30,12 @@ var YTS = (function(){
   function kokler(s){ var o = [], g = {}; sozler(s).forEach(function(w){ if (BOS[w] || /^\d+$/.test(w)) return; var k = kok(w); if (!g[k]){ g[k] = 1; o.push(k); } }); return o; }
   function ayni(a, b){ // a konu kökü, b başlık kökü
     if (a === b) return true;
-    var n = Math.min(a.length, b.length); if (n < 4) return false;
-    if (a.slice(0, n) === b.slice(0, n)) return Math.abs(a.length - b.length) <= (n < 5 ? 1 : 2);
-    return n >= 6 && a.slice(0, n - 1) === b.slice(0, n - 1); // basinc / basinci, ucgen / ucgeni
+    var n = Math.min(a.length, b.length), f = Math.abs(a.length - b.length); if (n < 4) return false;
+    if (a.slice(0, n) === b.slice(0, n)) return f <= (n < 5 ? 1 : n < 6 ? 2 : 3); // logaritma / logaritmik
+    // son sesi yumuşayan sözcük (elektrik / elektriği); "elektron", "elektrot" ve "elektrostatik" ayrı sözlerdir
+    return n >= 5 && f <= 2 && a.slice(0, n - 1) === b.slice(0, n - 1) && YUM.indexOf(a.charAt(n - 1) + b.charAt(n - 1)) >= 0;
   }
+  var YUM = ['kg', 'gk', 'pb', 'bp', 'td', 'dt'];
   function yakin(a, b){ return ayni(a, b) || !!ES[a] && ES[a].some(function(e){ return ayni(e, b); }) || !!ES[b] && ES[b].some(function(e){ return ayni(e, a); }); }
   function gecer(k, l){ return l.some(function(b){ return ayni(k, b); }) || !!ES[k] && ES[k].some(function(e){ return l.indexOf(e) >= 0 || l.some(function(b){ return ayni(e, b); }); }); }
   /* dersler: başlıkta başka bir dersin adı varsa video o dersindir */
@@ -82,10 +84,32 @@ var YTS = (function(){
   }
   /* "Mutlak Değer - 2", "Türev 3. video", "Bölüm 2", "II" */
   function bolum(t, k){
-    var m = t.match(/\b(\d{1,2})\. ?(video|bolum|kisim|part|parca)\b/) || t.match(/\b(?:video|bolum|kisim|part|parca|ders) ?[-–:]? ?(\d{1,2})\b/); if (m) return +m[1];
-    m = t.match(/[a-z)]{3,}\s*[-–(#]?\s*#?(\d{1,2})\b(?!\.? ?(gun|sinif|hafta|unite|tema|ders|saat|dakika|dk|soru|net|\/|\.|yy|yuzyil|da\b|de\b))/);
-    if (m){ var once = kok(t.slice(0, m.index + m[0].length).replace(/[^a-z ]+/g, ' ').trim().split(' ').pop()); if (k.some(function(a){ return ayni(a, once); }) && +m[1] < 15) return +m[1]; }
+    // önce konunun kendi numarası: "71.Gün 1.Video | Türev-11" on birinci bölümdür
+    var m, re = /([a-z)]{3,})\s*[-–(#]?\s*#?(\d{1,2})\b(?!\.? ?(gun|sinif|hafta|unite|tema|ders|saat|dakika|dk|soru|net|\/|\.|yy|yuzyil|da\b|de\b))/g;
+    while ((m = re.exec(t))){ var once = kok(m[1].replace(/[^a-z]+/g, '')); if (k.some(function(a){ return ayni(a, once); }) && +m[2] < 25) return +m[2]; }
+    m = t.match(/\b(\d{1,2})\. ?(video|bolum|kisim|part|parca)\b/) || t.match(/\b(?:video|bolum|kisim|part|parca|ders) ?[-–:]? ?(\d{1,2})\b/); if (m) return +m[1];
     m = k.indexOf('ii') < 0 && t.match(/[a-z]{3,}\s*[-–]?\s*\b(ii|iii|iv)\b(?!\.)/); return m ? { ii: 2, iii: 3, iv: 4 }[m[1]] : 0;
+  }
+  /* başlıktaki numaralar: konunun bölümü, "12. ders", "5. gün", "#7" */
+  function nolar(t, k){
+    var m, o = { video: bolum(t, k) || 0, ders: 0, gun: 0 };
+    if ((m = t.match(/\b(\d{1,3}) ?\. ?(?:ders|konu)\b/) || t.match(/\bders ?[-–:#]? ?(\d{1,3})\b/))) o.ders = +m[1];
+    if ((m = t.match(/\b(\d{1,3}) ?\. ?gun\b/) || t.match(/\bgun ?[-–:#]? ?(\d{1,3})\b/))) o.gun = +m[1];
+    if (!o.video && !o.ders && !o.gun && (m = t.match(/(?:^|[ |(])#? ?(\d{1,3})(?: ?[-–.):|]| *$)/))) o.video = +m[1]; // "07 - Türev", "Türev | 3"
+    return o;
+  }
+  /* "Sinir Sistemi 1-2-3. video": aynı kanalın aynı adlı dizisinden istenen numaralar.
+     list: sirala'dan geçmiş sonuçlar, L: [1, 2, 3], tur: video | ders | gun → { ch, v: { 1: video, 3: video }, eksik: [2] } */
+  function seri(list, o, L, tur){
+    var k = anahtar(o.q), g = {}, en = null; tur = tur === 'ders' || tur === 'gun' ? tur : 'video';
+    list.forEach(function(v){
+      if (!v.iyi) return; var t = duz(v.title), n = nolar(t, k), no = n[tur] || n.video || n.ders || n.gun, c = duz(v.ch), a = g[c] = g[c] || { ch: v.ch, v: {}, p: 0, n: 0, bos: null };
+      if (!no){ if (!a.bos) a.bos = v; return; } if (L.indexOf(no) < 0 || a.v[no]) return;
+      a.v[no] = v; a.n++; a.p += (v.score || 0) + (v.mine ? 12 : 0);
+    });
+    Object.keys(g).forEach(function(c){ var a = g[c]; if (L.indexOf(1) >= 0 && !a.v[1] && a.bos && a.n){ a.v[1] = a.bos; a.n++; } // ilk bölümün başlığında numara olmayabilir
+      if (a.n && (!en || a.n * 6 + a.p / a.n > en.n * 6 + en.p / en.n)) en = a; });
+    return en ? { ch: en.ch, v: en.v, eksik: L.filter(function(n){ return !en.v[n]; }) } : null;
   }
   function sirala(list, o){
     return list.map(function(v){ var r = puan(v, o); return Object.assign({}, v, { score: Math.round(r.p * 100) / 100, uy: Math.round(r.uy * 100) / 100, iyi: r.iyi }); })
@@ -105,6 +129,7 @@ var YTS = (function(){
   /* saklanan video hâlâ bu konuya uyuyor mu (eski sürümlerin yanlış seçimleri ayıklanır) */
   function uyar(title, o){ return !!title && puan({ title: title, days: 0, views: 0, sec: 1500 }, Object.assign({}, o, { mine: null })).iyi && !BASKA.test(duz(title)); }
   function sorgu(o){ return [(o.x || 'TYT AYT') + ' ' + (o.s || '') + ' ' + (o.k === 'tekrar' && !kokler(o.q).length ? '' : o.q) + (o.e ? ' ' + o.e : '') + (o.k === 'tekrar' ? ' genel tekrar' : o.k === 'soru' ? ' soru çözümü' : ' konu anlatımı') + (o.n > 1 ? ' ' + o.n : '')].map(function(s){ return s.replace(/\s+/g, ' ').trim(); })[0]; }
-  return { sirala: sirala, puan: puan, temiz: temiz, uyar: uyar, sorgu: sorgu, kokler: kokler, anahtar: anahtar, ham: ham, duz: duz, ayni: ayni };
+  function baskasi(t){ return BASKA.test(duz(t)); }
+  return { nolar: nolar, seri: seri, baskasi: baskasi, sirala: sirala, puan: puan, temiz: temiz, uyar: uyar, sorgu: sorgu, kokler: kokler, anahtar: anahtar, ham: ham, duz: duz, ayni: ayni };
 })();
 if (typeof globalThis !== 'undefined') globalThis.YTS = YTS;

@@ -34,7 +34,7 @@ function weekAuto(wk){
   const w = DB.week(wk); if (!w || !w.tasks.length) return null;
   const subj = {};
   w.tasks.forEach(t => {
-    const k = t.subject || '';
+    const k = t.subject || (/deneme/i.test(t.text || '') ? 'Deneme' : '');
     const s = subj[k] = subj[k] || { subject: k, tasks: 0, done: 0, videos: 0, topics: {} };
     s.tasks++; if (t.done) s.done++; if (t.type === 'video') s.videos++;
     if (t.topic){ const sl = topicSlug(t.subject, t.topic); s.topics[sl] = { slug: sl, name: t.topic, ready: !!sumFor(sl) }; }
@@ -45,7 +45,7 @@ function weekAuto(wk){
   const topics = [].concat(...list.map(s => Object.values(s.topics)));
   const missing = topics.filter(t => !t.ready).map(t => t.name);
   const videos = w.tasks.filter(t => t.type === 'video').length;
-  const named = list.filter(s => s.subject);
+  const named = list.filter(s => s.subject && s.subject !== 'Deneme');
   const top = named.slice(0, 3).map(s => s.subject);
   const summary = `Bu hafta ${w.tasks.length} görevin var${top.length ? '; en çok ' + top.join(', ') + (named.length > 3 ? ' ve ' + (named.length - 3) + ' ders daha' : '') : ''}. ` +
     (videos ? videos + ' video izleyeceksin. ' : '') + (topics.length ? (missing.length ? topics.length + ' konunun ' + (topics.length - missing.length) + ' tanesinin özeti hazır.' : topics.length + ' konunun hepsinin özeti hazır.') : '');

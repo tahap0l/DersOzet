@@ -957,7 +957,7 @@ function roomNewSheet(instPre) {
     }
   }));
 }
-function reportSheet(uid, msgId) {
+function odaSikayet(uid, msgId) {
   const who = (Room.present[uid] || {}).name || ((Room.msgs.find((m) => m.user_id === uid) || {}).p || {}).name || "Bu kişi";
   const box = openSheet("Şikâyet et", "<p>".concat(esc(who), ' hakkında ne oldu?</p>\n    <div class="opts">').concat(["Hakaret ya da zorbalık", "Uygunsuz görüntü ya da içerik", "Kişisel bilgi istedi", "Sürekli rahatsız ediyor", "Başka bir şey"].map((t, i) => '<label class="opt"><input type="radio" name="rp" value="'.concat(t, '"').concat(i === 0 ? " checked" : "", "><span><strong>").concat(t, "</strong></span></label>")).join(""), '</div>\n    <textarea id="rp-t" rows="2" maxlength="250" placeholder="İstersen kısaca anlat"></textarea>\n    <div class="row"><button class="btn primary" id="rp-go">Gönder</button></div>\n    <p class="hint">Şikâyetin ').concat(Room.room && Room.room.kind === "class" ? "dershanendeki hocalara" : "kayda", " iletilir. Tehlikedeysen ya da biri seni tehdit ediyorsa bir yetişkine ve gerekirse 112'ye haber ver.</p>"));
   $("#rp-go", box).addEventListener("click", () => __async(this, null, function* () {
@@ -1149,7 +1149,7 @@ Object.assign(ACT, {
       }
       if (k === "ekle") arEkle(null, u);
       if (k === "el" && Room.ch) Room.ch.send({ type: "broadcast", event: "elindir", payload: { uid: u } });
-      if (k === "report") reportSheet(u);
+      if (k === "report") odaSikayet(u);
       if (k === "kick") {
         try {
           yield Cloud.rpc("kick_from_room", { p_room: Room.id, p_user: u });
@@ -1172,7 +1172,7 @@ Object.assign(ACT, {
       if (!b) return;
       const k = b.dataset.k;
       closeSheet();
-      if (k === "report") reportSheet(m.user_id, m.id);
+      if (k === "report") odaSikayet(m.user_id, m.id);
       if (k === "del") {
         const { error } = yield Cloud.sb.from("messages").delete().eq("id", id);
         if (!error) {

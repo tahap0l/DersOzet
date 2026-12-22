@@ -45,8 +45,8 @@
   <ul>
     <li><strong>Hesap:</strong> E-posta adresin, adın ve (Google ile girersen) Google hesabının adı. Şifren bizim tarafımızda görülmez; giriş Supabase tarafından yapılır.</li>
     <li><strong>Profil:</strong> Öğrenci ya da hoca olduğun, sınıfın, alanın, hedefin, sınav tarihin, şehrin, renk temasın, hocaysan branşın.</li>
-    <li><strong>Çalışma verilerin:</strong> Haftalık programların ve görevlerin, odak süreleri, seri, rozetler, çözdüğün soruların sonuçları, işaretlediğin konular, deneme netlerin, hedef bölümün, notların ve yanlış defterin (eklediğin fotoğraflar dahil), laboratuvardaki tahminlerin ve deney defterine kaydettiğin düzenler.</li>
-    <li><strong>Dershane ve odalar:</strong> Hangi dershane ve sınıfa üye olduğun, hocanın gönderdiği programlardaki ilerlemen, ders odalarına yazdığın mesajlar, odadaki ortak tahtaya çizdiklerin, sınıf forumuna ve hocana yazdıkların (eklediğin fotoğraflar dahil), sınıf sınavlarındaki cevapların, gönderdiğin şikâyetler ve soru hatası bildirimleri.</li>
+    <li><strong>Çalışma verilerin:</strong> Haftalık programların ve görevlerin, odak süreleri, seri, rozetler, çözdüğün soruların sonuçları, işaretlediğin konular, deneme netlerin, optik işaretlerin ve soru başına süren, izlediğin kamp videoları, kitapların ve test sonuçların, öğretmen modundaki puanların ve eksik kalan kavramlar, hedef bölümün, notların ve yanlış defterin (eklediğin fotoğraflar dahil), laboratuvardaki tahminlerin ve deney defterine kaydettiğin düzenler.</li>
+    <li><strong>Dershane ve odalar:</strong> Hangi dershane ve sınıfa üye olduğun, hocanın gönderdiği programlardaki ilerlemen, ders odalarına yazdığın mesajlar, odadaki ortak tahtaya çizdiklerin, sınıf forumuna ve hocana yazdıkların (eklediğin fotoğraflar dahil), sınıf sınavlarındaki cevapların, sınıf denemelerindeki işaretlerin ve soru başına süren, gönderdiğin şikâyetler ve soru hatası bildirimleri.</li>
     <li><strong>Arkadaşlar:</strong> Arkadaş listen, arkadaş kodun, engellediğin kişiler ve çalışma arkadaşı eşleşmelerin (kiminle, hangi ders, ne zaman). Çalışma durumunu paylaşmayı açarsan o an çalışıp çalışmadığın ve dersin.</li>
     <li><strong>Bildirimler:</strong> Bildirimleri açarsan, cihazına bildirim gönderebilmek için tarayıcının verdiği abonelik adresi ve seçtiğin hatırlatma saati.</li>
     <li><strong>Hata kayıtları:</strong> Uygulama bir cihazda açılmazsa ya da yavaş açılırsa; tarayıcı ve sistem sürümü, ekran boyutu, açılış süreleri ve hata mesajları. Bunlarda adın, e-postan ya da çalışma verilerin yoktur.</li>
@@ -56,17 +56,19 @@
   <ul>
     <li>Ders odalarındaki <strong>ses ve görüntü kaydedilmez</strong>; tarayıcılar arasında doğrudan gider.</li>
     <li>Kebelek'le <strong>sesli konuşurken</strong> sözlerini yazıya tarayıcının kendi özelliği çevirir (Chrome'da Google, Safari'de Apple); ses bize gelmez ve kaydedilmez.</li>
-    <li>Çalışma ekranında açtığın <strong>PDF'ler</strong> yalnızca o cihazda durur. <strong>Deneme sonuç belgen</strong> de cihazında okunur; yalnızca "Kebelek okusun" düğmesine basarsan fotoğrafı yapay zekâ servisine gönderilir.</li>
+    <li><strong>Öğretmen modunda</strong> anlattıklarını da yazıya tarayıcı çevirir, ses kaydı tutulmaz. Yazı yalnızca değerlendirilmesi için yapay zekâ servisine gönderilir; bizde saklanmaz. Hesabında yalnızca puanın ve eksik kalan kavramlar durur.</li>
+    <li>Çalışma ekranında açtığın <strong>PDF'ler</strong> yalnızca o cihazda durur. <strong>Cevap anahtarının</strong> fotoğrafı ya da PDF'i cihazında okunur, bir yere gönderilmez. <strong>Deneme sonuç belgen</strong> de cihazında okunur; yalnızca "Kebelek okusun" düğmesine basarsan fotoğrafı yapay zekâ servisine gönderilir.</li>
     <li>Kebelek'e (yapay zekâ) sorduğun sorular ve fotoğraflar cevap üretmek için Cloudflare Workers AI'a gönderilir; biz bunları sunucuda saklamayız. Sohbet geçmişi yalnızca kendi cihazında durur. Günlük kullanım hakkını hesaplamak için yalnızca kaç soru sorduğun sayılır.</li>
     <li>Odadaki ortak deneyde yaptıkların ve tahminlerin yalnızca o an odada olanlara gider; sunucuda saklanmaz.</li>
+    <li><strong>Cihazlar arası aktarımda</strong> gönderdiğin fotoğraf, yazı, soru ve çizimler iki cihazın arasında şifreli gider; şifre yalnız kare kodda durur, sunucuya gelmez. Aktarılanlar sunucuda saklanmaz, sayfa kapanınca cihazlardan da silinir. Yalnız senin deftere eklediklerin ya da indirdiklerin kalır.</li>
     <li>Reklam ya da takip araçları kullanmıyoruz.</li>
   </ul>
 
   <h2>Bilgilerin kimler görebilir</h2>
   <ul>
     <li><strong>Sen:</strong> her şeyini.</li>
-    <li><strong>Dershanendeki hocaların:</strong> adını, sınıfını, hedefini, gönderdikleri programdaki ilerlemeni, deneme netlerini, haftalık odak süreni (öğrenci raporu için), sınıf forumuna yazdıklarını, onlara sorduğun soruları ve sınıf sınavlarındaki cevaplarını.</li>
-    <li><strong>Sınıf arkadaşların:</strong> sınıf forumuna yazdıklarını. Hocana soru sorarken "yalnız hocalar görsün" dersen arkadaşların göremez. Sınav bitince sınava girenler sıralamayı görür.</li>
+    <li><strong>Dershanendeki hocaların:</strong> adını, sınıfını, hedefini, gönderdikleri programdaki ilerlemeni, deneme netlerini, haftalık odak süreni (öğrenci raporu için), sınıf forumuna yazdıklarını, onlara sorduğun soruları, sınıf sınavlarındaki cevaplarını ve sınıf denemelerindeki işaretlerini, netlerini ve soru başına süreni.</li>
+    <li><strong>Sınıf arkadaşların:</strong> sınıf forumuna yazdıklarını. Hocana soru sorarken "yalnız hocalar görsün" dersen arkadaşların göremez. Mini sınav bitince sınava girenler sıralamayı görür. Sınıf denemesinde herkes kendi sırasını ve sınıfın ortalamasını görür; adlı sıralama yalnızca hoca açarsa görünür.</li>
     <li><strong>Arkadaş listendekiler:</strong> adını, sınıfını, maskotunu ve haftalık çalışmanı; çalışma durumunu yalnızca sen açarsan. İkisini de Arkadaşlar sayfasından kapatabilirsin.</li>
     <li><strong>Eşleştiğin çalışma arkadaşı</strong> (yalnızca "Çalışma arkadaşı bul"u kullanırsan): adını (soyadın olmadan), sınıfını, çalıştığın dersi ve maskotunu.</li>
     <li><strong>Sınıf ve oda arkadaşların:</strong> adını; haftalık sıralamada odak süreni ve biten görev sayını. Sıralamada görünmeyi İlerleme &gt; Sıralama'dan kapatabilirsin.</li>
@@ -81,6 +83,7 @@
     <li><strong>Supabase</strong> (Frankfurt, Almanya): hesap, profil, çalışma verileri, dershane, oda mesajları, fotoğraflar.</li>
     <li><strong>Cloudflare:</strong> sitenin kendisi, yapay zekâ ve YouTube'da konu videosu arama.</li>
     <li><strong>Open-Meteo:</strong> hava durumu için yalnızca seçtiğin şehrin konumu gönderilir.</li>
+    <li><strong>Open Library:</strong> kitap barkodu okutursan yalnızca barkod numarası gönderilir, kitabın adı ve sayfa sayısı sorulur. Kamera görüntüsü cihazından çıkmaz.</li>
     <li><strong>YouTube ve Spotify:</strong> yalnızca sen bir video ya da müzik açarsan ya da Spotify hesabını bağlarsan; o durumda onların kendi gizlilik kuralları geçerlidir.</li>
   </ul>
 

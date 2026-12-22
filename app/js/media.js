@@ -74,6 +74,7 @@ function mediaView(){
       <form class="m-form" id="mp-s"><input id="mp-q" class="input" placeholder="Örn. kaldırma kuvveti konu anlatımı" value="${esc(vt)}" autocomplete="off"><button class="btn">YouTube'da ara</button></form>
       <p class="hint">Arama YouTube'da açılır. Beğendiğin videonun bağlantısını kopyala (Paylaş > Bağlantıyı kopyala), buraya yapıştır.</p></section>
     ${m.list.length ? `<section class="block"><h2 class="f-h">Kaydettiklerin</h2><ul class="media-list">${m.list.map((x, i) => item(x, i, true)).join('')}</ul></section>` : ''}
+    <a class="focus-cta sade fc-ara" href="#/odam/ses"><span class="fc-ic">${I.music}</span><span><strong>Ortam sesleri</strong><span>Yağmur, dalga, ateş, kafe. İnternetsiz de çalar.</span></span><span class="fc-go">${I.next}</span></a>
     <section class="block"><h2 class="f-h">Çalışırken dinlemek için</h2><ul class="media-list">${MEDIA_SUGGEST.filter(s => !m.list.some(x => x.url === s.url)).map(x => item(x, 0, false)).join('')}</ul>
       <p class="hint">Spotify'da şarkıların tamamı için tarayıcıda Spotify hesabına giriş yapmış olman gerekir; yoksa 30 saniyelik önizleme çalar.</p></section>`;
 }

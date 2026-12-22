@@ -22,7 +22,7 @@ var __async = (__this, __arguments, generator) => {
 };
 const SOS = { v: 0, kapali: {}, duyuru: [], gizli: /* @__PURE__ */ new Set(), ayarAt: 0, kutu: null, kutuAt: 0, ch: null, uid: "", fr: null, frAt: 0, frErr: "", frBusy: false };
 const SOS_KEY = "dersozetim.sos";
-const SOS_PARCA = { arkadas: "Arkadaşlar", eslesme: "Çalışma arkadaşı eşleştirme", forum: "Sınıf forumu ve hocaya soru", sinav: "Canlı mini sınav", oda: "Çalışma odaları", yaris: "Günün sorusu, düello ve sıralama", satranc: "Satranç", ai: "Yapay zekâ" };
+const SOS_PARCA = { arkadas: "Arkadaşlar", eslesme: "Çalışma arkadaşı eşleştirme", forum: "Sınıf forumu ve hocaya soru", sinav: "Canlı mini sınav", deneme: "Sınıf denemesi", oda: "Çalışma odaları", yaris: "Günün sorusu, düello ve sıralama", satranc: "Satranç", ai: "Yapay zekâ" };
 const SOS_SAYFA = { yaris: "yaris", satranc: "satranc" };
 const SI_ARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.400 3-5.200 6.200-5.200s5.600 1.800 6.200 5.200M16 5.400a3.200 3.200 0 0 1 0 6.200M18 14.800c1.800.7 2.900 2.300 3.200 4.700"/></svg>';
 function dS() {
@@ -33,7 +33,7 @@ function dS() {
   return d;
 }
 const sosVar = (k) => SOS.v >= 21 && !(k && k in SOS.kapali);
-const sosYok = (k) => emptyBlock(SOS.v < 21 ? "Bu bölüm hazırlanıyor" : "Bu bölüm şu an kapalı", SOS.v < 21 ? "Sunucu güncellenince burada açılacak." : esc(SOS.kapali[k] || "Kısa bir süre sonra yeniden dene."), '<a class="btn" href="#/bugun">Bugün\'e dön</a>');
+const sosYok = (k) => emptyBlock(SOS.v < (k === "deneme" ? 22 : 21) ? "Bu bölüm hazırlanıyor" : "Bu bölüm şu an kapalı", SOS.v < (k === "deneme" ? 22 : 21) ? "Sunucu güncellenince burada açılacak." : esc(SOS.kapali[k] || "Kısa bir süre sonra yeniden dene."), '<a class="btn" href="#/bugun">Bugün\'e dön</a>');
 const bekle = (t) => '<div class="progress"><span class="spinner" aria-hidden="true"></span><span>'.concat(t || "Yükleniyor…", "</span></div>");
 const hataYaz = (e) => {
   const m = String(e && e.message || "");
@@ -106,6 +106,7 @@ function sosBasla() {
       sosDinle();
       sosKutu(true);
       durumYolla(true);
+      sdBaslat();
       Cloud.pushProfile().catch(() => {
       });
     }
@@ -114,13 +115,14 @@ function sosBasla() {
 function sosCikis() {
   sosSus();
   esKapat();
+  sdDur();
   Object.assign(SOS, { kutu: null, kutuAt: 0, fr: null, frAt: 0, duyuru: SOS.duyuru.filter((d) => !d.ozel) });
   try {
     localStorage.removeItem(SOS_KEY);
   } catch (e) {
   }
 }
-const SOS_OLAY = ["istek", "arkadas", "ping", "esles", "begeni", "soru", "cevap", "duyuru", "sinav", "mesaj"];
+const SOS_OLAY = ["istek", "arkadas", "ping", "esles", "begeni", "soru", "cevap", "duyuru", "sinav", "deneme", "mesaj"];
 function sosDinle() {
   return __async(this, null, function* () {
     if (SOS.ch && SOS.uid === Cloud.uid) return;
@@ -181,6 +183,7 @@ function sosHaber(ev, p) {
   }
   if (ev === "duyuru") toast("Duyuru: ".concat(t), ac("#/gonderi/" + p.id));
   if (ev === "sinav") toast("".concat(ad, " mini sınav açtı: ").concat(t), Object.assign(ac("#/sinav/" + p.id), { label: "Gir" }));
+  if (ev === "deneme") sdHaber(p);
   if (ev === "mesaj") {
     sosAyar();
     return;
@@ -227,7 +230,7 @@ const kutuCevap = () => (SOS.kutu && SOS.kutu.cevap || []).map((x) => Object.ass
 function sosSayi(id) {
   const k = SOS.kutu;
   if (!k || !sosVar()) return 0;
-  return id === "arkadaslar" ? (k.istek || 0) + (k.ping || []).length : id === "dershane" ? (k.soru || 0) + kutuCevap().length + (k.sinav || []).length : 0;
+  return id === "arkadaslar" ? (k.istek || 0) + (k.ping || []).length : id === "dershane" ? (k.soru || 0) + kutuCevap().length + (k.sinav || []).length + sdSayi() : 0;
 }
 const PING_H = { dur: () => "#/odak", oda: (r) => r.length > 10 ? "#/oda/" + r : "#/katil/" + r, satranc: (r) => "#/satranc/katil/" + r, duello: (r) => "#/yaris/katil/" + r };
 function pingYazi(p) {
@@ -246,6 +249,7 @@ function gelenKart() {
   const k = SOS.kutu, l = [];
   if (!k || !Cloud.uid || !sosVar()) return "";
   const satir = (ic, ad, alt, son) => '<li><span class="gk-i" aria-hidden="true">'.concat(ic, '</span><span class="gk-b"><strong>').concat(ad, "</strong>").concat(alt ? "<span>".concat(alt, "</span>") : "", "</span>").concat(son, "</li>"), dg = (h, t, a) => '<a class="btn sm'.concat(a ? " primary" : "", '" href="').concat(h, '">').concat(t, "</a>");
+  sdSatirlar().forEach(([ad, alt, h, d, on]) => l.push(satir(SD_IC, ad, alt, dg(h, d, on))));
   (k.sinav || []).forEach((s) => l.push(satir(I.quiz, esc(s.title), "Mini sınav, ".concat(s.n, " soru. ").concat(s.durum === "acik" ? "Başladı!" : "Birazdan başlıyor."), dg("#/sinav/" + s.id, "Gir", 1))));
   (k.ping || []).forEach((p) => {
     const x = pingYazi(p);
@@ -485,7 +489,7 @@ function esIc() {
   if (ES.d === "var" && ES.info) return esOda();
   if (ES.d === "ara") {
     const sn = Math.floor((Date.now() - ES.t0) / 1e3);
-    return '<section class="block es-a"><div class="es-ik"><span>'.concat(mascotSVG("ok", 92), '</span><i aria-hidden="true"></i><span class="es-s" aria-hidden="true">?</span></div><p class="es-t" role="status">Sana uygun biri aranıyor</p><p class="hint"><span id="es-sn">').concat(pmFmt(sn), "</span>").concat(ES.n ? ", şu an ".concat(ES.n, " kişi daha arıyor") : "", "</p>").concat(sn > 45 ? '<p class="hint">Şu an uygun kimse yok gibi. Aramaya devam ederken '.concat(esAyar().kim === "okul" ? "“Herkes” seçeneğini deneyebilir ya da " : "", "bir arkadaşını çağırabilirsin.</p>") : "", '<div class="row"><button class="btn" data-act="es-dur">Vazgeç</button><a class="btn" href="#/arkadaslar">Arkadaş çağır</a></div></section>');
+    return '<section class="block es-a"><div class="es-ik"><span>'.concat(mascotSVG("ok", 92), '</span><i aria-hidden="true"></i><span class="es-kim" aria-hidden="true">?</span></div><p class="es-t" role="status">Sana uygun biri aranıyor</p><p class="hint"><span id="es-sn">').concat(pmFmt(sn), "</span>").concat(ES.n ? ", şu an ".concat(ES.n, " kişi daha arıyor") : "", "</p>").concat(sn > 45 ? '<p class="hint">Şu an uygun kimse yok gibi. Aramaya devam ederken '.concat(esAyar().kim === "okul" ? "“Herkes” seçeneğini deneyebilir ya da " : "", "bir arkadaşını çağırabilirsin.</p>") : "", '<div class="row"><button class="btn" data-act="es-dur">Vazgeç</button><a class="btn" href="#/arkadaslar">Arkadaş çağır</a></div></section>');
   }
   const e = esAyar(), cip = (k, v, t, on) => '<button class="fchip'.concat(on ? " on" : "", '" data-act="es-sec" data-k="').concat(k, '" data-v="').concat(esc(v), '" aria-pressed="').concat(on, '">').concat(t, "</button>");
   return '<section class="block"><p>Aynı anda çalışmak isteyen bir öğrenciyle eşleşirsin. Ortak bir sayaç açılır, biri başlatınca ikinizde de başlar.</p>\n    <p class="f-h" id="es-l1">Ne çalışacaksın?</p><div class="chips" role="group" aria-labelledby="es-l1">'.concat(cip("ders", "", "Fark etmez", !e.ders)).concat(esDers().map((d) => cip("ders", d, esc(d), e.ders === d)).join(""), '</div>\n    <p class="f-h" id="es-l2">Ne kadar?</p><div class="chips" role="group" aria-labelledby="es-l2">').concat([25, 50, 90].map((d) => cip("dk", d, d + " dakika", e.dk === d)).join(""), "</div>\n    ").concat(Cloud.school.length ? '<p class="f-h" id="es-l3">Kiminle?</p><div class="chips" role="group" aria-labelledby="es-l3">'.concat(cip("kim", "okul", "Yalnız dershanemden", e.kim === "okul")).concat(cip("kim", "herkes", "Herkes", e.kim === "herkes"), "</div>") : "", '\n    <div class="row"><button class="btn primary" data-act="es-ara">Eşleş</button></div></section>\n    <p class="hint safety">Karşındaki yalnızca adını (soyadın olmadan), sınıfını, çalıştığın dersi ve maskotunu görür. Yazışma, ses ve görüntü yoktur; hazır cümleler gönderilir. İkiniz de isterseniz arkadaş olursunuz.</p>');
